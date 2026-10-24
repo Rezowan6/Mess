@@ -1,48 +1,86 @@
 import { env, sequelize } from "@/configs/index.js";
 import { setupAssociations } from "@/models/associations.js";
+import { logger } from "@/utils/logger.js";
 import "dotenv/config";
-import http from "http";
+import http from "node:http";
 import app from "./app.js";
-import { deleteExpiredCurrentBillsJob } from "./jobs/currentBill/deleteExpiredCurrentBills.job.js";
-import { startMealRequestJob } from "./jobs/mealRequest/mealRequest.job.js";
+import { startAllJobs } from "./jobs/index.js";
 import { initSocket } from "./socket/socket.js";
 
 const PORT = env.PORT || 4000;
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+const httpServer = http.createServer(app);
+
+let isShuttingDown = false;
 
 const startServer = async (): Promise<void> => {
   try {
     await sequelize.authenticate();
-    // await testCloudinaryConnection();
     setupAssociations();
-    console.log("Database connected successfully");
 
-    const httpServer = http.createServer(app);
-
-    // init socket
     initSocket(httpServer);
-
-    // cron job
-    startMealRequestJob();
-    deleteExpiredCurrentBillsJob();
+    startAllJobs();
 
     httpServer.listen(PORT, () => {
-      console.log(`Server running on port http://localhost:${PORT}`);
-    });
-
-    // shutdown
-    process.on("SIGINT", async () => {
-      console.log("\nShutting down server...");
-
-      httpServer.close(() => {
-        console.log("HTTP Server Closed");
-        console.log("DB Connection Closed");
-        process.exit(0);
-      });
+      logger.info({ port: PORT }, "Server started successfully");
     });
   } catch (error) {
-    console.error("Server startup failed:", error);
-    process.exit(1);
+    logger.error({ error }, "Server startup failed");
+
+    await sequelize.close().catch((closeError: unknown) => {
+      logger.error(
+        { error: closeError },
+        "Failed to close database connection",
+      );
+    });
+
+    process.exitCode = 1;
   }
 };
 
-startServer();
+const shutdown = async (signal: string): Promise<void> => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+
+  logger.info({ signal }, "Graceful shutdown initiated");
+
+  const shutdownTimeout = setTimeout(() => {
+    logger.error("Graceful shutdown timed out; forcing process exit");
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+
+  shutdownTimeout.unref();
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      httpServer.close((error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+
+      // Close idle keep-alive connections when supported by the Node.js version.
+      httpServer.closeIdleConnections();
+    });
+
+    await sequelize.close();
+
+    logger.info("HTTP server and database connections closed");
+    process.exitCode = 0;
+  } catch (error) {
+    logger.error({ error }, "Error during graceful shutdown");
+    process.exitCode = 1;
+  } finally {
+    clearTimeout(shutdownTimeout);
+  }
+};
+
+process.once("SIGINT", () => {
+  void shutdown("SIGINT");
+});
+
+process.once("SIGTERM", () => {
+  void shutdown("SIGTERM");
+});
+
+void startServer();

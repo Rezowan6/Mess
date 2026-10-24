@@ -1,44 +1,43 @@
-import { DepositPaymentMethodType } from "../deposit/deposit.interface.js";
+import type { IPaginationQuery } from "@/types/pagination.interface.js";
+import type {
+  CreateKhalaBillBody,
+  UpdateKhalaBillBody,
+} from "./khalaBill.validation.js";
 
 export const KHALA_BILL_STATUS = ["pending", "partially_paid", "paid"] as const;
+
+export type KhalaillStatus = (typeof KHALA_BILL_STATUS)[number];
+
 export const khalaBillStatus = {
   pending: "pending",
   paid: "paid",
   partially_paid: "partially_paid",
 } as const;
 
-export type KhalaillStatus = (typeof KHALA_BILL_STATUS)[number];
-
-interface Base {
+export type ICreateKhalaBillDto = CreateKhalaBillBody & {
   tenantId: number;
-  userId: number;
   createdBy: number;
-  amount: number;
-  status: KhalaillStatus;
-  paymentMethod: DepositPaymentMethodType;
-  month: number;
-  year: number;
-}
+};
 
-export interface ICreateKhalaBillDto extends Base {}
-
-export interface IUpdateKhalaBillDto {
+export type IUpdateKhalaBillDto = UpdateKhalaBillBody & {
   id: number;
   tenantId: number;
   createdBy: number;
-  amount?: number;
-  status?: KhalaillStatus;
-}
+};
 
 export interface IDeleteKhalaBillDto {
   id: number;
   tenantId: number;
   createdBy: number;
 }
+
+export type IRestoreKhalaBillDto = IDeleteKhalaBillDto;
+
 export interface IGetKhalaBills {
   tenantId: number;
   month: number;
   year: number;
+  query: IPaginationQuery;
 }
 
 export interface IGetBYIdKhalaBill {
