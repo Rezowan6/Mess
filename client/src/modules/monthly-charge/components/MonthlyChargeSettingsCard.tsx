@@ -6,13 +6,13 @@ import { EmptyState } from "@/shared/components/feedback/EmptyState";
 import { Skeleton } from "@/shared/components/feedback/Skeleton";
 import { Button } from "@/shared/components/ui/Button";
 import { PERMISSIONS } from "@/shared/constants/permissions";
-import { MonthlyChargeFormModal } from "./MonthlyChargeFormModal";
 import { useMonthlyCharges } from "../hooks/useMonthlyCharges";
 import {
   MONTHLY_CHARGE_CODES,
   type IMonthlyCharge,
   type MonthlyChargeCode,
 } from "../types/monthlyCharge.types";
+import { MonthlyChargeFormModal } from "./MonthlyChargeFormModal";
 
 const CHARGE_ITEMS: Array<{
   code: MonthlyChargeCode;
@@ -56,7 +56,6 @@ export const MonthlyChargeSettingsCard = () => {
               Unable to load monthly charges. Please try again.
             </p>
             <Button
-              size="sm"
               variant="secondary"
               loading={isFetching}
               onClick={() => void refetch()}
@@ -112,7 +111,6 @@ export const MonthlyChargeSettingsCard = () => {
                       description={item.description}
                       action={
                         <Button
-                          size="sm"
                           variant="success"
                           permission={PERMISSIONS.MEAL_SETTING_CREATE}
                           onClick={() => setActiveCode(item.code)}

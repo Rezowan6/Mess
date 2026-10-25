@@ -6,6 +6,7 @@ import { PERMISSIONS } from "@/shared/constants/permissions";
 import { Settings } from "lucide-react";
 
 import { EggRateCard } from "@/modules/egg-rate/components/EggRateCard.tsx";
+import { MonthlyChargeSettingsCard } from "@/modules/monthly-charge/components/MonthlyChargeSettingsCard.tsx";
 import { SoldProductCard } from "@/modules/sold-product/components/SoldProductCard.tsx";
 import { MealSettingActions } from "../components/MealSettingActions.tsx";
 import { MealSettingCard } from "../components/MealSettingCard";

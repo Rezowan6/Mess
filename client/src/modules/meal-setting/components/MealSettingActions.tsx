@@ -50,9 +50,7 @@ export const MealSettingActions = ({ setting, onEdit }: Props) => {
           leftIcon={<Pencil />}
           className="px-2 sm:px-3 h-8"
           onClick={onEdit}
-        >
-          <span className="hidden sm:inline">Edit</span>
-        </Button>
+        />
       )}
     </div>
   );
