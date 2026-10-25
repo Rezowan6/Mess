@@ -14,8 +14,7 @@ interface Props {
 
 export const NotificationItem = ({ notification }: Props) => {
   const { handleMarkAsRead, handleDelete, isDeleting } = useNotificationItem(
-    notification.id,
-    notification.isRead,
+    notification,
   );
 
   const isUnread = !notification.isRead;
