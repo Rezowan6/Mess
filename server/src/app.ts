@@ -28,6 +28,7 @@ import {
   mealRequestRouter,
   mealSessionRouter,
   mealSettingRouter,
+  monthlyChargeRouter,
   monthlyCalculationRouter,
   myProfileRouter,
   noticesRouter,
@@ -111,6 +112,7 @@ app.use("/api/v1/settlements", settlementRouter);
 
 app.use("/api/v1/current-bills", currentBillRouter);
 app.use("/api/v1/khala-bills", khalaBillRouter);
+app.use("/api/v1/monthly-charges", monthlyChargeRouter);
 
 // testing purpose-----
 
