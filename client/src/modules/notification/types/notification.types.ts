@@ -4,10 +4,10 @@ export const Notification = {
   EXPENSE_CREATED: "EXPENSE_CREATED",
   PAYMENT_SUCCESS: "PAYMENT_SUCCESS",
   SYSTEM: "SYSTEM",
+  ROLE_UPDATED: "ROLE_UPDATED",
 } as const;
 
-export type NotificationType =
-  (typeof Notification)[keyof typeof Notification];
+export type NotificationType = (typeof Notification)[keyof typeof Notification];
 
 export interface INotification {
   id: number;
