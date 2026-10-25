@@ -44,12 +44,17 @@ export const addNotificationToCache = (
     cached?.data.some((item) => item.id === notification.id),
   );
 
-  if (seenNotificationKeys.has(eventKey) || alreadyCached) {
-    seenNotificationKeys.add(eventKey);
-    return;
-  }
+  if (seenNotificationKeys.has(eventKey)) return;
 
   seenNotificationKeys.add(eventKey);
+  if (alreadyCached) {
+    // The list may have been refetched before this socket event arrived.
+    // Refresh the count instead of incrementing it a second time.
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.notifications.count(context),
+    });
+    return;
+  }
   if (seenNotificationKeys.size > MAX_SEEN_NOTIFICATIONS) {
     const oldestKey = seenNotificationKeys.values().next().value;
     if (oldestKey) seenNotificationKeys.delete(oldestKey);
