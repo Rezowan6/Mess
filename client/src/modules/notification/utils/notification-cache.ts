@@ -55,47 +55,39 @@ export const addNotificationToCache = (
     if (oldestKey) seenNotificationKeys.delete(oldestKey);
   }
 
-  queryClient.setQueriesData<INotificationResponse>(
-    {
-      queryKey: queryKeys.notifications.all(context),
-      predicate: (query) => query.queryKey[3] === "list",
-    },
-    (old, query) => {
-      if (!old || old.data.some((item) => item.id === notification.id)) {
-        return old;
-      }
+  for (const [queryKey, old] of listQueries) {
+    if (!old || old.data.some((item) => item.id === notification.id)) continue;
 
-      const params = query.queryKey[4] as
-        | { page?: number; limit?: number }
-        | undefined;
-      const page = params?.page ?? 1;
-      const limit = params?.limit;
+    const params = queryKey[4] as
+      | { page?: number; limit?: number }
+      | undefined;
+    const page = params?.page ?? 1;
+    const limit = params?.limit;
+    const total = (old.meta?.total ?? 0) + 1;
 
-      // Only the first page should receive a newly created notification.
-      if (page !== 1) {
-        return old.meta
-          ? { ...old, meta: { ...old.meta, total: (old.meta.total ?? 0) + 1 } }
-          : old;
-      }
-
-      const data = [notification, ...old.data];
-      if (typeof limit === "number" && limit > 0) data.length = Math.min(data.length, limit);
-
-      return {
+    // New notifications belong at the top of page one; later pages only
+    // update their total so they don't display an item from the wrong page.
+    if (page !== 1) {
+      queryClient.setQueryData<INotificationResponse>(queryKey, {
         ...old,
-        data,
-        ...(old.meta
-          ? { meta: { ...old.meta, total: (old.meta.total ?? 0) + 1 } }
-          : {}),
-      };
-    },
-  );
+        ...(old.meta ? { meta: { ...old.meta, total } } : {}),
+      });
+      continue;
+    }
+
+    const data = [notification, ...old.data];
+    if (typeof limit === "number" && limit > 0) data.splice(limit);
+
+    queryClient.setQueryData<INotificationResponse>(queryKey, {
+      ...old,
+      data,
+      ...(old.meta ? { meta: { ...old.meta, total } } : {}),
+    });
+  }
 
   queryClient.setQueryData(
     queryKeys.notifications.count(context),
     (old: ApiResponse<{ count: number }> | undefined) =>
-      old
-        ? { ...old, data: { count: old.data.count + 1 } }
-        : old,
+      old ? { ...old, data: { count: old.data.count + 1 } } : old,
   );
 };
