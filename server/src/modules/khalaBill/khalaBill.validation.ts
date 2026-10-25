@@ -25,6 +25,7 @@ export const createKhalaBillSchema = z.strictObject({
   paymentMethod: z.enum(DepositPaymentMethod, {
     error: "Invalid payment method",
   }),
+  status: z.enum(KHALA_BILL_STATUS, { error: "Invalid Khala bill status" }),
   month: z
     .number()
     .int()
