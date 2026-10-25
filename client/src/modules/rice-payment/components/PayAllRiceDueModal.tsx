@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
-import { Controller, useForm, type DefaultValues } from "react-hook-form";
+import { useForm, type DefaultValues } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Input } from "@/shared/components/ui/Input";
@@ -8,7 +8,7 @@ import { Modal } from "@/shared/components/ui/Modal";
 import { Select } from "@/shared/components/ui/Select";
 import {
   getPaymentMethodLabel,
-  PAYMENT_METHOD_OPTIONS,
+  RICE_PAYMENT_METHOD_OPTIONS,
 } from "@/shared/constants/paymentMethod";
 import { RecordDeleteMessage } from "@/shared/data-display/RecordDeleteMessage";
 import { useConfirmStore } from "@/shared/store/confirm.store";
@@ -20,6 +20,7 @@ import {
   bulkSettleRiceDueSchema,
   type BulkSettleRiceDueFormValues,
 } from "../schemas/bulkSettleRiceDue.schema";
+import type { RicePaymentMethodValue } from "../types/ricePayment.types";
 
 interface PayAllRiceDueModalProps {
   isOpen: boolean;
@@ -49,12 +50,15 @@ export const PayAllRiceDueModal = ({
     register,
     handleSubmit,
     reset,
-    control,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<BulkSettleRiceDueFormValues>({
     resolver: zodResolver(bulkSettleRiceDueSchema),
     defaultValues: getDefaultValues(),
   });
+
+  const paymentMethod = watch("paymentMethod");
 
   const bulkSettle = useBulkSettleRiceDue();
 
@@ -138,19 +142,22 @@ export const PayAllRiceDueModal = ({
           purchase.
         </div>
 
-        <Controller
-          name="paymentMethod"
-          control={control}
-          render={({ field }) => (
-            <Select
-              label="Payment Method"
-              options={PAYMENT_METHOD_OPTIONS}
-              placeholder="Select payment method"
-              value={field.value}
-              error={errors.paymentMethod?.message}
-              onChange={(event) => field.onChange(event.target.value)}
-            />
-          )}
+        <Select
+          label="Payment Method"
+          options={[...RICE_PAYMENT_METHOD_OPTIONS]}
+          placeholder="Select payment method"
+          value={paymentMethod}
+          error={errors.paymentMethod?.message}
+          onChange={(event) =>
+            setValue(
+              "paymentMethod",
+              event.target.value as RicePaymentMethodValue,
+              {
+                shouldValidate: true,
+                shouldDirty: true,
+              },
+            )
+          }
         />
 
         <Input

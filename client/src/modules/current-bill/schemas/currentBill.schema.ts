@@ -1,6 +1,16 @@
 import { z } from "zod";
 
+import {
+  BILL_PAYMENT_METHODS as CURRENT_BILL_PAYMENT_METHODS,
+  normalizeBillPaymentMethod,
+} from "@/shared/constants/paymentMethod";
 import { hasMaxTwoDecimals, MAX_MONEY_AMOUNT } from "@/shared/utils/form.utils";
+
+export {
+  BILL_PAYMENT_METHOD_OPTIONS as CURRENT_BILL_PAYMENT_METHOD_OPTIONS,
+} from "@/shared/constants/paymentMethod";
+export const normalizePaymentMethod = normalizeBillPaymentMethod;
+export type CurrentBillPaymentMethod = (typeof CURRENT_BILL_PAYMENT_METHODS)[number];
 
 export const CURRENT_BILL_STATUS = [
   "pending",
@@ -13,39 +23,6 @@ export const CURRENT_BILL_STATUS_OPTIONS = [
   { label: "Partially Paid", value: "partially_paid" },
   { label: "Pending", value: "pending" },
 ] as const;
-
-export const CURRENT_BILL_PAYMENT_METHODS = [
-  "cash",
-  "bkash",
-  "nagad",
-  "rocket",
-  "bank",
-] as const;
-
-export type CurrentBillPaymentMethod =
-  (typeof CURRENT_BILL_PAYMENT_METHODS)[number];
-
-export const CURRENT_BILL_PAYMENT_METHOD_OPTIONS: {
-  label: string;
-  value: CurrentBillPaymentMethod;
-}[] = [
-  { label: "Cash", value: "cash" },
-  { label: "bKash", value: "bkash" },
-  { label: "Nagad", value: "nagad" },
-  { label: "Rocket", value: "rocket" },
-  { label: "Bank", value: "bank" },
-];
-
-// Old records may hold free text like "Cash" or "bKash"
-export const normalizePaymentMethod = (
-  value?: string | null,
-): CurrentBillPaymentMethod => {
-  const key = (value ?? "").toLowerCase().replace(/\s+/g, "");
-
-  return (
-    CURRENT_BILL_PAYMENT_METHODS.find((method) => method === key) ?? "cash"
-  );
-};
 
 const baseSchema = z.object({
   userId: z

@@ -10,6 +10,10 @@ import {
 import { Input } from "@/shared/components/ui/Input";
 import { MemberSelector } from "@/shared/components/ui/MemberSelector";
 import { Select } from "@/shared/components/ui/Select";
+import {
+  BILL_PAYMENT_METHOD_OPTIONS as CURRENT_BILL_PAYMENT_METHOD_OPTIONS,
+  normalizeBillPaymentMethod as normalizePaymentMethod,
+} from "@/shared/constants/paymentMethod";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
@@ -24,10 +28,7 @@ import { toMoney, toNumber } from "@/shared/utils/form.utils";
 import { useCreateCurrentBill } from "../hooks/useCreateCurrentBill";
 import { useUpdateCurrentBill } from "../hooks/useUpdateCurrentBill";
 import {
-  CURRENT_BILL_PAYMENT_METHOD_OPTIONS,
-  CURRENT_BILL_STATUS_OPTIONS,
   getCurrentBillSchema,
-  normalizePaymentMethod,
   type CurrentBillFormValues,
 } from "../schemas/currentBill.schema";
 import type { ICurrentBill } from "../types/currentBill.types";
@@ -233,10 +234,10 @@ export const CurrentBillFormModal = ({
           control={control}
           render={({ field }) => (
             <Select
-              label="Payment Status"
-              value={field.value ?? currentBill?.status ?? "paid"}
-              options={[...CURRENT_BILL_STATUS_OPTIONS]}
-              error={errors.status?.message}
+              label="Payment Method"
+              value={field.value}
+              options={[...CURRENT_BILL_PAYMENT_METHOD_OPTIONS]}
+              error={errors.paymentMethod?.message}
               onChange={(event) => field.onChange(event.target.value)}
             />
           )}

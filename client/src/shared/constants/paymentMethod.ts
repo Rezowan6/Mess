@@ -1,4 +1,41 @@
-export const PAYMENT_METHOD_VALUES = [
+/**
+ * Shared payment-method values and labels.
+ *
+ * Keep the wire-format values unchanged per module:
+ * - bills use lowercase values;
+ * - settlements and rice payments use uppercase values.
+ */
+
+export const PAYMENT_METHOD = {
+  CASH: "CASH",
+  BKASH: "BKASH",
+  NAGAD: "NAGAD",
+  ROCKET: "ROCKET",
+  BANK: "BANK",
+  OTHER: "OTHER",
+} as const;
+
+export const PAYMENT_METHODS = [
+  PAYMENT_METHOD.CASH,
+  PAYMENT_METHOD.BKASH,
+  PAYMENT_METHOD.NAGAD,
+  PAYMENT_METHOD.ROCKET,
+  PAYMENT_METHOD.BANK,
+  PAYMENT_METHOD.OTHER,
+] as const;
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const PAYMENT_METHOD_OPTIONS = [
+  { label: "Cash", value: PAYMENT_METHOD.CASH },
+  { label: "bKash", value: PAYMENT_METHOD.BKASH },
+  { label: "Nagad", value: PAYMENT_METHOD.NAGAD },
+  { label: "Rocket", value: PAYMENT_METHOD.ROCKET },
+  { label: "Bank", value: PAYMENT_METHOD.BANK },
+  { label: "Other", value: PAYMENT_METHOD.OTHER },
+] as const;
+
+export const BILL_PAYMENT_METHODS = [
   "cash",
   "bkash",
   "nagad",
@@ -6,64 +43,64 @@ export const PAYMENT_METHOD_VALUES = [
   "bank",
 ] as const;
 
-export type PaymentMethod = (typeof PAYMENT_METHOD_VALUES)[number];
+export type BillPaymentMethod = (typeof BILL_PAYMENT_METHODS)[number];
 
-// Record: a new value above without a label here is a compile error
-export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  cash: "Cash",
-  bkash: "bKash",
-  nagad: "Nagad",
-  rocket: "Rocket",
-  bank: "Bank",
+export const BILL_PAYMENT_METHOD_OPTIONS = [
+  { label: "Cash", value: "cash" },
+  { label: "bKash", value: "bkash" },
+  { label: "Nagad", value: "nagad" },
+  { label: "Rocket", value: "rocket" },
+  { label: "Bank", value: "bank" },
+] as const;
+
+export const RICE_PAYMENT_METHODS = [
+  PAYMENT_METHOD.CASH,
+  PAYMENT_METHOD.BKASH,
+  PAYMENT_METHOD.BANK,
+  PAYMENT_METHOD.OTHER,
+] as const;
+
+export type RicePaymentMethod = (typeof RICE_PAYMENT_METHODS)[number];
+
+export const RICE_PAYMENT_METHOD_OPTIONS = [
+  { label: "Cash", value: PAYMENT_METHOD.CASH },
+  { label: "bKash", value: PAYMENT_METHOD.BKASH },
+  { label: "Bank", value: PAYMENT_METHOD.BANK },
+  { label: "Other", value: PAYMENT_METHOD.OTHER },
+] as const;
+
+const normalizeKey = (value: string): string =>
+  value.toLowerCase().replace(/[\s_-]+/g, "");
+
+/** Normalizes display/API strings to one of the values allowed by the caller. */
+export const normalizePaymentMethod = <T extends string>(
+  value: string | null | undefined,
+  allowedValues: readonly T[],
+  fallback: T,
+): T => {
+  const normalizedValue = normalizeKey(value ?? "");
+  return (
+    allowedValues.find((method) => normalizeKey(method) === normalizedValue) ??
+    fallback
+  );
 };
 
-export interface PaymentMethodOption {
-  label: string;
-  value: PaymentMethod;
-}
-
-const toOptions = (values: readonly PaymentMethod[]): PaymentMethodOption[] =>
-  values.map((value) => ({ value, label: PAYMENT_METHOD_LABELS[value] }));
-
-// Every form that pays money: rice, current bill, settlement, deposit
-export const PAYMENT_METHOD_OPTIONS = toOptions(PAYMENT_METHOD_VALUES);
-
-// Methods that have an account number. Cash has none.
-// To drop bank from the saved accounts, remove it here, nowhere else.
-export const PAYMENT_ACCOUNT_PROVIDER_VALUES = [
-  "bkash",
-  "nagad",
-  "rocket",
-  "bank",
-] as const satisfies readonly PaymentMethod[];
-
-export type PaymentAccountProvider =
-  (typeof PAYMENT_ACCOUNT_PROVIDER_VALUES)[number];
-
-export const PAYMENT_ACCOUNT_PROVIDER_OPTIONS = toOptions(
-  PAYMENT_ACCOUNT_PROVIDER_VALUES,
-);
-
-export const isPaymentMethod = (value: unknown): value is PaymentMethod =>
-  PAYMENT_METHOD_VALUES.includes(value as PaymentMethod);
-
-const toKey = (value: string) => value.toLowerCase().replace(/\s+/g, "");
-
-// Old records may hold free text like "Cash" or "bKash"
-export const normalizePaymentMethod = (
+export const normalizeBillPaymentMethod = (
   value?: string | null,
-  fallback: PaymentMethod = "cash",
-): PaymentMethod => {
-  const key = toKey(value ?? "");
+): BillPaymentMethod =>
+  normalizePaymentMethod(value, BILL_PAYMENT_METHODS, "cash");
 
-  return isPaymentMethod(key) ? key : fallback;
-};
+export const getPaymentMethodLabel = (
+  value: string | null | undefined,
+): string => {
+  if (!value?.trim()) return "—";
 
-// For display: "bkash" -> "bKash". Unknown old text is shown as it is.
-export const getPaymentMethodLabel = (value?: string | null): string => {
-  if (!value) return "—";
+  const normalizedValue = normalizeKey(value);
 
-  const key = toKey(value);
+  const option = [
+    ...PAYMENT_METHOD_OPTIONS,
+    ...BILL_PAYMENT_METHOD_OPTIONS,
+  ].find((item) => normalizeKey(item.value) === normalizedValue);
 
-  return isPaymentMethod(key) ? PAYMENT_METHOD_LABELS[key] : value;
+  return option?.label ?? value;
 };

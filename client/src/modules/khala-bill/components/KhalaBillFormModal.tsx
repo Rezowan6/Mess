@@ -5,13 +5,17 @@ import { Input } from "@/shared/components/ui/Input";
 import { MemberSelector } from "@/shared/components/ui/MemberSelector";
 import { Select } from "@/shared/components/ui/Select";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import {
+  BILL_PAYMENT_METHOD_OPTIONS as KHALA_BILL_PAYMENT_METHOD_OPTIONS,
+  normalizeBillPaymentMethod as normalizePaymentMethod,
+} from "@/shared/constants/paymentMethod";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { formatMonthName, getCurrentMonthYear, getYearOptions, MONTH_OPTIONS } from "@/shared/utils/date.utils";
 import { toMoney, toNumber } from "@/shared/utils/form.utils";
 import { useCreateKhalaBill } from "../hooks/useCreateKhalaBill";
 import { useUpdateKhalaBill } from "../hooks/useUpdateKhalaBill";
-import { getKhalaBillSchema, KHALA_BILL_PAYMENT_METHOD_OPTIONS, KHALA_BILL_STATUS_OPTIONS, type KhalaBillFormValues } from "../schemas/khalaBill.schema";
+import { getKhalaBillSchema, KHALA_BILL_STATUS_OPTIONS, type KhalaBillFormValues } from "../schemas/khalaBill.schema";
 import type { IKhalaBill } from "../types/khalaBill.types";
 
 interface Props { isOpen: boolean; onClose: () => void; khalaBill?: IKhalaBill; }
@@ -20,12 +24,6 @@ const defaults = (): DefaultValues<KhalaBillFormValues> => {
   const { month, year } = getCurrentMonthYear();
   return { userId: undefined, amount: undefined, paymentMethod: "cash", month, year, status: "paid" };
 };
-const normalizePaymentMethod = (value?: string | null) => {
-  const normalized = (value ?? "").toLowerCase().replace(/\s+/g, "");
-  return KHALA_BILL_PAYMENT_METHOD_OPTIONS.some((option) => option.value === normalized)
-    ? normalized as KhalaBillFormValues["paymentMethod"] : "cash";
-};
-
 export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
   const isEdit = Boolean(khalaBill);
   const { can } = useRBAC();

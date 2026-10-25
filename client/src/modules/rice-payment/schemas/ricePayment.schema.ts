@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const RICE_PAYMENT_METHODS = ["CASH", "BKASH", "BANK", "OTHER"] as const;
+import { RICE_PAYMENT_METHODS } from "@/shared/constants/paymentMethod";
+
+export { RICE_PAYMENT_METHODS };
 
 /**
  * maxAmount = remaining due of the selected purchase.

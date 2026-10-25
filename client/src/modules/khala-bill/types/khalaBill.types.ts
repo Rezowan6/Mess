@@ -1,7 +1,9 @@
 import type { IPaginationMeta } from "@/shared/types/pagination.types";
+import { BILL_PAYMENT_METHODS as KHALA_BILL_PAYMENT_METHODS } from "@/shared/constants/paymentMethod";
+
+export { KHALA_BILL_PAYMENT_METHODS };
 export const KHALA_BILL_STATUS = ["pending", "partially_paid", "paid"] as const;
 export type KhalaBillStatus = (typeof KHALA_BILL_STATUS)[number];
-export const KHALA_BILL_PAYMENT_METHODS = ["cash", "bkash", "nagad", "rocket", "bank"] as const;
 export type KhalaBillPaymentMethod = (typeof KHALA_BILL_PAYMENT_METHODS)[number];
 export interface IKhalaBillMember { id: number; name: string; email?: string; avatar?: string | null; }
 export interface IKhalaBill {

@@ -1,14 +1,10 @@
 import { z } from "zod";
+
+import { BILL_PAYMENT_METHOD_OPTIONS as KHALA_BILL_PAYMENT_METHOD_OPTIONS } from "@/shared/constants/paymentMethod";
 import { hasMaxTwoDecimals, MAX_MONEY_AMOUNT } from "@/shared/utils/form.utils";
 import { KHALA_BILL_PAYMENT_METHODS, KHALA_BILL_STATUS } from "../types/khalaBill.types";
 
-export const KHALA_BILL_PAYMENT_METHOD_OPTIONS = [
-  { label: "Cash", value: "cash" },
-  { label: "bKash", value: "bkash" },
-  { label: "Nagad", value: "nagad" },
-  { label: "Rocket", value: "rocket" },
-  { label: "Bank", value: "bank" },
-] as const;
+export { KHALA_BILL_PAYMENT_METHOD_OPTIONS };
 
 export const KHALA_BILL_STATUS_OPTIONS = [
   { label: "Paid", value: "paid" },

@@ -222,7 +222,7 @@ export const SettlementFormModal = ({ isOpen, onClose, settlement }: Props) => {
         render={({ field }) => (
           <Select
             label="Payment Method"
-            options={SETTLEMENT_PAYMENT_METHOD_OPTIONS}
+            options={[...SETTLEMENT_PAYMENT_METHOD_OPTIONS]}
             value={field.value}
             onChange={(event) => field.onChange(event.target.value)}
             error={errors.paymentMethod?.message}
