@@ -9,7 +9,7 @@ export interface IKhalaBill {
   status: KhalaBillStatus; month: number; year: number; paymentMethod: KhalaBillPaymentMethod | string;
   member?: IKhalaBillMember; creator?: IKhalaBillMember; createdAt: string; updatedAt: string; deletedAt?: string | null;
 }
-export interface IKhalaBillCreateDto { userId: number; amount: number; paymentMethod: KhalaBillPaymentMethod; month: number; year: number; }
+export interface IKhalaBillCreateDto { userId: number; amount: number; paymentMethod: KhalaBillPaymentMethod; month: number; year: number; status: KhalaBillStatus; }
 export interface IKhalaBillUpdateDto { amount?: number; status?: KhalaBillStatus; }
 export interface IKhalaBillListResponse { statusCode: number; success: boolean; message: string; data: IKhalaBill[]; meta?: IPaginationMeta; }
 export interface IKhalaBillResponse { statusCode: number; success: boolean; message: string; data: IKhalaBill | null; }
