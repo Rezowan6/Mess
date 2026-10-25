@@ -2,6 +2,7 @@ import { CalendarDays, Phone, Store } from "lucide-react";
 
 import { formatDate } from "@/shared/utils/date.utils";
 
+import { DateCell } from "@/shared/components/ui/DateCell";
 import type { IRiceWithSummary } from "../../types/rice.types";
 
 interface Props {
@@ -24,7 +25,7 @@ export const RicePurchaseInfo = ({ rice, hasDue }: Props) => {
 
       <div className="flex items-center gap-2">
         <CalendarDays size={16} className="opacity-60" />
-        <span>Bought: {formatDate(rice.purchaseDate)}</span>
+        <span>Bought: {<DateCell date={rice.purchaseDate} />}</span>
       </div>
 
       {rice.dueDate && (
@@ -33,7 +34,9 @@ export const RicePurchaseInfo = ({ rice, hasDue }: Props) => {
 
           <span>
             Due by:{" "}
-            <span className={hasDue ? "text-error" : ""}>
+            <span
+              className={hasDue ? "text-theme-danger" : "text-theme-text-muted"}
+            >
               {formatDate(rice.dueDate)}
             </span>
           </span>

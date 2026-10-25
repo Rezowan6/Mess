@@ -1,4 +1,5 @@
 import { MemberAvatar } from "@/shared/components/ui/MemberAvatar";
+import { formatTaka } from "@/shared/utils/format.utils";
 import type { IPartyExpense } from "../types/partyExpense.types";
 
 export const partyExpenseHistoryColumns = () => {
@@ -11,14 +12,10 @@ export const partyExpenseHistoryColumns = () => {
       ),
     },
     {
-      key: "email",
-      title: "Email",
-      render: (item: IPartyExpense["members"][number]) => item.member.email,
-    },
-    {
       key: "amount",
       title: "Share Amount",
-      render: (item: IPartyExpense["members"][number]) => item.amount,
+      render: (item: IPartyExpense["members"][number]) =>
+        formatTaka(item.amount),
     },
   ];
 

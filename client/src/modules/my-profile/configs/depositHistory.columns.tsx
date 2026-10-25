@@ -1,6 +1,6 @@
 import { Badge } from "@/shared/components/ui/Badge";
+import { DateCell } from "@/shared/components/ui/DateCell";
 import type { TableColumn } from "@/shared/components/ui/Table";
-import { formatDate } from "@/shared/utils/date.utils";
 import { formatTaka } from "@/shared/utils/format.utils";
 
 interface IDepositHistory {
@@ -15,7 +15,7 @@ export const useDepositHistoryColumns = (): TableColumn<IDepositHistory>[] => {
     {
       key: "createdAt",
       title: "Date",
-      render: (deposit) => formatDate(deposit.createdAt),
+      render: (deposit) => <DateCell date={deposit.createdAt} />,
     },
     {
       key: "amount",

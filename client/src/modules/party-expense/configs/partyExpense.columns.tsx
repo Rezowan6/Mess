@@ -2,9 +2,9 @@
 
 import { ActionLink } from "@/shared/components/ui/ActionLink";
 import { Badge } from "@/shared/components/ui/Badge";
+import { DateCell } from "@/shared/components/ui/DateCell";
 import type { TableColumn } from "@/shared/components/ui/Table";
 import { ROUTES } from "@/shared/constants/routes";
-import { formatDate } from "@/shared/utils/date.utils";
 import { PartyExpenseActions } from "../components/action/PartyExpenseActions";
 import type { IPartyExpense } from "../types/partyExpense.types";
 import { usePartyExpenseTablePermissions } from "./partyExpense.columns.permission";
@@ -17,7 +17,7 @@ export const usePartyExpenseColumns = (
     {
       key: "date",
       title: "Date",
-      render: (expense) => formatDate(expense.date),
+      render: (expense) => <DateCell date={expense.date} />,
     },
     {
       key: "amount",

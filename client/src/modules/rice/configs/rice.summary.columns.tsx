@@ -2,9 +2,9 @@ import { Badge } from "@/shared/components/ui/Badge";
 import type { TableColumn } from "@/shared/components/ui/Table";
 
 import { ActionLink } from "@/shared/components/ui/ActionLink";
+import { DateCell } from "@/shared/components/ui/DateCell";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { ROUTES } from "@/shared/constants/routes";
-import { formatDate } from "@/shared/utils/date.utils";
 import { formatKg, formatTaka, toTitleCase } from "@/shared/utils/format.utils";
 import { RiceSummaryActions } from "../components/RiceSummaryActions";
 import { type IRice } from "../types/rice.types";
@@ -51,7 +51,7 @@ export const useRiceSummaryColumns = ({
     {
       key: "purchaseDate",
       title: "Date",
-      render: (rice) => formatDate(rice.purchaseDate),
+      render: (rice) => <DateCell date={rice.purchaseDate} />,
     },
     {
       key: "quantity",

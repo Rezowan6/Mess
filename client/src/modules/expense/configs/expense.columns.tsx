@@ -5,7 +5,7 @@ import type { IExpense } from "../types/expense.types";
 import { ExpenseActions } from "../components/ExpenseActions";
 
 import { Badge } from "@/shared/components/ui/Badge";
-import { formatDate } from "@/shared/utils/date.utils";
+import { DateCell } from "@/shared/components/ui/DateCell";
 import { formatTaka } from "@/shared/utils/format.utils";
 import { useExpenseTablePermissions } from "./expense.columns.permission";
 
@@ -45,7 +45,7 @@ export const useExpenseColumns = (
     {
       key: "expenseDate",
       title: "Date",
-      render: (expense) => formatDate(expense.expenseDate),
+      render: (expense) => <DateCell date={expense.expenseDate} />,
     },
   ];
 

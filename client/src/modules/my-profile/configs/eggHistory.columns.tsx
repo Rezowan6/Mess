@@ -1,5 +1,5 @@
+import { DateCell } from "@/shared/components/ui/DateCell";
 import type { TableColumn } from "@/shared/components/ui/Table";
-import { formatDate } from "@/shared/utils/date.utils";
 import { formatPcs } from "@/shared/utils/format.utils";
 
 interface IEggHistory {
@@ -14,7 +14,7 @@ export const useEggHistoryColumns = (): TableColumn<IEggHistory>[] => {
     {
       key: "eggDate",
       title: "Date",
-      render: (egg) => formatDate(egg.eggDate),
+      render: (egg) => <DateCell date={egg.eggDate} />,
     },
     {
       key: "quantity",

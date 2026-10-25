@@ -1,5 +1,5 @@
+import { DateCell } from "@/shared/components/ui/DateCell";
 import type { TableColumn } from "@/shared/components/ui/Table";
-import { formatDate } from "@/shared/utils/date.utils";
 
 interface IMonthlyMealHistory {
   date: string;
@@ -15,7 +15,7 @@ export const useMonthlyMealHistoryColumns =
       {
         key: "date",
         title: "Date",
-        render: (row) => formatDate(row.date),
+        render: (row) => <DateCell date={row.date} />,
       },
 
       {
@@ -40,9 +40,7 @@ export const useMonthlyMealHistoryColumns =
         key: "total",
         title: "Total",
         render: (row) =>
-          Number(row.breakfast) +
-          Number(row.lunch) +
-          Number(row.dinner)
+          Number(row.breakfast) + Number(row.lunch) + Number(row.dinner),
       },
     ];
 
