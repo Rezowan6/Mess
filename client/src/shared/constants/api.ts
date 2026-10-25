@@ -218,8 +218,10 @@ export const API_ENDPOINTS = {
     CREATE: "/khala-bills",
     GET_ALL: "/khala-bills",
     GET_BY_ID: (id: number) => `/khala-bills/${id}`,
+    GET_DELETED: "/khala-bills/deleted",
     UPDATE: (id: number) => `/khala-bills/${id}`,
     DELETE: (id: number) => `/khala-bills/${id}`,
+    RESTORE: (id: number) => `/khala-bills/${id}/restore`,
   },
   CURRENT_BILL: {
     CREATE: "/current-bills",
