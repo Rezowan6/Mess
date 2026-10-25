@@ -2,9 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
 import { khalaBillApi } from "../api/khalaBill.api";
 import { invalidateKhalaBillQueries } from "../query/khalaBill.invalidation";
+
 export const useRestoreKhalaBill = () => {
   const queryClient = useQueryClient();
   const tenantId = useCurrentTenantId();
+
   return useMutation({
     mutationFn: (id: number) => khalaBillApi.restore(id),
     onSuccess: () => invalidateKhalaBillQueries(queryClient, { tenantId }),
