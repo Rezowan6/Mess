@@ -1,5 +1,6 @@
 import { useAuthStore } from "@/modules/auth/store/auth.store";
 import { addNotificationToCache } from "@/modules/notification/utils/notification-cache";
+import type { INotification } from "@/modules/notification/types/notification.types";
 import { invalidateRealtimeQueries } from "@/services/realtime/realtime-invalidation";
 import type { IDataUpdatedPayload } from "@/services/realtime/realtime.types";
 import { socket } from "@/services/socket";
@@ -9,15 +10,33 @@ import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext"
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+type SocketNotification = INotification & {
+  tenantId?: number;
+  mealSessionId?: number | null;
+  type: string;
+};
+
+const isSocketNotification = (value: unknown): value is SocketNotification => {
+  if (typeof value !== "object" || value === null) return false;
+  const item = value as Partial<SocketNotification>;
+  return (
+    Number.isSafeInteger(item.id) &&
+    Number(item.id) > 0 &&
+    typeof item.title === "string" &&
+    typeof item.message === "string" &&
+    typeof item.type === "string" &&
+    typeof item.isRead === "boolean" &&
+    typeof item.createdAt === "string"
+  );
+};
+
 export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!user?.id || !tenantId) {
-      return;
-    }
+    if (!user?.id || !tenantId) return;
 
     const handleConnect = () => {
       socket.emit(SocketEvent.JOIN, {
@@ -27,32 +46,41 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     const handleDataUpdated = (payload: IDataUpdatedPayload) => {
-      if (payload.tenantId !== tenantId) {
-        return;
-      }
-
+      if (payload.tenantId !== tenantId) return;
       if (
         payload.mealSessionId !== undefined &&
         payload.mealSessionId !== mealSessionId
       ) {
         return;
       }
-
       invalidateRealtimeQueries(queryClient, payload);
     };
 
-    const handleNotification = (notification: any) => {
+    const handleNotification = (payload: unknown) => {
+      if (!isSocketNotification(payload)) return;
+
+      if (payload.tenantId !== undefined && payload.tenantId !== tenantId) {
+        return;
+      }
+
+      if (
+        typeof payload.mealSessionId === "number" &&
+        payload.mealSessionId !== mealSessionId
+      ) {
+        return;
+      }
+
       if (mealSessionId) {
         addNotificationToCache(
           queryClient,
-          notification,
+          payload as INotification,
           tenantId,
           mealSessionId,
         );
       }
 
-      if (notification?.type === "ROLE_UPDATED") {
-        queryClient.invalidateQueries({
+      if (payload.type === "ROLE_UPDATED") {
+        void queryClient.invalidateQueries({
           queryKey: queryKeys.auth.me,
         });
       }
@@ -63,10 +91,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
     socket.on(SocketEvent.NOTIFICATION, handleNotification);
 
     socket.connect();
-
-    if (socket.connected) {
-      handleConnect();
-    }
+    if (socket.connected) handleConnect();
 
     return () => {
       socket.off("connect", handleConnect);
