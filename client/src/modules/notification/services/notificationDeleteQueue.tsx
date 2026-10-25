@@ -23,6 +23,8 @@ interface NotificationContext {
 interface ListPosition {
   queryKey: QueryKey;
   index: number;
+  previousId?: number;
+  nextId?: number;
   originalLength: number;
 }
 
@@ -97,15 +99,29 @@ const restoreNotification = (pending: PendingDelete) => {
         }
 
         const data = [...current.data];
-        data.splice(
-          Math.min(position.index, data.length),
-          0,
-          pending.notification,
-        );
+        const nextIndex =
+          position.nextId === undefined
+            ? -1
+            : data.findIndex((item) => item.id === position.nextId);
+        const previousIndex =
+          position.previousId === undefined
+            ? -1
+            : data.findIndex((item) => item.id === position.previousId);
 
-        // Preserve the original page size after restoring a paginated item.
+        // Neighbor IDs preserve order even when several deletes are undone
+        // in a different order from which they were scheduled.
+        const insertionIndex =
+          nextIndex >= 0
+            ? nextIndex
+            : previousIndex >= 0
+              ? previousIndex + 1
+              : Math.min(position.index, data.length);
+
+        data.splice(insertionIndex, 0, pending.notification);
+
+        // Preserve the page size and let the server supply the next item.
         if (data.length > position.originalLength) {
-          data.length = position.originalLength;
+          data.pop();
         }
 
         return { ...current, data };
@@ -207,47 +223,12 @@ export const scheduleNotificationDelete = async (
         );
 
         if (index >= 0) {
-          // Account for earlier pending deletions so Undo preserves list order.
-          let originalIndex = index;
-          let previousIndex = -1;
-
-          while (previousIndex !== originalIndex) {
-            previousIndex = originalIndex;
-            const pendingEntries = [...pendingDeletes.values()].filter(
-              (entry) =>
-                isSameContext(entry.context, context) &&
-                entry.listPositions.some(
-                  (position) =>
-                    JSON.stringify(position.queryKey) ===
-                      JSON.stringify(queryKey),
-                ),
-            );
-            const pendingBefore = pendingEntries.filter((entry) =>
-              entry.listPositions.some(
-                (position) =>
-                  JSON.stringify(position.queryKey) ===
-                    JSON.stringify(queryKey) &&
-                  position.index <= originalIndex,
-              ),
-            ).length;
-
-            originalIndex = index + pendingBefore;
-          }
-
-          const priorPendingCount = [...pendingDeletes.values()].filter(
-            (entry) =>
-              isSameContext(entry.context, context) &&
-              entry.listPositions.some(
-                (position) =>
-                  JSON.stringify(position.queryKey) ===
-                  JSON.stringify(queryKey),
-              ),
-          ).length;
-
           listPositions.push({
             queryKey,
-            index: originalIndex,
-            originalLength: cachedData.data.length + priorPendingCount,
+            index,
+            previousId: cachedData.data[index - 1]?.id,
+            nextId: cachedData.data[index + 1]?.id,
+            originalLength: cachedData.data.length,
           });
         }
 
