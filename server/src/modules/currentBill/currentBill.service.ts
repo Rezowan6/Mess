@@ -15,6 +15,7 @@ import { Notification } from "../notification/notification.interface.js";
 import { notificationService } from "../notification/notification.service.js";
 import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
 import {
+  CurrentBillStatus,
   ICreateCurrentBillDto,
   IDeleteCurrentBillDto,
   IGetBYIdCurrentBill,
@@ -23,7 +24,6 @@ import {
   IUpdateCurrentBillDto,
 } from "./currentBill.interface.js";
 import { currentBillRepository } from "./currentBill.repository.js";
-
 
 class CurrentBillService {
   async getMembercurrentBills({
@@ -53,8 +53,16 @@ class CurrentBillService {
   }
 
   async create(data: ICreateCurrentBillDto) {
-    const { tenantId, userId, month, year, amount, paymentMethod, status, createdBy } =
-      data;
+    const {
+      tenantId,
+      userId,
+      month,
+      year,
+      amount,
+      paymentMethod,
+      status,
+      createdBy,
+    } = data;
 
     // The member must belong to this mess
     const isMember = await membershipRepository.exists({
@@ -120,7 +128,7 @@ class CurrentBillService {
   }
 
   async update(data: IUpdateCurrentBillDto) {
-    const { id, tenantId, createdBy, amount, paymentMethod } = data;
+    const { id, tenantId, createdBy, amount, paymentMethod, status } = data;
 
     const changed = await sequelize.transaction(async (transaction) => {
       // Lock the row so an update and a delete cannot run at the same time
@@ -146,6 +154,7 @@ class CurrentBillService {
       const updates: {
         amount?: number;
         paymentMethod?: DepositPaymentMethodType;
+        status?: CurrentBillStatus;
       } = {};
 
       if (amount !== undefined && amount !== oldAmount) {
@@ -157,6 +166,10 @@ class CurrentBillService {
         paymentMethod !== currentBill.paymentMethod
       ) {
         updates.paymentMethod = paymentMethod;
+      }
+
+      if (status !== undefined && status !== currentBill.status) {
+        updates.status = status;
       }
 
       // Nothing really changed: no write, no event, no notification
@@ -172,6 +185,8 @@ class CurrentBillService {
         year: currentBill.year,
         oldAmount,
         newAmount: updates.amount ?? oldAmount,
+        statusChanged:
+          updates.status !== undefined && updates.status !== currentBill.status,
       };
     });
 

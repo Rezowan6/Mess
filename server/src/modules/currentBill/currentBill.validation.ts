@@ -43,15 +43,21 @@ export const createCurrentBillSchema = z.strictObject({
     .max(2100, "Year is not valid"),
 });
 
-// Only the amount and the payment method can change. The member and the month never can.
 export const updateCurrentBillSchema = z
   .strictObject({
     amount: amountSchema.optional(),
     paymentMethod: paymentMethodSchema.optional(),
+    status: z
+      .enum(CURRENT_BILL_STATUS, {
+        error: "Invalid current bill status",
+      })
+      .optional(),
   })
   .refine(
     (values) =>
-      values.amount !== undefined || values.paymentMethod !== undefined,
+      values.amount !== undefined ||
+      values.paymentMethod !== undefined ||
+      values.status !== undefined,
     { error: "At least one field is required" },
   );
 
