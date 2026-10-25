@@ -1,4 +1,5 @@
 import { MealPreference } from "@/modules/MealPreference/mealPreference.model.js";
+import { MonthlyCharge } from "@/modules/monthlyCharge/monthlyCharge.model.js";
 import { PartyExpense } from "@/modules/PartyExpense/partyExpense.model.js";
 import { PartyExpenseMember } from "@/modules/PartyExpenseMember/partyExpenseMember.model.js";
 import { AuditLog } from "@/modules/auditLog/auditLog.model.js";
@@ -40,6 +41,7 @@ export {
   KhalaBill,
   MealEntry,
   MealPreference,
+  MonthlyCharge,
   MealRequest,
   MealSession,
   MealSetting,

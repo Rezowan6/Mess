@@ -14,6 +14,7 @@ import mealPreferenceRouter from "@/modules/MealPreference/mealPreference.route.
 import mealRequestRouter from "@/modules/mealRequest/mealRequest.route.js";
 import mealSessionRouter from "@/modules/mealSession/mealSession.route.js";
 import mealSettingRouter from "@/modules/mealSetting/mealSetting.route.js";
+import monthlyChargeRouter from "@/modules/monthlyCharge/monthlyCharge.route.js";
 import monthlyCalculationRouter from "@/modules/monthlyCalculation/monthlyCalculation.route.js";
 import myProfileRouter from "@/modules/myProfile/myProfile.route.js";
 import noticesRouter from "@/modules/notice/notice.route.js";
@@ -48,6 +49,7 @@ export {
   mealRequestRouter,
   mealSessionRouter,
   mealSettingRouter,
+  monthlyChargeRouter,
   monthlyCalculationRouter,
   myProfileRouter,
   noticesRouter,

@@ -7,6 +7,7 @@ import { setupExpenseAssociations } from "@/modules/expenses/expense.association
 import { setupInviteAssociations } from "@/modules/invite/invite.association.js";
 import { setupKhalaBillAssociations } from "@/modules/khalaBill/khalaBill.association.js";
 import { setupMealEntryAssociations } from "@/modules/mealEntry/mealEntry.association.js";
+import { setupMonthlyChargeAssociations } from "@/modules/monthlyCharge/monthlyCharge.association.js";
 import { setupMealPreferenceAssociations } from "@/modules/MealPreference/mealPreference.association.js";
 import { setupMealRequestAssociations } from "@/modules/mealRequest/mealRequest.association.js";
 import { setupMealSessionAssociations } from "@/modules/mealSession/mealSession.association.js";
@@ -55,4 +56,5 @@ export const setupAssociations = () => {
 
   setupCurrentBillAssociations();
   setupKhalaBillAssociations();
+  setupMonthlyChargeAssociations();
 };
