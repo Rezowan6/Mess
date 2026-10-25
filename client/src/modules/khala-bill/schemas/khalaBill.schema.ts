@@ -2,9 +2,9 @@ import { z } from "zod";
 
 import { BILL_PAYMENT_METHOD_OPTIONS as KHALA_BILL_PAYMENT_METHOD_OPTIONS } from "@/shared/constants/paymentMethod";
 import { hasMaxTwoDecimals, MAX_MONEY_AMOUNT } from "@/shared/utils/form.utils";
+import { KHALA_BILL_PAYMENT_METHODS, KHALA_BILL_STATUS } from "../types/khalaBill.types";
 
 export { KHALA_BILL_PAYMENT_METHOD_OPTIONS };
-import { KHALA_BILL_PAYMENT_METHODS, KHALA_BILL_STATUS } from "../types/khalaBill.types";
 
 export const KHALA_BILL_STATUS_OPTIONS = [
   { label: "Pending", value: "pending" },
