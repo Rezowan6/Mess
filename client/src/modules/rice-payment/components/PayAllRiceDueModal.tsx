@@ -1,21 +1,21 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm, type DefaultValues } from "react-hook-form";
 
-import {
-  RICE_PAYMENT_METHODS,
-  type RicePaymentMethodValue,
-} from "@/modules/rice-payment/types/ricePayment.types";
 import { Button } from "@/shared/components/ui/Button";
 import { Input } from "@/shared/components/ui/Input";
 import { Modal } from "@/shared/components/ui/Modal";
 import { Select } from "@/shared/components/ui/Select";
+import {
+  getPaymentMethodLabel,
+  PAYMENT_METHOD_OPTIONS,
+} from "@/shared/constants/paymentMethod";
+import { RecordDeleteMessage } from "@/shared/data-display/RecordDeleteMessage";
 import { useConfirmStore } from "@/shared/store/confirm.store";
 import { getLocalDate } from "@/shared/utils/date.utils";
+import { formatTaka } from "@/shared/utils/format.utils";
 
 import { useBulkSettleRiceDue } from "../hooks/useBulkSettleRiceDue";
-
-import { formatTaka } from "@/shared/utils/format.utils"; 
 import {
   bulkSettleRiceDueSchema,
   type BulkSettleRiceDueFormValues,
@@ -30,6 +30,13 @@ interface PayAllRiceDueModalProps {
   dueCount: number;
 }
 
+// A function, so the date is read every time the modal opens, not once when the file loads
+const getDefaultValues = (): DefaultValues<BulkSettleRiceDueFormValues> => ({
+  paymentMethod: "CASH",
+  paymentDate: getLocalDate(),
+  note: "",
+});
+
 export const PayAllRiceDueModal = ({
   isOpen,
   onClose,
@@ -42,19 +49,12 @@ export const PayAllRiceDueModal = ({
     register,
     handleSubmit,
     reset,
-    setValue,
-    watch,
+    control,
     formState: { errors },
   } = useForm<BulkSettleRiceDueFormValues>({
     resolver: zodResolver(bulkSettleRiceDueSchema),
-    defaultValues: {
-      paymentMethod: "CASH",
-      paymentDate: getLocalDate(),
-      note: "",
-    },
+    defaultValues: getDefaultValues(),
   });
-
-  const paymentMethod = watch("paymentMethod");
 
   const bulkSettle = useBulkSettleRiceDue();
 
@@ -66,11 +66,7 @@ export const PayAllRiceDueModal = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    reset({
-      paymentMethod: "CASH",
-      paymentDate: getLocalDate(),
-      note: "",
-    });
+    reset(getDefaultValues());
   }, [isOpen, reset]);
 
   const onSubmit = (values: BulkSettleRiceDueFormValues) => {
@@ -79,14 +75,24 @@ export const PayAllRiceDueModal = ({
     openConfirm({
       title: "Pay All Rice Due",
       message: (
-        <>
-          Are you sure you want to pay{" "}
-          <strong className="text-theme-success">{formatTaka(totalDue)}</strong>{" "}
-          across <strong>{dueCount}</strong> rice{" "}
-          {dueCount === 1 ? "purchase" : "purchases"} via{" "}
-          <strong>{values.paymentMethod}</strong>? This cannot be undone in one
-          step.
-        </>
+        <RecordDeleteMessage
+          description="Are you sure you want to pay the total due for these rice purchases? This cannot be undone in one step."
+          details={[
+            {
+              label: "Total Due",
+              value: formatTaka(totalDue),
+              highlight: true,
+            },
+            {
+              label: "Purchases",
+              value: `${dueCount} rice ${dueCount === 1 ? "purchase" : "purchases"}`,
+            },
+            {
+              label: "Payment Method",
+              value: getPaymentMethodLabel(values.paymentMethod),
+            },
+          ]}
+        />
       ),
       onConfirm: async () => {
         try {
@@ -132,30 +138,26 @@ export const PayAllRiceDueModal = ({
           purchase.
         </div>
 
-        <Select
-          label="Payment Method"
-          options={RICE_PAYMENT_METHODS.map((method) => ({
-            label: method,
-            value: method,
-          }))}
-          placeholder="Select payment method"
-          value={paymentMethod}
-          error={errors.paymentMethod?.message}
-          onChange={(event) =>
-            setValue(
-              "paymentMethod",
-              event.target.value as RicePaymentMethodValue,
-              {
-                shouldValidate: true,
-                shouldDirty: true,
-              },
-            )
-          }
+        <Controller
+          name="paymentMethod"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Payment Method"
+              options={PAYMENT_METHOD_OPTIONS}
+              placeholder="Select payment method"
+              value={field.value}
+              error={errors.paymentMethod?.message}
+              onChange={(event) => field.onChange(event.target.value)}
+            />
+          )}
         />
 
         <Input
           label="Payment Date"
           type="date"
+          // A payment cannot be recorded for a future day
+          max={getLocalDate()}
           error={errors.paymentDate?.message}
           {...register("paymentDate")}
         />
