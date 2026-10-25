@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { DepositPaymentMethod } from "../deposit/deposit.interface.js";
+import { CURRENT_BILL_STATUS } from "./currentBill.interface.js";
 
 // DECIMAL(12,2) in the database, this smaller limit catches typing mistakes
 const MAX_AMOUNT = 99_999_999.99;
@@ -29,6 +30,7 @@ export const createCurrentBillSchema = z.strictObject({
   userId: positiveInt("userId"),
   amount: amountSchema,
   paymentMethod: paymentMethodSchema,
+  status: z.enum(CURRENT_BILL_STATUS, { error: "Invalid current bill status" }),
   month: z
     .number({ error: "Month must be a number" })
     .int("Month must be a whole number")
