@@ -11,9 +11,9 @@ export const KHALA_BILL_PAYMENT_METHOD_OPTIONS = [
 ] as const;
 
 export const KHALA_BILL_STATUS_OPTIONS = [
-  { label: "Pending", value: "pending" },
-  { label: "Partially Paid", value: "partially_paid" },
   { label: "Paid", value: "paid" },
+  { label: "Partially Paid", value: "partially_paid" },
+  { label: "Pending", value: "pending" },
 ] as const;
 
 const baseSchema = z.object({

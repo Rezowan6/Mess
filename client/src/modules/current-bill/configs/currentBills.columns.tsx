@@ -7,6 +7,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import { formatTaka } from "@/shared/utils/format.utils";
 
 import type { ICurrentBill } from "../types/currentBill.types";
+import { formatStatusLabel, getStatusBadgeVariant } from "@/shared/utils/status.utils";
 
 export const useCurrentBillsColumns = (): TableColumn<ICurrentBill>[] => {
   const columns: TableColumn<ICurrentBill>[] = [
@@ -38,8 +39,8 @@ export const useCurrentBillsColumns = (): TableColumn<ICurrentBill>[] => {
       key: "status",
       title: "Status",
       render: (currentBill) => (
-        <Badge size="sm" variant="soft-success">
-          {currentBill.status.replace("_", " ")}
+        <Badge size="sm" variant={getStatusBadgeVariant(currentBill.status)}>
+          {formatStatusLabel(currentBill.status)}
         </Badge>
       ),
     },

@@ -6,6 +6,10 @@ import { ROUTES } from "@/shared/constants/routes";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { formatTaka } from "@/shared/utils/format.utils";
+import {
+  formatStatusLabel,
+  getStatusBadgeVariant,
+} from "@/shared/utils/status.utils";
 import type { IKhalaBill } from "../types/khalaBill.types";
 
 export const useKhalaBillsColumns = (): TableColumn<IKhalaBill>[] => {
@@ -35,11 +39,9 @@ export const useKhalaBillsColumns = (): TableColumn<IKhalaBill>[] => {
       key: "status",
       title: "Status",
       render: (bill) => (
-        <>
-          <Badge size="sm" variant="soft-success">
-            {bill.status.replace("_", " ")}
-          </Badge>
-        </>
+        <Badge size="sm" variant={getStatusBadgeVariant(bill.status)}>
+          {formatStatusLabel(bill.status)}
+        </Badge>
       ),
     },
   ];

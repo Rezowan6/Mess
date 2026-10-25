@@ -5,6 +5,10 @@ import { formatMonthName } from "@/shared/utils/date.utils";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { formatTaka } from "@/shared/utils/format.utils";
+import {
+  formatStatusLabel,
+  getStatusBadgeVariant,
+} from "@/shared/utils/status.utils";
 import { formatDateTime } from "@/shared/utils/time";
 import { KhalaBillAction } from "../components/KhalaBillAction";
 import type { IKhalaBill } from "../types/khalaBill.types";
@@ -54,11 +58,9 @@ export const useKhalaBillHistoryColumns = (
       key: "status",
       title: "Status",
       render: (bill) => (
-        <>
-          <Badge size="sm" variant="soft-success">
-            {bill.status.replace("_", " ")}
-          </Badge>
-        </>
+        <Badge size="sm" variant={getStatusBadgeVariant(bill.status)}>
+          {formatStatusLabel(bill.status)}
+        </Badge>
       ),
     },
   ];

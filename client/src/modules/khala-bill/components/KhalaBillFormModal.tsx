@@ -18,7 +18,7 @@ interface Props { isOpen: boolean; onClose: () => void; khalaBill?: IKhalaBill; 
 const monthOptions = MONTH_OPTIONS.map((month) => ({ label: month.label, value: String(month.value) }));
 const defaults = (): DefaultValues<KhalaBillFormValues> => {
   const { month, year } = getCurrentMonthYear();
-  return { userId: undefined, amount: undefined, paymentMethod: "cash", month, year, status: "pending" };
+  return { userId: undefined, amount: undefined, paymentMethod: "cash", month, year, status: "paid" };
 };
 const normalizePaymentMethod = (value?: string | null) => {
   const normalized = (value ?? "").toLowerCase().replace(/\s+/g, "");

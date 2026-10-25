@@ -46,5 +46,4 @@ export interface ICurrentBillCreateDto {
   status: CurrentBillStatus;
   month: number;
   year: number;
-  status: CurrentBillStatus;
 }

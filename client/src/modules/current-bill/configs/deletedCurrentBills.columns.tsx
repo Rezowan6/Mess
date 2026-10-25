@@ -7,6 +7,7 @@ import { formatDateTime } from "@/shared/utils/time";
 
 import { DeletedCurrentBillAction } from "../components/DeletedCurrentBillAction";
 import type { ICurrentBill } from "../types/currentBill.types";
+import { formatStatusLabel, getStatusBadgeVariant } from "@/shared/utils/status.utils";
 
 export const useDeletedCurrentBillsColumns =
   (): TableColumn<ICurrentBill>[] => {
@@ -36,9 +37,8 @@ export const useDeletedCurrentBillsColumns =
         key: "status",
         title: "Status",
         render: (currentBill) => (
-          // Neutral colour on purpose: these bills are deleted
-          <Badge size="sm" variant="soft-secondary">
-            {currentBill.status.replaceAll("_", " ")}
+          <Badge size="sm" variant={getStatusBadgeVariant(currentBill.status)}>
+            {formatStatusLabel(currentBill.status)}
           </Badge>
         ),
       },

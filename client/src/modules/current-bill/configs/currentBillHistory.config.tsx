@@ -6,9 +6,10 @@ import { useRBAC } from "@/shared/hooks/useRBAC";
 import { formatTaka } from "@/shared/utils/format.utils";
 import { formatDateTime } from "@/shared/utils/time";
 
+import { formatMonthName } from "@/shared/utils/date.utils";
+import { formatStatusLabel, getStatusBadgeVariant } from "@/shared/utils/status.utils";
 import { CurrentBillAction } from "../components/currentBillAction";
 import type { ICurrentBill } from "../types/currentBill.types";
-import { formatMonthName } from "@/shared/utils/date.utils";
 
 export const useCurrentBillHistoryColumns = (
   onEdit: (currentBill: ICurrentBill) => void,
@@ -53,11 +54,9 @@ export const useCurrentBillHistoryColumns = (
       key: "status",
       title: "Status",
       render: (bill) => (
-        <>
-          <Badge size="sm" variant="soft-success">
-            {bill.status.replace("_", " ")}
-          </Badge>
-        </>
+        <Badge size="sm" variant={getStatusBadgeVariant(bill.status)}>
+          {formatStatusLabel(bill.status)}
+        </Badge>
       ),
     },
   ];

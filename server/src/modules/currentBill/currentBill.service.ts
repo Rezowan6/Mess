@@ -1,4 +1,5 @@
 import sequelize from "@/configs/db.js";
+import { MemberStatus } from "@/constans/index.js";
 import {
   RealtimeAction,
   RealtimeResource,
@@ -59,7 +60,7 @@ class CurrentBillService {
     const isMember = await membershipRepository.exists({
       tenantId,
       userId,
-      status: "active",
+      status: MemberStatus.ACTIVE,
     });
 
     if (!isMember) {

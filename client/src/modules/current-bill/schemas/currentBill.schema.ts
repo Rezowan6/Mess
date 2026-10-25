@@ -9,9 +9,9 @@ export const CURRENT_BILL_STATUS = [
 ] as const;
 
 export const CURRENT_BILL_STATUS_OPTIONS = [
-  { label: "Pending", value: "pending" },
-  { label: "Partially Paid", value: "partially_paid" },
   { label: "Paid", value: "paid" },
+  { label: "Partially Paid", value: "partially_paid" },
+  { label: "Pending", value: "pending" },
 ] as const;
 
 export const CURRENT_BILL_PAYMENT_METHODS = [
