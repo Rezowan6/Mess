@@ -14,7 +14,6 @@ import { Notification } from "../notification/notification.interface.js";
 import { notificationService } from "../notification/notification.service.js";
 import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
 import {
-  CurrentBillStatus,
   ICreateCurrentBillDto,
   IDeleteCurrentBillDto,
   IGetBYIdCurrentBill,
@@ -24,7 +23,6 @@ import {
 } from "./currentBill.interface.js";
 import { currentBillRepository } from "./currentBill.repository.js";
 
-const PAID_STATUS: CurrentBillStatus = "paid";
 
 class CurrentBillService {
   async getMembercurrentBills({
@@ -54,7 +52,7 @@ class CurrentBillService {
   }
 
   async create(data: ICreateCurrentBillDto) {
-    const { tenantId, userId, month, year, amount, paymentMethod, createdBy } =
+    const { tenantId, userId, month, year, amount, paymentMethod, status, createdBy } =
       data;
 
     // The member must belong to this mess
@@ -79,7 +77,7 @@ class CurrentBillService {
         amount,
         paymentMethod,
         createdBy,
-        status: PAID_STATUS,
+        status,
       })
       .catch((error: unknown) => {
         if (error instanceof UniqueConstraintError) {
