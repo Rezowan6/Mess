@@ -26,11 +26,21 @@ export const NotificationPage = () => {
 
   const notifications = data?.data ?? [];
   const meta = data?.meta;
-  const totalPages = Math.max(1, meta?.totalPages ?? 1);
+  const calculatedTotalPages = Math.ceil((meta?.total ?? notifications.length) / (meta?.limit ?? PAGE_SIZE));
+  const totalPages = Math.max(1, meta?.totalPages ?? calculatedTotalPages);
   const canGoPrevious = page > 1;
   const canGoNext = page < totalPages;
 
   const renderContent = () => {
+    if (!tenantId || !mealSessionId) {
+      return (
+        <EmptyState
+          title="Select a Mess and Meal Session"
+          description="Choose an active mess and meal session to view notifications."
+        />
+      );
+    }
+
     if (isPending) {
       return <NotificationSkeleton />;
     }
