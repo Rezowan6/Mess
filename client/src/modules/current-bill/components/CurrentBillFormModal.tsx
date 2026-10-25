@@ -30,6 +30,7 @@ import { useUpdateCurrentBill } from "../hooks/useUpdateCurrentBill";
 import { useMonthlyCharges } from "@/modules/monthly-charge/hooks/useMonthlyCharges";
 import { MONTHLY_CHARGE_CODES } from "@/modules/monthly-charge/types/monthlyCharge.types";
 import {
+  CURRENT_BILL_STATUS_OPTIONS,
   getCurrentBillSchema,
   type CurrentBillFormValues,
 } from "../schemas/currentBill.schema";
