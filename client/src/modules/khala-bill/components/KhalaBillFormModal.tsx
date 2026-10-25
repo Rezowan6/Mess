@@ -14,6 +14,8 @@ import { useRBAC } from "@/shared/hooks/useRBAC";
 import { formatMonthName, getCurrentMonthYear, getYearOptions, MONTH_OPTIONS } from "@/shared/utils/date.utils";
 import { toMoney, toNumber } from "@/shared/utils/form.utils";
 import { useCreateKhalaBill } from "../hooks/useCreateKhalaBill";
+import { useMonthlyCharges } from "@/modules/monthly-charge/hooks/useMonthlyCharges";
+import { MONTHLY_CHARGE_CODES } from "@/modules/monthly-charge/types/monthlyCharge.types";
 import { useUpdateKhalaBill } from "../hooks/useUpdateKhalaBill";
 import { getKhalaBillSchema, KHALA_BILL_STATUS_OPTIONS, type KhalaBillFormValues } from "../schemas/khalaBill.schema";
 import type { IKhalaBill } from "../types/khalaBill.types";
@@ -29,9 +31,11 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
   const { can } = useRBAC();
   const createMutation = useCreateKhalaBill();
   const updateMutation = useUpdateKhalaBill();
+  const { data: monthlyChargesData } = useMonthlyCharges();
+  const khalaBillCharge = monthlyChargesData?.data.find((charge) => charge.code === MONTHLY_CHARGE_CODES.KHALA_BILL);
   const schema = useMemo(() => getKhalaBillSchema(isEdit), [isEdit]);
   const methods = useForm<KhalaBillFormValues>({ resolver: zodResolver(schema), defaultValues: defaults() });
-  const { control, handleSubmit, register, reset, formState: { errors } } = methods;
+  const { control, handleSubmit, register, reset, setValue, formState: { errors, dirtyFields } } = methods;
   const yearOptions = useMemo(() => {
     const options = getYearOptions().map((option) => ({ label: option.label, value: String(option.value) }));
     if (khalaBill && !options.some((option) => option.value === String(khalaBill.year))) {
@@ -51,6 +55,11 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
       status: khalaBill.status,
     } : defaults());
   }, [isOpen, khalaBill, reset]);
+
+  useEffect(() => {
+    if (!isOpen || khalaBill || !khalaBillCharge || dirtyFields.amount) return;
+    setValue("amount", Number(khalaBillCharge.amount), { shouldDirty: false, shouldValidate: true });
+  }, [isOpen, khalaBill, khalaBillCharge, dirtyFields.amount, setValue]);
 
   const permission = isEdit ? PERMISSIONS.KHALA_BILL_UPDATE : PERMISSIONS.KHALA_BILL_CREATE;
   if (!can(permission)) return null;

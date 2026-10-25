@@ -41,7 +41,9 @@ export const MealSettingManagePage = () => {
           <div className="rounded-xl border border-theme-border p-6">
             <EggRateCard />
           </div>
-          {/* Egg Rate */}
+          {/* Monthly charge defaults are tenant-level, not meal-session based. */}
+          <MonthlyChargeSettingsCard />
+          {/* Sold product amount */}
           <div className="rounded-xl border border-theme-border p-6">
             <SoldProductCard />
           </div>

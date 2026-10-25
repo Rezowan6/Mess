@@ -27,6 +27,8 @@ import { toMoney, toNumber } from "@/shared/utils/form.utils";
 
 import { useCreateCurrentBill } from "../hooks/useCreateCurrentBill";
 import { useUpdateCurrentBill } from "../hooks/useUpdateCurrentBill";
+import { useMonthlyCharges } from "@/modules/monthly-charge/hooks/useMonthlyCharges";
+import { MONTHLY_CHARGE_CODES } from "@/modules/monthly-charge/types/monthlyCharge.types";
 import {
   getCurrentBillSchema,
   type CurrentBillFormValues,
@@ -67,6 +69,8 @@ export const CurrentBillFormModal = ({
 
   const createMutation = useCreateCurrentBill();
   const updateMutation = useUpdateCurrentBill();
+  const { data: monthlyChargesData } = useMonthlyCharges();
+  const currentBillCharge = monthlyChargesData?.data.find((charge) => charge.code === MONTHLY_CHARGE_CODES.CURRENT_BILL);
 
   const schema = useMemo(() => getCurrentBillSchema(isEdit), [isEdit]);
 
@@ -80,7 +84,8 @@ export const CurrentBillFormModal = ({
     handleSubmit,
     register,
     reset,
-    formState: { errors },
+    setValue,
+    formState: { dirtyFields, errors },
   } = methods;
 
   const yearOptions = useMemo(() => {
@@ -118,6 +123,11 @@ export const CurrentBillFormModal = ({
         : getDefaultValues(),
     );
   }, [isOpen, currentBill, reset]);
+
+  useEffect(() => {
+    if (!isOpen || currentBill || !currentBillCharge || dirtyFields.amount) return;
+    setValue("amount", Number(currentBillCharge.amount), { shouldDirty: false, shouldValidate: true });
+  }, [isOpen, currentBill, currentBillCharge, dirtyFields.amount, setValue]);
 
   const permission = isEdit
     ? PERMISSIONS.CURRENT_BILL_UPDATE
@@ -234,10 +244,10 @@ export const CurrentBillFormModal = ({
           control={control}
           render={({ field }) => (
             <Select
-              label="Payment Method"
+              label="Payment Status"
               value={field.value}
-              options={[...CURRENT_BILL_PAYMENT_METHOD_OPTIONS]}
-              error={errors.paymentMethod?.message}
+              options={[...CURRENT_BILL_STATUS_OPTIONS]}
+              error={errors.status?.message}
               onChange={(event) => field.onChange(event.target.value)}
             />
           )}

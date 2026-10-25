@@ -223,6 +223,11 @@ export const API_ENDPOINTS = {
     DELETE: (id: number) => `/khala-bills/${id}`,
     RESTORE: (id: number) => `/khala-bills/${id}/restore`,
   },
+  MONTHLY_CHARGE: {
+    GET_ALL: "/monthly-charges",
+    CREATE: "/monthly-charges",
+    UPDATE: (id: number) => `/monthly-charges/${id}`,
+  },
   CURRENT_BILL: {
     CREATE: "/current-bills",
     GET_ALL: "/current-bills",

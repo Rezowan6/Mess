@@ -5,6 +5,7 @@ import { eggs } from "@/modules/egg/query/egg.querykey";
 import { expenses } from "@/modules/expense/query/expense.querykey";
 import { khalaBill } from "@/modules/khala-bill/query/khalaBill.querykey";
 import { mealPlannings } from "@/modules/meal-planning/query/mealPlanning.querykey";
+import { monthlyCharges } from "@/modules/monthly-charge/query/monthlyCharge.querykey";
 import { mealPreferences } from "@/modules/meal-preference/query/mealPrefeerence.querykey";
 import { mealRequests } from "@/modules/meal-request/query/mealRequest.querykey";
 import { mealSessions } from "@/modules/meal-session/query/mealSession.querykey";
@@ -276,4 +277,6 @@ export const queryKeys = {
   khalaBill,
 
   currentBill,
+
+  monthlyCharges,
 };
