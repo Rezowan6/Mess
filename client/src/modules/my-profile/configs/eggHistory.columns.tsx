@@ -1,5 +1,6 @@
 import type { TableColumn } from "@/shared/components/ui/Table";
 import { formatDate } from "@/shared/utils/date.utils";
+import { formatPcs } from "@/shared/utils/format.utils";
 
 interface IEggHistory {
   id: number;
@@ -18,7 +19,7 @@ export const useEggHistoryColumns = (): TableColumn<IEggHistory>[] => {
     {
       key: "quantity",
       title: "Quantity",
-      render: (egg) => `${Number(egg.quantity).toFixed(2)} Eggs`,
+      render: (egg) => formatPcs(egg.quantity),
     },
   ];
 };
