@@ -34,6 +34,7 @@ interface PendingDelete {
   listPositions: ListPosition[];
   timer: ReturnType<typeof setTimeout>;
   toastId: string;
+  unreadCountAdjusted: boolean;
   status: "pending" | "deleting";
 }
 
@@ -129,7 +130,7 @@ const restoreNotification = (pending: PendingDelete) => {
     );
   }
 
-  if (!pending.notification.isRead) {
+  if (pending.unreadCountAdjusted) {
     queryClient.setQueriesData<{ data: { count: number } }>(
       {
         queryKey: queryKeys.notifications.all(pending.context),
@@ -212,6 +213,7 @@ export const scheduleNotificationDelete = async (
     }
 
     const listPositions: ListPosition[] = [];
+    let unreadCountAdjusted = false;
     const cachedQueries = queryClient.getQueriesData({
       queryKey: queryKeys.notifications.all(context),
     });
@@ -251,6 +253,7 @@ export const scheduleNotificationDelete = async (
             count: Math.max(0, cachedData.data.count - 1),
           },
         });
+        unreadCountAdjusted = true;
       }
     }
 
@@ -265,6 +268,7 @@ export const scheduleNotificationDelete = async (
       listPositions,
       timer,
       toastId,
+      unreadCountAdjusted,
       status: "pending",
     });
 
@@ -292,3 +296,13 @@ export const scheduleNotificationDelete = async (
     schedulingDeletes.delete(key);
   }
 };
+
+
+export const getPendingNotificationIds = (
+  context: NotificationContext,
+): ReadonlySet<number> =>
+  new Set(
+    [...pendingDeletes.values()]
+      .filter((pending) => isSameContext(pending.context, context))
+      .map((pending) => pending.notification.id),
+  );
