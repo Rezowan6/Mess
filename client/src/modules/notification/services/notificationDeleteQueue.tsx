@@ -27,7 +27,6 @@ interface ListPosition {
 }
 
 interface PendingDelete {
-  key: string;
   notification: INotification;
   context: NotificationContext;
   listPositions: ListPosition[];
@@ -104,7 +103,7 @@ const restoreNotification = (pending: PendingDelete) => {
           pending.notification,
         );
 
-        // Keep the cached page size stable when restoring a paginated list.
+        // Preserve the original page size after restoring a paginated item.
         if (data.length > position.originalLength) {
           data.length = position.originalLength;
         }
@@ -214,24 +213,41 @@ export const scheduleNotificationDelete = async (
 
           while (previousIndex !== originalIndex) {
             previousIndex = originalIndex;
-            const pendingBefore = [...pendingDeletes.values()].filter(
+            const pendingEntries = [...pendingDeletes.values()].filter(
               (entry) =>
                 isSameContext(entry.context, context) &&
                 entry.listPositions.some(
                   (position) =>
                     JSON.stringify(position.queryKey) ===
-                      JSON.stringify(queryKey) &&
-                    position.index <= originalIndex,
+                      JSON.stringify(queryKey),
                 ),
+            );
+            const pendingBefore = pendingEntries.filter((entry) =>
+              entry.listPositions.some(
+                (position) =>
+                  JSON.stringify(position.queryKey) ===
+                    JSON.stringify(queryKey) &&
+                  position.index <= originalIndex,
+              ),
             ).length;
 
             originalIndex = index + pendingBefore;
           }
 
+          const priorPendingCount = [...pendingDeletes.values()].filter(
+            (entry) =>
+              isSameContext(entry.context, context) &&
+              entry.listPositions.some(
+                (position) =>
+                  JSON.stringify(position.queryKey) ===
+                  JSON.stringify(queryKey),
+              ),
+          ).length;
+
           listPositions.push({
             queryKey,
             index: originalIndex,
-            originalLength: cachedData.data.length,
+            originalLength: cachedData.data.length + priorPendingCount,
           });
         }
 
@@ -263,7 +279,6 @@ export const scheduleNotificationDelete = async (
     }, DELETE_DELAY_MS);
 
     pendingDeletes.set(key, {
-      key,
       notification,
       context,
       listPositions,
