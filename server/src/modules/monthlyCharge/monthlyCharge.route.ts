@@ -10,27 +10,10 @@ import {
 
 const router = express.Router();
 
-router.get(
-  "/",
-  ...adminAndManagerTenantAccess,
-  monthlyChargeController.getAll,
-);
+router.get("/", ...adminAndManagerTenantAccess, monthlyChargeController.getAll);
 
-router.post(
-  "/",
-  ...adminAndManagerTenantAccess,
-  validate({ body: createMonthlyChargeSchema }),
-  monthlyChargeController.create,
-);
+router.post("/", ...adminAndManagerTenantAccess, validate({ body: createMonthlyChargeSchema }), monthlyChargeController.create);
 
-router.patch(
-  "/:id",
-  ...adminAndManagerTenantAccess,
-  validate({
-    params: monthlyChargeIdParamSchema,
-    body: updateMonthlyChargeSchema,
-  }),
-  monthlyChargeController.update,
-);
+router.patch("/:id", ...adminAndManagerTenantAccess, validate({ params: monthlyChargeIdParamSchema, body: updateMonthlyChargeSchema }), monthlyChargeController.update);
 
 export default router;
