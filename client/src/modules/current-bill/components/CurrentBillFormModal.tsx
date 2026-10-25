@@ -24,6 +24,7 @@ import { useCreateCurrentBill } from "../hooks/useCreateCurrentBill";
 import { useUpdateCurrentBill } from "../hooks/useUpdateCurrentBill";
 import {
   CURRENT_BILL_PAYMENT_METHOD_OPTIONS,
+  CURRENT_BILL_STATUS_OPTIONS,
   getCurrentBillSchema,
   normalizePaymentMethod,
   type CurrentBillFormValues,
@@ -49,6 +50,7 @@ const getDefaultValues = (): DefaultValues<CurrentBillFormValues> => {
     userId: undefined,
     amount: undefined,
     paymentMethod: "cash",
+    status: "pending",
     month, // current month is selected by default
     year,
   };
@@ -110,6 +112,7 @@ export const CurrentBillFormModal = ({
             userId: currentBill.userId,
             amount: Number(currentBill.amount),
             paymentMethod: normalizePaymentMethod(currentBill.paymentMethod),
+            status: currentBill.status,
             month: currentBill.month,
             year: currentBill.year,
           }
@@ -160,6 +163,7 @@ export const CurrentBillFormModal = ({
         userId: values.userId,
         amount: toMoney(values.amount),
         paymentMethod: values.paymentMethod,
+        status: values.status,
         month: values.month,
         year: values.year,
       },
@@ -219,6 +223,22 @@ export const CurrentBillFormModal = ({
           error={errors.amount?.message}
           {...register("amount", { setValueAs: toNumber })}
         />
+
+        {!isEdit && (
+          <Controller
+            name="status"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Payment Status"
+                value={field.value}
+                options={[...CURRENT_BILL_STATUS_OPTIONS]}
+                error={errors.status?.message}
+                onChange={(event) => field.onChange(event.target.value)}
+              />
+            )}
+          />
+        )}
 
         <Controller
           name="paymentMethod"
