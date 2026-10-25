@@ -5,7 +5,7 @@ import { useDashboardSessionStore } from "@/modules/dashboard/store/dashboardSes
 import { useTenantStore } from "@/modules/tenant/store/tenant.store";
 import { queryClient } from "@/services/queryClient";
 import { queryKeys } from "@/shared/constants/queryKeys";
-import { showApiErrorToast, showSuccessToast } from "@/shared/utils/toast";
+import { showApiErrorToast } from "@/shared/utils/toast";
 
 import { notificationApi } from "../api/notification.api";
 import type {
@@ -44,10 +44,7 @@ const getDeleteKey = (
   { tenantId, mealSessionId }: NotificationContext,
 ) => `${tenantId}:${mealSessionId}:${notificationId}`;
 
-const isSameContext = (
-  left: NotificationContext,
-  right: NotificationContext,
-) =>
+const isSameContext = (left: NotificationContext, right: NotificationContext) =>
   left.tenantId === right.tenantId &&
   left.mealSessionId === right.mealSessionId;
 
@@ -119,7 +116,6 @@ const undoPendingDelete = (key: string) => {
   pendingDeletes.delete(key);
   toast.dismiss(pending.toastId);
   restoreNotification(pending);
-  toast("Notification restored.", { icon: "↩️" });
 };
 
 const commitPendingDelete = async (key: string) => {
@@ -142,7 +138,6 @@ const commitPendingDelete = async (key: string) => {
     await notificationApi.delete(pending.notification.id);
     pendingDeletes.delete(key);
     invalidateContext(pending.context);
-    showSuccessToast("Notification permanently deleted.");
   } catch (error) {
     pendingDeletes.delete(key);
     restoreNotification(pending);
