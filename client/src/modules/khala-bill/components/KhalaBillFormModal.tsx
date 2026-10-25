@@ -18,7 +18,7 @@ interface Props { isOpen: boolean; onClose: () => void; khalaBill?: IKhalaBill; 
 const monthOptions = MONTH_OPTIONS.map((month) => ({ label: month.label, value: String(month.value) }));
 const defaults = (): DefaultValues<KhalaBillFormValues> => {
   const { month, year } = getCurrentMonthYear();
-  return { userId: undefined, amount: undefined, paymentMethod: "cash", month, year };
+  return { userId: undefined, amount: undefined, paymentMethod: "cash", month, year, status: "pending" };
 };
 const normalizePaymentMethod = (value?: string | null) => {
   const normalized = (value ?? "").toLowerCase().replace(/\s+/g, "");
@@ -73,6 +73,7 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
       paymentMethod: values.paymentMethod,
       month: values.month,
       year: values.year,
+      status: values.status,
     }, { onSuccess: onClose });
   };
 
@@ -105,6 +106,7 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
             <Controller name="paymentMethod" control={control} render={({ field }) => <Select label="Payment Method"
               value={field.value} options={[...KHALA_BILL_PAYMENT_METHOD_OPTIONS]} error={errors.paymentMethod?.message}
               onChange={(event) => field.onChange(event.target.value)} />} />
+            <Controller name="status" control={control} render={({ field }) => <Select label="Payment Status" value={field.value} options={[...KHALA_BILL_STATUS_OPTIONS]} error={errors.status?.message} onChange={(event) => field.onChange(event.target.value)} />} />
             <MemberSelector<KhalaBillFormValues> name="userId" label="Select Member" />
           </>
         )}
