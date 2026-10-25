@@ -43,6 +43,8 @@ export interface ICurrentBillCreateDto {
   userId: number;
   amount: number;
   paymentMethod: string;
+  status: CurrentBillStatus;
   month: number;
   year: number;
+  status: CurrentBillStatus;
 }
