@@ -19,7 +19,6 @@ import {
   IGetKhalaBills,
   IRestoreKhalaBillDto,
   IUpdateKhalaBillDto,
-  khalaBillStatus,
 } from "./khalaBill.interface.js";
 import { khalaBillRepository } from "./khalaBill.repository.js";
 
@@ -37,7 +36,7 @@ class KhalaBillService {
   }
 
   async create(data: ICreateKhalaBillDto) {
-    const { tenantId, userId, month, year, amount, paymentMethod, createdBy } =
+    const { tenantId, userId, month, year, amount, paymentMethod, status, createdBy } =
       data;
 
     const result = await sequelize
@@ -74,7 +73,7 @@ class KhalaBillService {
             amount,
             paymentMethod,
             createdBy,
-            status: khalaBillStatus.paid,
+            status,
           },
           { transaction },
         );
