@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { EmptyState } from "@/shared/components/feedback/EmptyState";
 import { ErrorState } from "@/shared/components/feedback/ErrorState";
@@ -11,22 +11,40 @@ import { useNotifications } from "../hooks/useNotifications";
 
 const PAGE_SIZE = 10;
 
+interface PaginationState {
+  tenantId: number | undefined;
+  mealSessionId: number | undefined;
+  page: number;
+}
+
 export const NotificationPage = () => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
-  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationState>({
+    tenantId,
+    mealSessionId,
+    page: 1,
+  });
+
+  // Derive page from the active context so tenant/session changes never issue
+  // a request for a stale page or require a state-setting effect.
+  const page =
+    pagination.tenantId === tenantId &&
+    pagination.mealSessionId === mealSessionId
+      ? pagination.page
+      : 1;
+  const setPage = (nextPage: number) =>
+    setPagination({ tenantId, mealSessionId, page: nextPage });
+
   const { data, isPending, isError, isFetching, refetch } = useNotifications({
     page,
     limit: PAGE_SIZE,
   });
 
-  // A page number from one tenant/session must never carry into another context.
-  useEffect(() => {
-    setPage(1);
-  }, [tenantId, mealSessionId]);
-
   const notifications = data?.data ?? [];
   const meta = data?.meta;
-  const calculatedTotalPages = Math.ceil((meta?.total ?? notifications.length) / (meta?.limit ?? PAGE_SIZE));
+  const calculatedTotalPages = Math.ceil(
+    (meta?.total ?? notifications.length) / (meta?.limit ?? PAGE_SIZE),
+  );
   const totalPages = Math.max(1, meta?.totalPages ?? calculatedTotalPages);
   const canGoPrevious = page > 1;
   const canGoNext = page < totalPages;
@@ -84,7 +102,7 @@ export const NotificationPage = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                onClick={() => setPage(Math.max(1, page - 1))}
                 disabled={!canGoPrevious || isFetching}
                 className="rounded-theme-md border border-theme-border px-3 py-2 text-sm text-theme-text transition-colors hover:bg-theme-card-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
               >
@@ -92,7 +110,7 @@ export const NotificationPage = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                onClick={() => setPage(Math.min(totalPages, page + 1))}
                 disabled={!canGoNext || isFetching}
                 className="rounded-theme-md border border-theme-border px-3 py-2 text-sm text-theme-text transition-colors hover:bg-theme-card-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
               >
