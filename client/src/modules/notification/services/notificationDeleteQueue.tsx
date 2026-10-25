@@ -25,7 +25,6 @@ interface ListPosition {
   index: number;
   previousId?: number;
   nextId?: number;
-  originalLength: number;
 }
 
 interface PendingDelete {
@@ -34,7 +33,6 @@ interface PendingDelete {
   listPositions: ListPosition[];
   timer: ReturnType<typeof setTimeout>;
   toastId: string;
-  unreadCountAdjusted: boolean;
   status: "pending" | "deleting";
 }
 
@@ -56,7 +54,6 @@ const isSameContext = (
 const getCurrentContext = (): NotificationContext | null => {
   const tenantId = useTenantStore.getState().currentTenant?.tenantId;
   const mealSessionId = useDashboardSessionStore.getState().mealSessionId;
-
   return tenantId && mealSessionId ? { tenantId, mealSessionId } : null;
 };
 
@@ -67,16 +64,6 @@ const isNotificationResponse = (
   value !== null &&
   "data" in value &&
   Array.isArray((value as INotificationResponse).data);
-
-const isCountResponse = (
-  value: unknown,
-): value is { data: { count: number } } =>
-  typeof value === "object" &&
-  value !== null &&
-  "data" in value &&
-  typeof (value as { data?: unknown }).data === "object" &&
-  (value as { data: { count?: unknown } }).data !== null &&
-  typeof (value as { data: { count?: unknown } }).data.count === "number";
 
 const invalidateContext = (context: NotificationContext) => {
   void queryClient.invalidateQueries({
@@ -92,9 +79,7 @@ const restoreNotification = (pending: PendingDelete) => {
         if (
           !current ||
           !Array.isArray(current.data) ||
-          current.data.some(
-            (notification) => notification.id === pending.notification.id,
-          )
+          current.data.some((item) => item.id === pending.notification.id)
         ) {
           return current;
         }
@@ -108,9 +93,6 @@ const restoreNotification = (pending: PendingDelete) => {
           position.previousId === undefined
             ? -1
             : data.findIndex((item) => item.id === position.previousId);
-
-        // Neighbor IDs preserve order even when several deletes are undone
-        // in a different order from which they were scheduled.
         const insertionIndex =
           nextIndex >= 0
             ? nextIndex
@@ -119,39 +101,19 @@ const restoreNotification = (pending: PendingDelete) => {
               : Math.min(position.index, data.length);
 
         data.splice(insertionIndex, 0, pending.notification);
-
-        // Preserve the page size and let the server supply the next item.
-        if (data.length > position.originalLength) {
-          data.pop();
-        }
-
         return { ...current, data };
       },
     );
   }
 
-  if (pending.unreadCountAdjusted) {
-    queryClient.setQueriesData<{ data: { count: number } }>(
-      {
-        queryKey: queryKeys.notifications.all(pending.context),
-        predicate: (query) => query.queryKey[3] === "count",
-      },
-      (current) =>
-        current
-          ? { ...current, data: { count: current.data.count + 1 } }
-          : current,
-    );
-  }
-
+  // Re-fetch server truth to restore page boundaries and unread counts without
+  // racing socket events or other mark-as-read mutations.
   invalidateContext(pending.context);
 };
 
 const undoPendingDelete = (key: string) => {
   const pending = pendingDeletes.get(key);
-
-  if (!pending || pending.status !== "pending") {
-    return;
-  }
+  if (!pending || pending.status !== "pending") return;
 
   clearTimeout(pending.timer);
   pendingDeletes.delete(key);
@@ -162,19 +124,17 @@ const undoPendingDelete = (key: string) => {
 
 const commitPendingDelete = async (key: string) => {
   const pending = pendingDeletes.get(key);
-
-  if (!pending || pending.status !== "pending") {
-    return;
-  }
+  if (!pending || pending.status !== "pending") return;
 
   pending.status = "deleting";
   toast.dismiss(pending.toastId);
 
-  // Never send a delayed request with a different tenant/session context.
+  // A tenant/session switch cancels the delayed operation and restores the
+  // old context cache; never send a request after context has changed.
   const currentContext = getCurrentContext();
   if (!currentContext || !isSameContext(currentContext, pending.context)) {
     pendingDeletes.delete(key);
-    invalidateContext(pending.context);
+    restoreNotification(pending);
     return;
   }
 
@@ -195,66 +155,43 @@ export const scheduleNotificationDelete = async (
   context: NotificationContext,
 ) => {
   const key = getDeleteKey(notification.id, context);
-
-  if (pendingDeletes.has(key) || schedulingDeletes.has(key)) {
-    return;
-  }
+  if (pendingDeletes.has(key) || schedulingDeletes.has(key)) return;
 
   schedulingDeletes.add(key);
-
   try {
     await queryClient.cancelQueries({
       queryKey: queryKeys.notifications.all(context),
     });
 
     const currentContext = getCurrentContext();
-    if (!currentContext || !isSameContext(currentContext, context)) {
-      return;
-    }
+    if (!currentContext || !isSameContext(currentContext, context)) return;
 
     const listPositions: ListPosition[] = [];
-    let unreadCountAdjusted = false;
     const cachedQueries = queryClient.getQueriesData({
       queryKey: queryKeys.notifications.all(context),
     });
 
     for (const [queryKey, cachedData] of cachedQueries) {
-      if (queryKey[3] === "list" && isNotificationResponse(cachedData)) {
-        const index = cachedData.data.findIndex(
-          (item) => item.id === notification.id,
-        );
-
-        if (index >= 0) {
-          listPositions.push({
-            queryKey,
-            index,
-            previousId: cachedData.data[index - 1]?.id,
-            nextId: cachedData.data[index + 1]?.id,
-            originalLength: cachedData.data.length,
-          });
-        }
-
-        queryClient.setQueryData<INotificationResponse>(queryKey, {
-          ...cachedData,
-          data: cachedData.data.filter(
-            (item) => item.id !== notification.id,
-          ),
-        });
+      if (queryKey[3] !== "list" || !isNotificationResponse(cachedData)) {
+        continue;
       }
 
-      if (
-        queryKey[3] === "count" &&
-        isCountResponse(cachedData) &&
-        !notification.isRead
-      ) {
-        queryClient.setQueryData(queryKey, {
-          ...cachedData,
-          data: {
-            count: Math.max(0, cachedData.data.count - 1),
-          },
-        });
-        unreadCountAdjusted = true;
-      }
+      const index = cachedData.data.findIndex(
+        (item) => item.id === notification.id,
+      );
+      if (index < 0) continue;
+
+      listPositions.push({
+        queryKey,
+        index,
+        previousId: cachedData.data[index - 1]?.id,
+        nextId: cachedData.data[index + 1]?.id,
+      });
+
+      queryClient.setQueryData<INotificationResponse>(queryKey, {
+        ...cachedData,
+        data: cachedData.data.filter((item) => item.id !== notification.id),
+      });
     }
 
     const toastId = `notification-delete:${key}`;
@@ -268,7 +205,6 @@ export const scheduleNotificationDelete = async (
       listPositions,
       timer,
       toastId,
-      unreadCountAdjusted,
       status: "pending",
     });
 
@@ -285,18 +221,15 @@ export const scheduleNotificationDelete = async (
           </button>
         </div>
       ),
-      {
-        id: toastId,
-        duration: DELETE_DELAY_MS,
-      },
+      { id: toastId, duration: DELETE_DELAY_MS },
     );
   } catch (error) {
     showApiErrorToast(error);
+    invalidateContext(context);
   } finally {
     schedulingDeletes.delete(key);
   }
 };
-
 
 export const getPendingNotificationIds = (
   context: NotificationContext,
