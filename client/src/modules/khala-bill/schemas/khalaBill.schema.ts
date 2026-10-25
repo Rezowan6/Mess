@@ -25,7 +25,7 @@ const baseSchema = z.object({
   paymentMethod: z.enum(KHALA_BILL_PAYMENT_METHODS, { message: "Payment method is required" }),
   month: z.number({ message: "Month is required" }).int().min(1, "Select a valid month").max(12, "Select a valid month"),
   year: z.number({ message: "Year is required" }).int().min(2000, "Select a valid year").max(2100, "Select a valid year"),
-  status: z.enum(KHALA_BILL_STATUS).optional(),
+  status: z.enum(KHALA_BILL_STATUS, { message: "Payment status is required" }),
 });
 
 export type KhalaBillFormValues = z.infer<typeof baseSchema>;
