@@ -1,18 +1,27 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
+
 import { EmptyState } from "../feedback/EmptyState";
 import { ErrorState } from "../feedback/ErrorState";
 import { TableLoadingState } from "../feedback/TableLoadingState";
 
+const ALIGN_CLASS = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right tabular-nums",
+} as const;
+
 export interface TableColumn<T> {
   key: keyof T | string;
-
   title: ReactNode;
-
   className?: string;
-
   hideOnMobile?: boolean;
-
+  /** Alignment of the header and the cells (default: left). Use "right" for money. */
+  align?: "left" | "center" | "right";
+  /** Keeps the column visible while the table scrolls sideways. Use it for the first column. */
+  sticky?: boolean;
+  /** Long text (notes, descriptions) may wrap onto several lines */
+  wrap?: boolean;
   render?: (row: T, index: number, actions?: TableActions<T>) => ReactNode;
 }
 
@@ -22,15 +31,14 @@ interface TableActions<T> {
 
 interface TableProps<T> {
   columns: TableColumn<T>[];
-
   data: T[];
-
   actions?: TableActions<T>;
-
   loading?: boolean;
-
   error?: boolean;
-
+  /** Keeps the header visible while the rows scroll (the table gets a maximum height) */
+  stickyHeader?: boolean;
+  /** Slightly different colour on every second row (default: true) */
+  striped?: boolean;
   message?: {
     empty: {
       title: string;
@@ -41,37 +49,33 @@ interface TableProps<T> {
       description: string;
     };
   };
-
   refetch?: () => void;
-
-  action?: React.ReactNode;
-
+  action?: ReactNode;
   rowKey?: keyof T | ((row: T) => React.Key);
-
   className?: string;
 }
 
 export function Table<T>({
   columns,
-
   data,
-
   actions,
-
   loading = false,
-
   error = false,
-
+  stickyHeader = false,
+  striped = true,
   message,
-
   refetch,
-
   action,
-
   rowKey = "id" as keyof T,
-
   className,
 }: TableProps<T>) {
+  const getColumnClass = (column: TableColumn<T>) =>
+    clsx(
+      ALIGN_CLASS[column.align ?? "left"],
+      column.hideOnMobile && "hidden md:table-cell",
+      column.className,
+    );
+
   if (loading) {
     return <TableLoadingState rows={6} columns={columns.length} />;
   }
@@ -98,21 +102,31 @@ export function Table<T>({
 
   return (
     <div
+      // Focusable, so keyboard users can scroll the table sideways
+      tabIndex={0}
       className={clsx(
-        "overflow-x-auto rounded-theme-md border border-theme-border bg-theme-card",
+        "overflow-x-auto rounded-theme-lg border border-theme-table-border bg-theme-card shadow-theme-sm",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-info/40",
+        stickyHeader && "max-h-[70vh] overflow-y-auto",
         className,
       )}
     >
-      <table className="w-full min-w-max border-collapse text-left text-sm">
+      {/* The text size grows with the screen: 14px, 16px on large and 18px on very large screens */}
+      <table className="w-full min-w-max border-separate border-spacing-0 text-left text-sm lg:text-base 2xl:text-lg">
         <thead>
           <tr>
             {columns.map((column) => (
               <th
                 key={String(column.key)}
+                scope="col"
                 className={clsx(
-                  "whitespace-nowrap bg-theme-table-header px-3 py-2 text-xs font-semibold tracking-wide text-theme-text-secondary",
-                  column.className,
-                  column.hideOnMobile && "hidden md:table-cell",
+                  "whitespace-nowrap border-b border-theme-table-border bg-theme-table-header px-3 py-3 text-xs font-semibold tracking-wide text-theme-table-header-text",
+                  "sm:px-4 lg:px-5 lg:py-3.5 lg:text-[0.8125rem] xl:text-[0.9rem] 2xl:px-6 2xl:text-2xl",
+                  (stickyHeader || column.sticky) && "sticky",
+                  stickyHeader && "top-0",
+                  column.sticky && "left-0",
+                  column.sticky ? "z-20" : stickyHeader && "z-10",
+                  getColumnClass(column),
                 )}
               >
                 {column.title}
@@ -131,20 +145,29 @@ export function Table<T>({
             return (
               <tr
                 key={key}
-                className="bg-theme-table-row font-semibold transition-colors hover:bg-theme-table-row-hover"
+                className={clsx(
+                  "bg-theme-table-row transition-colors hover:bg-theme-table-row-hover",
+                  "[&:last-child>td]:border-b-0",
+                  striped && "even:bg-theme-table-row-alt",
+                )}
               >
                 {columns.map((column) => (
                   <td
                     key={String(column.key)}
                     className={clsx(
-                      "whitespace-nowrap border-b border-theme-border px-3 py-2 text-theme-text",
-                      column.className,
-                      column.hideOnMobile && "hidden md:table-cell",
+                      "border-b border-theme-table-border px-3 py-2.5 text-theme-text",
+                      "sm:px-4 sm:py-3 lg:px-5 lg:py-3.5 2xl:px-6 2xl:py-4",
+                      column.wrap
+                        ? "whitespace-normal wrap-break-word"
+                        : "whitespace-nowrap",
+                      // bg-inherit: the sticky cell takes the colour of its row (striped or hovered)
+                      column.sticky && "sticky left-0 z-10 bg-inherit",
+                      getColumnClass(column),
                     )}
                   >
                     {column.render
                       ? column.render(row, index, actions)
-                      : String(row[column.key as keyof T] ?? "")}
+                      : String(row[column.key as keyof T] ?? "—")}
                   </td>
                 ))}
               </tr>

@@ -101,6 +101,7 @@ export const DataTableSection = <T,>({
             error={isError}
             message={message}
             refetch={refetch}
+            stickyHeader
           />
 
           {meta && onPageChange && meta.totalPages > 1 && (

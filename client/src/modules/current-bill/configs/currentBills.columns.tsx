@@ -14,6 +14,7 @@ export const useCurrentBillsColumns = (): TableColumn<ICurrentBill>[] => {
     {
       key: "member",
       title: "Member",
+      sticky: true,
       render: (currentBill) => (
         <ActionLink
           to={`${ROUTES.CURRENT_BILL}/history/${currentBill.userId}`}
@@ -33,11 +34,13 @@ export const useCurrentBillsColumns = (): TableColumn<ICurrentBill>[] => {
     {
       key: "amount",
       title: "Amount",
+      align: "right",
       render: (currentBill) => formatTaka(currentBill.amount),
     },
     {
       key: "status",
       title: "Status",
+      align: "center",
       render: (currentBill) => (
         <Badge size="sm" variant={getStatusBadgeVariant(currentBill.status)}>
           {formatStatusLabel(currentBill.status)}

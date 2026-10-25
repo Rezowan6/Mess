@@ -91,9 +91,11 @@
 
   /* Table */
   --color-theme-table-header: var(--theme-table-header);
+  --color-theme-table-header-text: var(--theme-table-header-text);
   --color-theme-table-row: var(--theme-table-row);
   --color-theme-table-row-alt: var(--theme-table-row-alt);
   --color-theme-table-row-hover: var(--theme-table-row-hover);
+  --color-theme-table-border: var(--theme-table-border);
 
   /* Modal / overlay / tooltip / skeleton */
   --color-theme-modal: var(--theme-modal);
@@ -311,10 +313,13 @@
   --theme-input-disabled: #f1f5f9;
   --theme-placeholder: #94a3b8;
 
-  --theme-table-header: #f8fafc;
+  /* table */
+  --theme-table-header: #f1f5f9;
+  --theme-table-header-text: #475569;
   --theme-table-row: #ffffff;
-  --theme-table-row-alt: #fbfcfe;
-  --theme-table-row-hover: #f1f5f9;
+  --theme-table-row-alt: #f8fafc;
+  --theme-table-row-hover: #eef3fb;
+  --theme-table-border: #e5eaf2;
 
   --theme-modal: #ffffff;
   --theme-overlay: rgb(15 23 42 / 0.45);
@@ -422,10 +427,12 @@
   --theme-input-disabled: #1a2233;
   --theme-placeholder: #64748b;
 
-  --theme-table-header: #172033;
-  --theme-table-row: #111827;
-  --theme-table-row-alt: #131c2e;
-  --theme-table-row-hover: #1e293b;
+  --theme-table-header: #1a2540;
+  --theme-table-header-text: #9fb0c8;
+  --theme-table-row: #111a2e;
+  --theme-table-row-alt: #15203a;
+  --theme-table-row-hover: #1d2b4a;
+  --theme-table-border: #26324d;
 
   --theme-modal: #111827;
   --theme-overlay: rgb(0 0 0 / 0.65);
