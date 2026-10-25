@@ -8,7 +8,6 @@ import { Select } from "@/shared/components/ui/Select";
 
 import { useCreateRicePayment } from "../hooks/useCreateRicePayment";
 import {
-  RICE_PAYMENT_METHODS,
   type IRicePayment,
   type RicePaymentMethodValue,
 } from "../types/ricePayment.types";
@@ -16,6 +15,7 @@ import {
 import type { IRice } from "@/modules/rice/types/rice.types";
 import { Button } from "@/shared/components/ui/Button";
 import { getLocalDate } from "@/shared/utils/date.utils";
+import { RICE_PAYMENT_METHOD_OPTIONS } from "@/shared/constants/paymentMethod";
 import { formatTaka } from "@/shared/utils/format.utils";
 import { useParams } from "react-router-dom";
 import { useUpdateRicePayment } from "../hooks/useUpdateRicePayment";
@@ -150,10 +150,7 @@ export const AddRicePaymentModal = ({
 
         <Select
           label="Payment Method"
-          options={RICE_PAYMENT_METHODS.map((method) => ({
-            label: method,
-            value: method,
-          }))}
+          options={[...RICE_PAYMENT_METHOD_OPTIONS]}
           placeholder="Select payment method"
           value={paymentMethod}
           error={errors.paymentMethod?.message}

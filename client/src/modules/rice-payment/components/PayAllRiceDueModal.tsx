@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import {
-  RICE_PAYMENT_METHODS,
   type RicePaymentMethodValue,
 } from "@/modules/rice-payment/types/ricePayment.types";
 import { Button } from "@/shared/components/ui/Button";
@@ -12,6 +11,7 @@ import { Modal } from "@/shared/components/ui/Modal";
 import { Select } from "@/shared/components/ui/Select";
 import { useConfirmStore } from "@/shared/store/confirm.store";
 import { getLocalDate } from "@/shared/utils/date.utils";
+import { RICE_PAYMENT_METHOD_OPTIONS } from "@/shared/constants/paymentMethod";
 
 import { useBulkSettleRiceDue } from "../hooks/useBulkSettleRiceDue";
 
@@ -134,10 +134,7 @@ export const PayAllRiceDueModal = ({
 
         <Select
           label="Payment Method"
-          options={RICE_PAYMENT_METHODS.map((method) => ({
-            label: method,
-            value: method,
-          }))}
+          options={[...RICE_PAYMENT_METHOD_OPTIONS]}
           placeholder="Select payment method"
           value={paymentMethod}
           error={errors.paymentMethod?.message}

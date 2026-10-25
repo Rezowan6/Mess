@@ -1,28 +1,12 @@
 import { z } from "zod";
+import {
+  PAYMENT_METHODS as SETTLEMENT_PAYMENT_METHODS,
+  PAYMENT_METHOD_OPTIONS as SETTLEMENT_PAYMENT_METHOD_OPTIONS,
+  type PaymentMethod,
+} from "@/shared/constants/paymentMethod";
 
-export const SETTLEMENT_PAYMENT_METHODS = [
-  "CASH",
-  "BKASH",
-  "NAGAD",
-  "ROCKET",
-  "BANK",
-  "OTHER",
-] as const;
-
-export type SettlementPaymentMethod =
-  (typeof SETTLEMENT_PAYMENT_METHODS)[number];
-
-export const SETTLEMENT_PAYMENT_METHOD_OPTIONS: {
-  label: string;
-  value: SettlementPaymentMethod;
-}[] = [
-  { label: "Cash", value: "CASH" },
-  { label: "bKash", value: "BKASH" },
-  { label: "Nagad", value: "NAGAD" },
-  { label: "Rocket", value: "ROCKET" },
-  { label: "Bank", value: "BANK" },
-  { label: "Other", value: "OTHER" },
-];
+export { SETTLEMENT_PAYMENT_METHODS, SETTLEMENT_PAYMENT_METHOD_OPTIONS };
+export type SettlementPaymentMethod = PaymentMethod;
 
 // DECIMAL(10,2) in the database
 const MAX_AMOUNT = 99_999_999.99;

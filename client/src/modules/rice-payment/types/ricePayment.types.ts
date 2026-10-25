@@ -1,14 +1,19 @@
+import {
+  PAYMENT_METHOD,
+  RICE_PAYMENT_METHODS,
+  type RicePaymentMethod as RicePaymentMethodValue,
+} from "@/shared/constants/paymentMethod";
+
+export { RICE_PAYMENT_METHODS };
+
 export const RicePaymentMethod = {
-  CASH: "CASH",
-  BKASH: "BKASH",
-  BANK: "BANK",
-  OTHER: "OTHER",
+  CASH: PAYMENT_METHOD.CASH,
+  BKASH: PAYMENT_METHOD.BKASH,
+  BANK: PAYMENT_METHOD.BANK,
+  OTHER: PAYMENT_METHOD.OTHER,
 } as const;
 
-export const RICE_PAYMENT_METHODS = Object.values(RicePaymentMethod);
-
-export type RicePaymentMethodValue =
-  (typeof RicePaymentMethod)[keyof typeof RicePaymentMethod];
+export type { RicePaymentMethodValue };
 
 export interface IRicePayment {
   id: number;

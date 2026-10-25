@@ -1,3 +1,8 @@
+import { PAYMENT_METHODS as SETTLEMENT_PAYMENT_METHODS, type PaymentMethod } from "@/shared/constants/paymentMethod";
+
+export { SETTLEMENT_PAYMENT_METHODS };
+export type SettlementPaymentMethod = PaymentMethod;
+
 export const SETTLEMENT_STATUSES = [
   "PENDING",
   "PAID",
@@ -7,18 +12,6 @@ export const SETTLEMENT_STATUSES = [
 ] as const;
 
 export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number];
-
-export const SETTLEMENT_PAYMENT_METHODS = [
-  "CASH",
-  "BKASH",
-  "NAGAD",
-  "ROCKET",
-  "BANK",
-  "OTHER",
-] as const;
-
-export type SettlementPaymentMethod =
-  (typeof SETTLEMENT_PAYMENT_METHODS)[number];
 
 export interface ISettlement {
   id: number;
