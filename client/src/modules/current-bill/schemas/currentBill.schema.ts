@@ -2,6 +2,18 @@ import { z } from "zod";
 
 import { hasMaxTwoDecimals, MAX_MONEY_AMOUNT } from "@/shared/utils/form.utils";
 
+export const CURRENT_BILL_STATUS = [
+  "pending",
+  "partially_paid",
+  "paid",
+] as const;
+
+export const CURRENT_BILL_STATUS_OPTIONS = [
+  { label: "Pending", value: "pending" },
+  { label: "Partially Paid", value: "partially_paid" },
+  { label: "Paid", value: "paid" },
+] as const;
+
 export const CURRENT_BILL_PAYMENT_METHODS = [
   "cash",
   "bkash",
@@ -49,6 +61,7 @@ const baseSchema = z.object({
   paymentMethod: z.enum(CURRENT_BILL_PAYMENT_METHODS, {
     message: "Payment method is required",
   }),
+  status: z.enum(CURRENT_BILL_STATUS, { message: "Payment status is required" }),
   month: z
     .number({ message: "Month is required" })
     .int()
