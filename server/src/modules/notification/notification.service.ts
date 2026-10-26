@@ -2,6 +2,8 @@ import { ApiError } from "@/utils/ApiError.js";
 
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
+import { logger } from "@/utils/logger.js";
+import { pushService } from "../pushSubscription/push.service.js";
 import {
   ICreateNotification,
   INotificationContext,
@@ -9,11 +11,47 @@ import {
 } from "./notification.interface.js";
 import { notificationRepository } from "./notification.repository.js";
 
+type PushDispatchInput = Pick<
+  ICreateNotification,
+  "tenantId" | "userId" | "mealSessionId" | "title" | "message" | "type"
+>;
+
 class NotificationService {
   /**
    * Internal use only
    * Expense, Payment, Invite, Meal Request ইত্যাদি module থেকে call হবে
    */
+
+  private async dispatchPush({
+    tenantId,
+    userId,
+    mealSessionId,
+    title,
+    message,
+    type,
+  }: PushDispatchInput): Promise<void> {
+    try {
+      await pushService.sendToUser(userId, {
+        title,
+        body: message,
+        type,
+        url: "/",
+        tenantId,
+        mealSessionId,
+      });
+    } catch (error) {
+      logger.error(
+        {
+          error,
+          tenantId,
+          userId,
+          notificationType: type,
+        },
+        "Push notification dispatch failed",
+      );
+    }
+  }
+
   async create({
     tenantId,
     userId,
@@ -23,6 +61,7 @@ class NotificationService {
     message,
     type,
   }: ICreateNotification) {
+    // Persist the notification before dispatching external events.
     const notification = await notificationRepository.create({
       tenantId,
       userId,
@@ -33,12 +72,36 @@ class NotificationService {
       type,
     });
 
-    socketService.emitToTenantUser(
+    // Keep Socket.IO delivery isolated from push delivery.
+    try {
+      socketService.emitToTenantUser(
+        tenantId,
+        userId,
+        SocketEvent.NOTIFICATION,
+        notification,
+      );
+    } catch (error) {
+      logger.error(
+        {
+          error,
+          tenantId,
+          userId,
+          notificationType: type,
+        },
+        "Failed to emit real-time notification",
+      );
+    }
+
+    // Best-effort push: do not block the returned notification.
+    void this.dispatchPush({
       tenantId,
       userId,
-      SocketEvent.NOTIFICATION,
-      notification,
-    );
+      mealSessionId,
+      title,
+      message,
+      type,
+    });
+
     return notification;
   }
 
