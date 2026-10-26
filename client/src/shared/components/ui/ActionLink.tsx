@@ -53,7 +53,7 @@ export const ActionLink = ({
       to={to}
       state={state}
       className={clsx(
-        "inline-flex w-fit items-center gap-1 text-sm text-theme-info sm:text-base",
+        `inline-flex w-fit items-center gap-1 text-sm ${showHoverBorder ? "text-theme-info" : "text-theme-text"}  sm:text-base`,
         showHoverBorder &&
           "border-b border-transparent transition-all duration-300 ease-in-out hover:border-theme-info",
         className,
