@@ -10,6 +10,7 @@ export interface IMealPlanningMember {
   status: string;
   date: string;
   updatedAt: string;
+  createdAt: string;
 
   memberName: string;
   meal: number;
