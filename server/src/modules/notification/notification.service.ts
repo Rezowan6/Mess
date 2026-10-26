@@ -16,6 +16,11 @@ type PushDispatchInput = Pick<
   "tenantId" | "userId" | "mealSessionId" | "title" | "message" | "type"
 >;
 
+const urlByType: Record<string, string> = {
+  DEPOSIT: "/deposits",
+  NOTICE: "/notices",
+};
+
 class NotificationService {
   /**
    * Internal use only
@@ -35,7 +40,7 @@ class NotificationService {
         title,
         body: message,
         type,
-        url: "/",
+        url: urlByType[type] ?? "/notifications",
         tenantId,
         mealSessionId,
       });
