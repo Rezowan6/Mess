@@ -4,7 +4,10 @@ import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 import { useDismissedFlag } from "@/shared/hooks/useDismissedFlag";
 
-import { usePushNotifications } from "../hooks/usePushNotifications";
+import {
+  requiresIOSHomeScreenInstall,
+  usePushNotifications,
+} from "../hooks/usePushNotifications";
 
 interface Props {
   /** banner: a slim prompt for the notification page. card: full control for the settings page. */
@@ -16,12 +19,12 @@ const BANNER_DISMISS_KEY = "push-notification-banner-dismissed";
 export const PushNotificationSettings = ({ variant = "card" }: Props) => {
   const { state, isPending, isChecking, enable, disable } =
     usePushNotifications();
+
   const { dismissed, dismiss } = useDismissedFlag(BANNER_DISMISS_KEY);
 
   if (isChecking) return null;
 
   if (variant === "banner") {
-    // Ask only while the user can still say yes. Once enabled, blocked or closed, show nothing.
     if (
       state === "unsupported" ||
       state === "denied" ||
@@ -74,10 +77,40 @@ export const PushNotificationSettings = ({ variant = "card" }: Props) => {
   }
 
   if (state === "unsupported") {
+    const needsHomeScreenInstall = requiresIOSHomeScreenInstall();
+
     return (
-      <p className="rounded-theme-md border border-theme-border p-3 text-sm text-theme-text-muted">
-        This browser does not support web push notifications.
-      </p>
+      <div
+        role="status"
+        className="rounded-theme-md border border-theme-border p-3 text-sm text-theme-text-muted"
+      >
+        {needsHomeScreenInstall ? (
+          <>
+            <p className="font-medium text-theme-text">
+              Add Mess Management to your Home Screen
+            </p>
+
+            <p className="mt-2">
+              On supported iPhone and iPad versions, web push notifications work
+              when this app is installed on your Home Screen, not from an
+              ordinary Safari tab.
+            </p>
+
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Open this website in Safari.</li>
+              <li>Tap the Share button.</li>
+              <li>Select “Add to Home Screen”.</li>
+              <li>Open Mess Management from the new Home Screen icon.</li>
+              <li>Return here and enable push notifications.</li>
+            </ol>
+          </>
+        ) : (
+          <p>
+            This browser or device does not support web push notifications. Try
+            a supported browser on a secure HTTPS connection.
+          </p>
+        )}
+      </div>
     );
   }
 

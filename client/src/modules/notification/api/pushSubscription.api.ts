@@ -1,3 +1,5 @@
+import axios from "axios";
+
 import { API } from "@/shared/lib/axios";
 
 export interface PushSubscriptionResponse {
@@ -14,10 +16,20 @@ export const pushSubscriptionApi = {
       "/push-subscriptions",
       { subscription },
     );
+
     return response.data;
   },
 
   unsubscribe: async (endpoint: string) => {
-    await API.delete("/push-subscriptions", { data: { endpoint } });
+    try {
+      await API.delete("/push-subscriptions", { data: { endpoint } });
+    } catch (error) {
+      // Treat a missing server record as already unsubscribed.
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return;
+      }
+
+      throw error;
+    }
   },
 };

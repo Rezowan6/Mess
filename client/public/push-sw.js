@@ -1,5 +1,5 @@
-
 /* Push events for the Workbox-generated service worker. */
+
 self.addEventListener("push", (event) => {
   let payload = {};
 
@@ -29,6 +29,32 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+/*
+ * The service worker cannot read the app's localStorage access token.
+ * Notify open app clients; the authenticated client reconciles with the API.
+ * Startup/focus reconciliation also covers browsers that do not fire this event.
+ */
+self.addEventListener("pushsubscriptionchange", (event) => {
+  const oldEndpoint =
+    event.oldSubscription &&
+    typeof event.oldSubscription.endpoint === "string"
+      ? event.oldSubscription.endpoint
+      : null;
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((clients) => {
+        for (const client of clients) {
+          client.postMessage({
+            type: "PUSH_SUBSCRIPTION_CHANGED",
+            oldEndpoint,
+          });
+        }
+      }),
+  );
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
@@ -43,32 +69,41 @@ self.addEventListener("notificationclick", (event) => {
 
   try {
     const candidate = new URL(rawUrl, self.location.origin);
-    if (candidate.origin !== self.location.origin) {
-      targetUrl = new URL("/notifications", self.location.origin);
-    } else {
-      targetUrl = candidate;
-    }
+
+    targetUrl =
+      candidate.origin !== self.location.origin
+        ? new URL("/notifications", self.location.origin)
+        : candidate;
   } catch {
     targetUrl = new URL("/notifications", self.location.origin);
   }
 
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if (client.url.startsWith(self.location.origin) && "focus" in client) {
-          if (client.url === targetUrl.href) {
-            return client.focus();
-          }
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((clients) => {
+        for (const client of clients) {
+          if (
+            client.url.startsWith(self.location.origin) &&
+            "focus" in client
+          ) {
+            if (client.url === targetUrl.href) {
+              return client.focus();
+            }
 
-          if ("navigate" in client) {
-            return client.navigate(targetUrl.href).then((navigatedClient) =>
-              navigatedClient ? navigatedClient.focus() : client.focus(),
-            );
+            if ("navigate" in client) {
+              return client
+                .navigate(targetUrl.href)
+                .then((navigatedClient) =>
+                  navigatedClient
+                    ? navigatedClient.focus()
+                    : client.focus(),
+                );
+            }
           }
         }
-      }
 
-      return self.clients.openWindow(targetUrl.href);
-    }),
+        return self.clients.openWindow(targetUrl.href);
+      }),
   );
 });

@@ -3,21 +3,38 @@ import { useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
 
 import { env } from "@/shared/config/env";
+import { tokenStorage } from "@/shared/utils/token";
 import { pushSubscriptionApi } from "../api/pushSubscription.api";
 
 export type PushState =
-  "checking" | "unsupported" | "denied" | "default" | "enabled";
+  | "checking"
+  | "unsupported"
+  | "denied"
+  | "default"
+  | "enabled";
 
 type ResolvedPushState = Exclude<PushState, "checking">;
 
 const PUSH_STATE_QUERY_KEY = ["push-notification-state"] as const;
 
-// navigator.serviceWorker.ready never settles when no service worker is registered,
-// so every wait for it has a time limit.
 const READ_TIMEOUT_MS = 3000;
 const ENABLE_TIMEOUT_MS = 8000;
 
-const isPushSupported = (): boolean => {
+export const requiresIOSHomeScreenInstall = (): boolean => {
+  if (typeof window === "undefined") return false;
+
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  const isStandalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+  return isIOS && !isStandalone;
+};
+
+const hasRequiredPushAPIs = (): boolean => {
   if (typeof window === "undefined") return false;
 
   return (
@@ -27,6 +44,9 @@ const isPushSupported = (): boolean => {
     "Notification" in window
   );
 };
+
+const isPushSupported = (): boolean =>
+  hasRequiredPushAPIs() && !requiresIOSHomeScreenInstall();
 
 const getErrorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error ? error.message : fallback;
@@ -57,7 +77,6 @@ const getRegistration = async (
 
 const decodeVapidKey = (base64Key: string): Uint8Array => {
   const normalizedKey = base64Key.trim().replace(/-/g, "+").replace(/_/g, "/");
-
   const padding = "=".repeat((4 - (normalizedKey.length % 4)) % 4);
   const raw = window.atob(normalizedKey + padding);
   const bytes = new Uint8Array(raw.length);
@@ -69,7 +88,6 @@ const decodeVapidKey = (base64Key: string): Uint8Array => {
   return bytes;
 };
 
-// A subscription made with an old VAPID key can never receive pushes
 const hasSameKey = (
   subscription: PushSubscription,
   key: Uint8Array,
@@ -88,7 +106,6 @@ const hasSameKey = (
 
 const readPushState = async (): Promise<ResolvedPushState> => {
   if (!isPushSupported()) return "unsupported";
-
   if (Notification.permission === "denied") return "denied";
 
   try {
@@ -97,19 +114,103 @@ const readPushState = async (): Promise<ResolvedPushState> => {
 
     return subscription ? "enabled" : "default";
   } catch {
-    // Subscription status could not be verified.
     return "default";
+  }
+};
+
+/**
+ * Best-effort logout cleanup. Never throw: logout must continue even if
+ * the server is offline or the browser cannot unsubscribe.
+ */
+export const cleanupPushSubscriptionForLogout = async (): Promise<void> => {
+  if (
+    typeof window === "undefined" ||
+    !("serviceWorker" in navigator) ||
+    !("PushManager" in window)
+  ) {
+    return;
+  }
+
+  let subscription: PushSubscription | null = null;
+
+  try {
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    if (!registration) return;
+
+    subscription = await registration.pushManager.getSubscription();
+  } catch {
+    return;
+  }
+
+  if (!subscription) return;
+
+  try {
+    await pushSubscriptionApi.unsubscribe(subscription.endpoint);
+  } catch {
+    // Continue with browser cleanup even if server deregistration fails.
+  }
+
+  try {
+    await subscription.unsubscribe();
+  } catch {
+    // Logout must not be blocked by browser cleanup failure.
+  }
+};
+
+/**
+ * Reconcile the current browser subscription with the authenticated account.
+ * Called on app startup, focus, visibility changes and service-worker messages.
+ */
+export const reconcilePushSubscription = async (
+  oldEndpoint?: string | null,
+): Promise<void> => {
+  if (
+    !tokenStorage.get() ||
+    !isPushSupported() ||
+    Notification.permission !== "granted"
+  ) {
+    return;
+  }
+
+  let registration: ServiceWorkerRegistration;
+  let subscription: PushSubscription | null;
+
+  try {
+    registration = await getRegistration(READ_TIMEOUT_MS);
+    subscription = await registration.pushManager.getSubscription();
+  } catch {
+    return;
+  }
+
+  if (oldEndpoint && oldEndpoint !== subscription?.endpoint) {
+    try {
+      await pushSubscriptionApi.unsubscribe(oldEndpoint);
+    } catch {
+      // Continue trying to register the current endpoint.
+    }
+  }
+
+  if (!subscription) return;
+
+  try {
+    await pushSubscriptionApi.subscribe(
+      subscription.toJSON() as PushSubscriptionJSON,
+    );
+  } catch {
+    // Recovery is retried on a later startup, focus or visibility event.
   }
 };
 
 const subscribeToPush = async (): Promise<void> => {
   if (!isPushSupported()) {
     throw new Error(
-      "Push notifications require a supported browser and secure context.",
+      requiresIOSHomeScreenInstall()
+        ? "On supported iPhone and iPad versions, add this app to your Home Screen before enabling push notifications."
+        : "Push notifications require a supported browser and secure context.",
     );
   }
 
-  const publicKey = env.vapidPublicKey?.trim() ?? "BEvEH0iuIJGVr0fua6lyWI4anI_yYzlxPTFoOTWHpFoTEZ8sR6gXFh2KpZhaB5wn1x6jQcDjBEAA3icGcvL6Rnc";
+  const publicKey = env.vapidPublicKey?.trim();
 
   if (!publicKey) {
     throw new Error(
@@ -121,7 +222,6 @@ const subscribeToPush = async (): Promise<void> => {
     throw new Error("Notifications are blocked in browser settings.");
   }
 
-  // Call enable from a direct user interaction.
   const permission = await Notification.requestPermission();
 
   if (permission !== "granted") {
@@ -137,7 +237,6 @@ const subscribeToPush = async (): Promise<void> => {
 
   let subscription = await registration.pushManager.getSubscription();
 
-  // Replace a subscription that was made with a different key
   if (subscription && !hasSameKey(subscription, applicationServerKey)) {
     await subscription.unsubscribe();
     subscription = null;
@@ -155,7 +254,6 @@ const subscribeToPush = async (): Promise<void> => {
       subscription.toJSON() as PushSubscriptionJSON,
     );
   } catch (error) {
-    // Only remove a subscription that this attempt created.
     if (isNewSubscription) {
       await subscription.unsubscribe().catch(() => false);
     }
@@ -174,8 +272,6 @@ const unsubscribeFromPush = async (): Promise<void> => {
 
   if (!subscription) return;
 
-  // Remove the server record first. If this fails, keep the browser
-  // subscription so the user can retry safely.
   await pushSubscriptionApi.unsubscribe(subscription.endpoint);
 
   const unsubscribed = await subscription.unsubscribe();
@@ -195,10 +291,8 @@ export const usePushNotifications = () => {
     queryKey: PUSH_STATE_QUERY_KEY,
     queryFn: readPushState,
     enabled: supported,
-    // The permission can change in the browser settings, so check again on every focus
     staleTime: 0,
     refetchOnWindowFocus: true,
-    // These are local browser APIs, they work offline too
     networkMode: "always",
   });
 
@@ -219,7 +313,6 @@ export const usePushNotifications = () => {
       toast.error(
         getErrorMessage(error, "Could not enable push notifications."),
       );
-
       void refetch();
     },
   });
@@ -239,7 +332,6 @@ export const usePushNotifications = () => {
           "Could not disable push notifications. Please try again.",
         ),
       );
-
       void refetch();
     },
   });
@@ -264,7 +356,8 @@ export const usePushNotifications = () => {
     isSupported: state !== "unsupported",
     isSubscribed: state === "enabled",
     permission: (supported ? Notification.permission : "unsupported") as
-      NotificationPermission | "unsupported",
+      | NotificationPermission
+      | "unsupported",
     isLoading: isPending,
     isPending,
     enable,

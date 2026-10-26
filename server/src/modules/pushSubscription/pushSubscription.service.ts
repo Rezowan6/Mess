@@ -120,7 +120,6 @@ class PushSubscriptionService {
   }
 
   async unsubscribe(userId: number, input: UnsubscribePushInput) {
-    this.ensureEnabled();
 
     const endpointHash = hashEndpoint(input.endpoint);
 
