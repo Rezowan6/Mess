@@ -237,4 +237,9 @@ export const API_ENDPOINTS = {
     GET_DELETED: "/current-bills/deleted",
     RESTORE: (id: number) => `/current-bills/${id}/restore`,
   },
+  PUSH_SUBSCRIPTION: {
+  CREATE: "/push-subscriptions",
+  ME: "/push-subscriptions/me",
+  DELETE: "/push-subscriptions",
+},
 };

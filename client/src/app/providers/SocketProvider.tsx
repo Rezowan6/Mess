@@ -1,6 +1,6 @@
 import { useAuthStore } from "@/modules/auth/store/auth.store";
-import { addNotificationToCache } from "@/modules/notification/utils/notification-cache";
 import type { INotification } from "@/modules/notification/types/notification.types";
+import { addNotificationToCache } from "@/modules/notification/utils/notification-cache";
 import { invalidateRealtimeQueries } from "@/services/realtime/realtime-invalidation";
 import type { IDataUpdatedPayload } from "@/services/realtime/realtime.types";
 import { socket } from "@/services/socket";
@@ -77,6 +77,12 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
           tenantId,
           mealSessionId,
         );
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.notifications.all({
+            tenantId,
+            mealSessionId,
+          }),
+        });
       }
 
       if (payload.type === "ROLE_UPDATED") {

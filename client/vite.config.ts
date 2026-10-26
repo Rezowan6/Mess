@@ -13,6 +13,10 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
 
+      workbox: {
+        importScripts: ["/push-sw.js"],
+      },
+
       manifest: {
         name: "Mess Management",
         short_name: "Mess",
