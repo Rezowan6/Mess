@@ -31,8 +31,11 @@ import soldProductRouter from "@/modules/soldProduct/soldProduct.route.js";
 import subscriptionRouter from "@/modules/subscription/subscription.route.js";
 import tenantRoute from "@/modules/tenant/tenant.route.js";
 import tenantMembershipRouter from "@/modules/tenantMembership/tenantMembership.route.js";
+import pushSubscriptionRouter from "@/modules/pushSubscription/pushSubscription.route.js";
+
 
 export {
+  pushSubscriptionRouter,
   authRouter,
   currentBillRouter,
   dashboardRouter,

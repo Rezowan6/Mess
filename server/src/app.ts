@@ -45,6 +45,7 @@ import {
   subscriptionRouter,
   tenantMembershipRouter,
   tenantRoute,
+  pushSubscriptionRouter,
 } from "@/routes/index.js";
 import { createAutoMealReqJob } from "./jobs/mealPreference/createAutoMealReq.job.js";
 import { deleteUnverifiedUsersJob } from "./jobs/users/deleteUnverifiedUsers.job.js";
@@ -113,6 +114,8 @@ app.use("/api/v1/settlements", settlementRouter);
 app.use("/api/v1/current-bills", currentBillRouter);
 app.use("/api/v1/khala-bills", khalaBillRouter);
 app.use("/api/v1/monthly-charges", monthlyChargeRouter);
+
+app.use("/api/v1/push-subscriptions", pushSubscriptionRouter);
 
 // testing purpose-----
 
