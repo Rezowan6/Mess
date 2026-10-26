@@ -6,6 +6,7 @@ export interface IMealPlanningMember {
   date: Date;
   status: MealRequestStatus;
   updatedAt: Date;
+  createdAt: Date;
 
   memberName: string;
   meal: number;
@@ -38,6 +39,7 @@ export interface IMealPlanningEntry {
   date: Date;
   status: MealRequestStatus;
   updatedAt: Date;
+  createdAt: Date;
 
   breakfast: number;
   lunch: number;

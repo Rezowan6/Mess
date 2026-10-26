@@ -62,6 +62,7 @@ class MealPlanningService {
         date: entry.date,
         status: entry.status,
         updatedAt: entry.updatedAt,
+        createdAt: entry.createdAt,
 
         memberName: entry.user?.name ?? "Unknown Member",
         avatar: entry.user.avatar ?? null,
@@ -81,6 +82,7 @@ class MealPlanningService {
       date: request.date,
       status: request.status,
       updatedAt: request.updatedAt,
+      createdAt: request.createdAt,
 
       breakfast: Number(request.breakfast),
       lunch: Number(request.lunch),

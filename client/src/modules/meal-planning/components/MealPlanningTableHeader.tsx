@@ -1,6 +1,6 @@
 import { Avatar } from "@/shared/components/ui/Avatar";
 import { Badge } from "@/shared/components/ui/Badge";
-import { formatDate } from "@/shared/utils/date.utils";
+import { formatDate, getRecordTimestamp } from "@/shared/utils/date.utils";
 import { getAvatarInitial } from "@/shared/utils/getAvatarInitial";
 import { formatDateTime } from "@/shared/utils/time";
 import { CalendarDays } from "lucide-react";
@@ -10,13 +10,16 @@ interface Props {
     status: string;
     date: string;
     updatedAt: string;
+    createdAt: string;
     memberName: string;
     avatar: string | null;
   };
 }
 
 export const MealPlanningTableHeader = ({ request }: Props) => {
-  const { updatedAt, date, memberName, status, avatar } = request;
+  const { updatedAt, createdAt, date, memberName, status, avatar } = request;
+
+  const timestamp = getRecordTimestamp(createdAt, updatedAt);
   return (
     <>
       <div className="flex items-center gap-3">
@@ -44,9 +47,9 @@ export const MealPlanningTableHeader = ({ request }: Props) => {
               <span>{formatDate(date)}</span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-[11px] text-base-content/50">
-              <span>Updated: {formatDateTime(updatedAt)}</span>
-            </div>
+            <span className="text-[11px] text-theme-text-muted">
+              {timestamp.label}: {formatDateTime(timestamp.value)}
+            </span>
           </div>
         </div>
       </div>
