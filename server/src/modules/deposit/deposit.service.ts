@@ -259,7 +259,7 @@ class DepositService {
       id: depositId,
       tenantId,
       mealSessionId,
-    });
+    },{force: true}); // temporary force: true production a removed korte hobe
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
       resource: RealtimeResource.DEPOSIT,
