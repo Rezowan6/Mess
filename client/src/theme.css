@@ -188,6 +188,14 @@
   --theme-sidebar-text-active: #fff;
   --theme-header: rgb(255 255 255 / 0.9);
 
+  /* table */
+  --theme-table-header: #f1f5f9;
+  --theme-table-header-text: #475569;
+  --theme-table-row: #ffffff;
+  --theme-table-row-alt: #f8fafc;
+  --theme-table-row-hover: #eef3fb;
+  --theme-table-border: #e5eaf2;
+
   --theme-text: #0f172a;
   --theme-text-secondary: #334155;
   --theme-text-muted: #64748b;

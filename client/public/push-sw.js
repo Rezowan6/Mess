@@ -1,15 +1,12 @@
-/* global self, clients */
 
+/* Push events for the Workbox-generated service worker. */
 self.addEventListener("push", (event) => {
   let payload = {};
 
   try {
     payload = event.data ? event.data.json() : {};
   } catch {
-    payload = {
-      title: "Mess Management",
-      body: event.data ? event.data.text() : "You have a new notification.",
-    };
+    payload = { body: event.data ? event.data.text() : "" };
   }
 
   const title =
@@ -17,63 +14,61 @@ self.addEventListener("push", (event) => {
       ? payload.title
       : "Mess Management";
 
-  const body =
-    typeof payload.body === "string" ? payload.body : "You have a new update.";
+  const options = {
+    body: typeof payload.body === "string" ? payload.body : "",
+    icon: "/pwa-192x192.png",
+    badge: "/pwa-192x192.png",
+    tag:
+      typeof payload.type === "string" && payload.type
+        ? `mess-${payload.type}`
+        : "mess-notification",
+    data: payload.data && typeof payload.data === "object" ? payload.data : {},
+    renotify: false,
+  };
 
-  const rawUrl = payload.data?.url;
-  let url = "/notifications";
-
-  if (
-    typeof rawUrl === "string" &&
-    rawUrl.startsWith("/") &&
-    !rawUrl.startsWith("//") &&
-    !rawUrl.includes("\\")
-  ) {
-    url = rawUrl;
-  }
-
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: "/pwa-192x192.png",
-      badge: "/pwa-192x192.png",
-      tag: "mess-notification",
-      data: { url },
-    }),
-  );
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const rawUrl = event.notification.data?.url;
-  let targetUrl = new URL("/notifications", self.location.origin);
+  const rawUrl =
+    event.notification &&
+    event.notification.data &&
+    typeof event.notification.data.url === "string"
+      ? event.notification.data.url
+      : "/notifications";
 
-  if (
-    typeof rawUrl === "string" &&
-    rawUrl.startsWith("/") &&
-    !rawUrl.startsWith("//") &&
-    !rawUrl.includes("\\")
-  ) {
-    targetUrl = new URL(rawUrl, self.location.origin);
-  }
+  let targetUrl;
 
-  if (targetUrl.origin !== self.location.origin) {
+  try {
+    const candidate = new URL(rawUrl, self.location.origin);
+    if (candidate.origin !== self.location.origin) {
+      targetUrl = new URL("/notifications", self.location.origin);
+    } else {
+      targetUrl = candidate;
+    }
+  } catch {
     targetUrl = new URL("/notifications", self.location.origin);
   }
 
   event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then(
-      async (windows) => {
-        for (const client of windows) {
-          if (client.url.startsWith(self.location.origin)) {
-            await client.navigate(targetUrl.href);
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+          if (client.url === targetUrl.href) {
             return client.focus();
           }
-        }
 
-        return clients.openWindow(targetUrl.href);
-      },
-    ),
+          if ("navigate" in client) {
+            return client.navigate(targetUrl.href).then((navigatedClient) =>
+              navigatedClient ? navigatedClient.focus() : client.focus(),
+            );
+          }
+        }
+      }
+
+      return self.clients.openWindow(targetUrl.href);
+    }),
   );
 });

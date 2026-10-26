@@ -1,20 +1,23 @@
-import { API_ENDPOINTS } from "@/shared/constants/api";
 import { API } from "@/shared/lib/axios";
+
+export interface PushSubscriptionResponse {
+  data?: {
+    id: number;
+    createdAt: string;
+    updatedAt: string;
+  };
+}
 
 export const pushSubscriptionApi = {
   subscribe: async (subscription: PushSubscriptionJSON) => {
-    const { data } = await API.post(API_ENDPOINTS.PUSH_SUBSCRIPTION.CREATE, {
-      subscription,
-    });
-
-    return data;
+    const response = await API.post<PushSubscriptionResponse>(
+      "/push-subscriptions",
+      { subscription },
+    );
+    return response.data;
   },
 
   unsubscribe: async (endpoint: string) => {
-    const { data } = await API.delete(API_ENDPOINTS.PUSH_SUBSCRIPTION.DELETE, {
-      data: { endpoint },
-    });
-
-    return data;
+    await API.delete("/push-subscriptions", { data: { endpoint } });
   },
 };
