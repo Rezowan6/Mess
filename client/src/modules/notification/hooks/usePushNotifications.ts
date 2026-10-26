@@ -53,6 +53,7 @@ export const usePushNotifications = () => {
   const enable = useCallback(async () => {
     if (!isSupported || isLoading) return;
 
+    console.log(env.vapidPublicKey, env)
     if (!env.vapidPublicKey?.trim()) {
       toast.error("Push notification configuration is missing.");
       return;
