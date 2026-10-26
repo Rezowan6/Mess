@@ -1,59 +1,99 @@
 import "dotenv/config";
 import { z } from "zod";
 
-const envSchema = z.object({
-  NODE_ENV: z.string(),
-  APP_URL: z.string(),
+const envSchema = z
+  .object({
+    NODE_ENV: z.string(),
+    APP_URL: z.string(),
 
-  APP_TIMEZONE: z.string(),
+    APP_TIMEZONE: z.string(),
 
-  DB_NAME: z.string(),
-  DB_USER: z.string(),
-  DB_PASS: z.string(),
-  DB_HOST: z.string(),
-  DB_PORT: z.string(),
+    DB_NAME: z.string(),
+    DB_USER: z.string(),
+    DB_PASS: z.string(),
+    DB_HOST: z.string(),
+    DB_PORT: z.string(),
 
-  DB_CA: z.string(),
+    DB_CA: z.string(),
 
-  PORT: z.string(),
+    PORT: z.string(),
 
-  ACCESS_TOKEN_SECRET: z.string(),
-  ACCESS_TOKEN_EXPIRE: z.string(),
+    ACCESS_TOKEN_SECRET: z.string(),
+    ACCESS_TOKEN_EXPIRE: z.string(),
 
-  REFRESH_TOKEN_SECRET: z.string(),
-  REFRESH_TOKEN_EXPIRE: z.string(),
+    REFRESH_TOKEN_SECRET: z.string(),
+    REFRESH_TOKEN_EXPIRE: z.string(),
 
-  VERIFY_TOKEN_SECRET: z.string(),
-  VERIFY_TOKEN_EXPIRE: z.string(),
+    VERIFY_TOKEN_SECRET: z.string(),
+    VERIFY_TOKEN_EXPIRE: z.string(),
 
-  FRONTEND_URL: z.string(),
+    FRONTEND_URL: z.string(),
 
-  EMAIL_SECRET: z.string(),
-  SMTP_HOST: z.string(),
-  SMTP_PORT: z.string(),
-  SMTP_EMAIL: z.string(),
-  SMTP_PASS: z.string(),
+    EMAIL_SECRET: z.string(),
+    SMTP_HOST: z.string(),
+    SMTP_PORT: z.string(),
+    SMTP_EMAIL: z.string(),
+    SMTP_PASS: z.string(),
 
-  // resend diye mail send
-  RESEND_API_KEY: z.string(),
-  EMAIL_FROM: z.string(),
+    // resend diye mail send
+    RESEND_API_KEY: z.string(),
+    EMAIL_FROM: z.string(),
 
-  // bKash
-  BKASH_BASE_URL: z.string().default("https://tokenized.sandbox.bka.sh"),
-  BKASH_USERNAME: z.string(),
-  BKASH_PASSWORD: z.string(),
-  BKASH_APP_KEY: z.string(),
-  BKASH_APP_SECRET: z.string(),
+    // bKash
+    BKASH_BASE_URL: z.string().default("https://tokenized.sandbox.bka.sh"),
+    BKASH_USERNAME: z.string(),
+    BKASH_PASSWORD: z.string(),
+    BKASH_APP_KEY: z.string(),
+    BKASH_APP_SECRET: z.string(),
 
-  // cloudinary image upload
-  CLOUDINARY_CLOUD_NAME: z.string(),
-  CLOUDINARY_API_KEY: z.string(),
-  CLOUDINARY_API_SECRET: z.string(),
+    // cloudinary image upload
+    CLOUDINARY_CLOUD_NAME: z.string(),
+    CLOUDINARY_API_KEY: z.string(),
+    CLOUDINARY_API_SECRET: z.string(),
 
+    ACCOUNT_ENCRYPTION_KEY: z.string(),
 
+    // Web Push / VAPID
+    PUSH_ENABLED: z.preprocess((value) => {
+      if (value === "true") return true;
+      if (value === "false") return false;
+      return value;
+    }, z.boolean().default(false)),
 
-  ACCOUNT_ENCRYPTION_KEY: z.string(),
-});
+    VAPID_PUBLIC_KEY: z.string().trim().min(1).optional(),
+    VAPID_PRIVATE_KEY: z.string().trim().min(1).optional(),
+    VAPID_SUBJECT: z.string().trim().min(1).optional(),
+  })
+  .superRefine((env, ctx) => {
+    if (!env.PUSH_ENABLED) return;
+
+    const requiredFields = [
+      "VAPID_PUBLIC_KEY",
+      "VAPID_PRIVATE_KEY",
+      "VAPID_SUBJECT",
+    ] as const;
+
+    for (const field of requiredFields) {
+      if (!env[field]) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `${field} is required when PUSH_ENABLED=true`,
+        });
+      }
+    }
+
+    if (
+      env.VAPID_SUBJECT &&
+      !/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.VAPID_SUBJECT)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["VAPID_SUBJECT"],
+        message: "VAPID_SUBJECT must be a valid mailto: address",
+      });
+    }
+  });
 
 export type Env = z.infer<typeof envSchema>;
 
