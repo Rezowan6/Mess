@@ -7,6 +7,7 @@ import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext"
 
 import { NotificationItem } from "../components/NotificationItem";
 import { NotificationSkeleton } from "../components/NotificationSkeleton";
+import { PushNotificationSettings } from "../components/PushNotificationSettings";
 import { useNotifications } from "../hooks/useNotifications";
 
 const PAGE_SIZE = 10;
@@ -128,6 +129,7 @@ export const NotificationPage = () => {
       title="Notifications"
       description="View your latest mess notifications and updates."
     >
+      <PushNotificationSettings />
       {renderContent()}
     </ManagementPage>
   );
