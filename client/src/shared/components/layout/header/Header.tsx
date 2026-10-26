@@ -1,6 +1,5 @@
 import { NoticeButton } from "@/modules/notice/components/NoticeButton";
 import { NotificationBell } from "@/modules/notification/components/NotificationBell";
-import { PushNotificationControl } from "@/modules/notification/components/PushNotificationControl";
 import { BackButton } from "../../ui/BackButton";
 import { TenantName } from "../../ui/TenantName";
 import { HeaderProfile } from "./HeaderProfile";
@@ -18,7 +17,6 @@ export const Header = () => {
 
         <div className="ml-auto flex shrink-0 items-center gap-4 sm:gap-6 lg:gap-8">
           <NoticeButton />
-          <PushNotificationControl />
           <NotificationBell />
           <HeaderProfile />
         </div>

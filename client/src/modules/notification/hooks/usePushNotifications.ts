@@ -1,12 +1,21 @@
-import { useMutation } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
 
 import { env } from "@/shared/config/env";
 import { pushSubscriptionApi } from "../api/pushSubscription.api";
 
-type PushState = "unsupported" | "denied" | "enabled" | "default";
-type PushPermission = NotificationPermission | "unsupported";
+export type PushState =
+  "checking" | "unsupported" | "denied" | "default" | "enabled";
+
+type ResolvedPushState = Exclude<PushState, "checking">;
+
+const PUSH_STATE_QUERY_KEY = ["push-notification-state"] as const;
+
+// navigator.serviceWorker.ready never settles when no service worker is registered,
+// so every wait for it has a time limit.
+const READ_TIMEOUT_MS = 3000;
+const ENABLE_TIMEOUT_MS = 8000;
 
 const isPushSupported = (): boolean => {
   if (typeof window === "undefined") return false;
@@ -19,16 +28,31 @@ const isPushSupported = (): boolean => {
   );
 };
 
-const getInitialPushState = (): PushState => {
-  if (!isPushSupported()) return "unsupported";
+const getErrorMessage = (error: unknown, fallback: string): string =>
+  error instanceof Error ? error.message : fallback;
 
-  return Notification.permission === "denied" ? "denied" : "default";
-};
+const getRegistration = async (
+  timeoutMs: number,
+): Promise<ServiceWorkerRegistration> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
-const getPermission = (): PushPermission => {
-  if (!isPushSupported()) return "unsupported";
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new Error(
+            "The notification service is not ready. Reload the page and try again.",
+          ),
+        ),
+      timeoutMs,
+    );
+  });
 
-  return Notification.permission;
+  try {
+    return await Promise.race([navigator.serviceWorker.ready, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 const decodeVapidKey = (base64Key: string): Uint8Array => {
@@ -45,160 +69,206 @@ const decodeVapidKey = (base64Key: string): Uint8Array => {
   return bytes;
 };
 
+// A subscription made with an old VAPID key can never receive pushes
+const hasSameKey = (
+  subscription: PushSubscription,
+  key: Uint8Array,
+): boolean => {
+  const current = subscription.options.applicationServerKey;
+
+  if (!current) return false;
+
+  const bytes = new Uint8Array(current);
+
+  return (
+    bytes.length === key.length &&
+    bytes.every((value, index) => value === key[index])
+  );
+};
+
+const readPushState = async (): Promise<ResolvedPushState> => {
+  if (!isPushSupported()) return "unsupported";
+
+  if (Notification.permission === "denied") return "denied";
+
+  try {
+    const registration = await getRegistration(READ_TIMEOUT_MS);
+    const subscription = await registration.pushManager.getSubscription();
+
+    return subscription ? "enabled" : "default";
+  } catch {
+    // Subscription status could not be verified.
+    return "default";
+  }
+};
+
+const subscribeToPush = async (): Promise<void> => {
+  if (!isPushSupported()) {
+    throw new Error(
+      "Push notifications require a supported browser and secure context.",
+    );
+  }
+
+  const publicKey = env.vapidPublicKey?.trim();
+
+  if (!publicKey) {
+    throw new Error(
+      "Push notifications are not configured for this deployment.",
+    );
+  }
+
+  if (Notification.permission === "denied") {
+    throw new Error("Notifications are blocked in browser settings.");
+  }
+
+  // Call enable from a direct user interaction.
+  const permission = await Notification.requestPermission();
+
+  if (permission !== "granted") {
+    throw new Error(
+      permission === "denied"
+        ? "Notifications are blocked in browser settings."
+        : "Notification permission was not granted.",
+    );
+  }
+
+  const applicationServerKey = decodeVapidKey(publicKey);
+  const registration = await getRegistration(ENABLE_TIMEOUT_MS);
+
+  let subscription = await registration.pushManager.getSubscription();
+
+  // Replace a subscription that was made with a different key
+  if (subscription && !hasSameKey(subscription, applicationServerKey)) {
+    await subscription.unsubscribe();
+    subscription = null;
+  }
+
+  const isNewSubscription = !subscription;
+
+  subscription ??= await registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: applicationServerKey as BufferSource,
+  });
+
+  try {
+    await pushSubscriptionApi.subscribe(
+      subscription.toJSON() as PushSubscriptionJSON,
+    );
+  } catch (error) {
+    // Only remove a subscription that this attempt created.
+    if (isNewSubscription) {
+      await subscription.unsubscribe().catch(() => false);
+    }
+
+    throw error;
+  }
+};
+
+const unsubscribeFromPush = async (): Promise<void> => {
+  if (!isPushSupported()) {
+    throw new Error("Push notifications are not supported.");
+  }
+
+  const registration = await getRegistration(ENABLE_TIMEOUT_MS);
+  const subscription = await registration.pushManager.getSubscription();
+
+  if (!subscription) return;
+
+  // Remove the server record first. If this fails, keep the browser
+  // subscription so the user can retry safely.
+  await pushSubscriptionApi.unsubscribe(subscription.endpoint);
+
+  const unsubscribed = await subscription.unsubscribe();
+
+  if (!unsubscribed) {
+    throw new Error(
+      "The server subscription was removed, but the browser could not unsubscribe. Please retry.",
+    );
+  }
+};
+
 export const usePushNotifications = () => {
-  const [state, setState] = useState<PushState>(getInitialPushState);
+  const queryClient = useQueryClient();
+  const supported = useMemo(isPushSupported, []);
 
-  const refreshState = useCallback(async () => {
-    if (!isPushSupported()) {
-      setState("unsupported");
-      return;
-    }
+  const { data, refetch } = useQuery({
+    queryKey: PUSH_STATE_QUERY_KEY,
+    queryFn: readPushState,
+    enabled: supported,
+    // The permission can change in the browser settings, so check again on every focus
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    // These are local browser APIs, they work offline too
+    networkMode: "always",
+  });
 
-    if (Notification.permission === "denied") {
-      setState("denied");
-      return;
-    }
+  const state: PushState = !supported ? "unsupported" : (data ?? "checking");
 
-    try {
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription();
-
-      setState(subscription ? "enabled" : "default");
-    } catch {
-      // Subscription status could not be verified.
-      setState("default");
-    }
-  }, []);
-
-  useEffect(() => {
-    void refreshState();
-  }, [refreshState]);
+  const setPushState = (next: ResolvedPushState) =>
+    queryClient.setQueryData(PUSH_STATE_QUERY_KEY, next);
 
   const enableMutation = useMutation({
-    mutationFn: async () => {
-      if (!isPushSupported()) {
-        throw new Error(
-          "Push notifications require a supported browser and secure context.",
-        );
-      }
-
-      const publicKey = env.vapidPublicKey?.trim();
-
-      if (!publicKey) {
-        throw new Error(
-          "Push notifications are not configured for this deployment.",
-        );
-      }
-
-      if (Notification.permission === "denied") {
-        setState("denied");
-        throw new Error("Notifications are blocked in browser settings.");
-      }
-
-      // Call enable from a direct user interaction.
-      const permission = await Notification.requestPermission();
-
-      if (permission !== "granted") {
-        if (permission === "denied") setState("denied");
-
-        throw new Error(
-          permission === "denied"
-            ? "Notifications are blocked in browser settings."
-            : "Notification permission was not granted.",
-        );
-      }
-
-      const registration = await navigator.serviceWorker.ready;
-      const existing = await registration.pushManager.getSubscription();
-
-      const subscription =
-        existing ??
-        (await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: decodeVapidKey(publicKey) as BufferSource,
-        }));
-
-      try {
-        await pushSubscriptionApi.subscribe(
-          subscription.toJSON() as PushSubscriptionJSON,
-        );
-      } catch (error) {
-        // Only remove subscriptions created by this attempt.
-        if (!existing) {
-          await subscription.unsubscribe().catch(() => false);
-        }
-
-        throw error;
-      }
-    },
+    mutationFn: subscribeToPush,
 
     onSuccess: () => {
-      setState("enabled");
+      setPushState("enabled");
       toast.success("Push notifications enabled on this device.");
     },
 
     onError: (error) => {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Could not enable push notifications.",
+        getErrorMessage(error, "Could not enable push notifications."),
       );
 
-      void refreshState();
+      void refetch();
     },
   });
 
   const disableMutation = useMutation({
-    mutationFn: async () => {
-      if (!isPushSupported()) {
-        throw new Error("Push notifications are not supported.");
-      }
-
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription();
-
-      if (!subscription) return;
-
-      // Remove the server record first. If this fails, retain the
-      // browser subscription so the user can retry safely.
-      await pushSubscriptionApi.unsubscribe(subscription.endpoint);
-
-      const unsubscribed = await subscription.unsubscribe();
-
-      if (!unsubscribed) {
-        throw new Error(
-          "The server subscription was removed, but the browser could not unsubscribe. Please retry.",
-        );
-      }
-    },
+    mutationFn: unsubscribeFromPush,
 
     onSuccess: () => {
-      setState("default");
+      setPushState("default");
       toast.success("Push notifications disabled on this device.");
     },
 
     onError: (error) => {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Could not disable push notifications. Please try again.",
+        getErrorMessage(
+          error,
+          "Could not disable push notifications. Please try again.",
+        ),
       );
 
-      void refreshState();
+      void refetch();
     },
   });
 
   const isPending = enableMutation.isPending || disableMutation.isPending;
 
+  const enable = useCallback(() => {
+    if (!isPending) enableMutation.mutate();
+  }, [isPending, enableMutation]);
+
+  const disable = useCallback(() => {
+    if (!isPending) disableMutation.mutate();
+  }, [isPending, disableMutation]);
+
+  const refreshState = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
+
   return {
     state,
+    isChecking: state === "checking",
     isSupported: state !== "unsupported",
-    permission: getPermission(),
     isSubscribed: state === "enabled",
+    permission: (supported ? Notification.permission : "unsupported") as
+      NotificationPermission | "unsupported",
     isLoading: isPending,
     isPending,
-    enable: () => enableMutation.mutate(),
-    disable: () => disableMutation.mutate(),
+    enable,
+    disable,
     refreshState,
   };
 };

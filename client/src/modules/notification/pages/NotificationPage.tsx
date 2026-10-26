@@ -3,6 +3,7 @@ import { useState } from "react";
 import { EmptyState } from "@/shared/components/feedback/EmptyState";
 import { ErrorState } from "@/shared/components/feedback/ErrorState";
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
+import { Pagination } from "@/shared/components/ui/Pagination";
 import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
 
 import { NotificationItem } from "../components/NotificationItem";
@@ -26,13 +27,14 @@ export const NotificationPage = () => {
     page: 1,
   });
 
-  // Derive page from the active context so tenant/session changes never issue
-  // a request for a stale page or require a state-setting effect.
+  // Derive the page from the active context so a tenant or session change
+  // never requests a stale page, and no effect is needed to reset it.
   const page =
     pagination.tenantId === tenantId &&
     pagination.mealSessionId === mealSessionId
       ? pagination.page
       : 1;
+
   const setPage = (nextPage: number) =>
     setPagination({ tenantId, mealSessionId, page: nextPage });
 
@@ -42,13 +44,7 @@ export const NotificationPage = () => {
   });
 
   const notifications = data?.data ?? [];
-  const meta = data?.meta;
-  const calculatedTotalPages = Math.ceil(
-    (meta?.total ?? notifications.length) / (meta?.limit ?? PAGE_SIZE),
-  );
-  const totalPages = Math.max(1, meta?.totalPages ?? calculatedTotalPages);
-  const canGoPrevious = page > 1;
-  const canGoNext = page < totalPages;
+  const totalPages = Math.max(1, data?.meta?.totalPages ?? 1);
 
   const renderContent = () => {
     if (!tenantId || !mealSessionId) {
@@ -92,33 +88,7 @@ export const NotificationPage = () => {
         </div>
 
         {totalPages > 1 && (
-          <nav
-            aria-label="Notification pagination"
-            className="flex items-center justify-between gap-3 border-t border-theme-border pt-4"
-          >
-            <p className="text-sm text-theme-text-muted" aria-live="polite">
-              Page {page} of {totalPages}
-              {typeof meta?.total === "number" ? ` · ${meta.total} notifications` : ""}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPage(Math.max(1, page - 1))}
-                disabled={!canGoPrevious || isFetching}
-                className="rounded-theme-md border border-theme-border px-3 py-2 text-sm text-theme-text transition-colors hover:bg-theme-card-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage(Math.min(totalPages, page + 1))}
-                disabled={!canGoNext || isFetching}
-                className="rounded-theme-md border border-theme-border px-3 py-2 text-sm text-theme-text transition-colors hover:bg-theme-card-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
-              >
-                Next
-              </button>
-            </div>
-          </nav>
+          <Pagination page={page} totalPages={totalPages} onChange={setPage} />
         )}
       </>
     );
@@ -129,7 +99,9 @@ export const NotificationPage = () => {
       title="Notifications"
       description="View your latest mess notifications and updates."
     >
-      <PushNotificationSettings />
+      {/* Only a slim prompt, and only while push is not enabled */}
+      <PushNotificationSettings variant="banner" />
+
       {renderContent()}
     </ManagementPage>
   );

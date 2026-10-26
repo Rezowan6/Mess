@@ -4,10 +4,12 @@ import { MealSettings } from "@/modules/meal-setting/components/MealSettings";
 import { DataRecoverySettings } from "../components/DataRecoverySettings";
 import { TenantSettings } from "../components/TenantSettings";
 import { ThemeSettings } from "../components/ThemeSettings";
+import { NotificationSettings } from "../components/NotificationSettings";
 
 export const GeneralSettingsPage = () => {
   return (
     <div className="space-y-6">
+      <NotificationSettings />
       <MealSettings />
       <MealSessionSettings />
       <TenantSettings />
