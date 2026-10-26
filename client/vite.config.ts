@@ -13,6 +13,11 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
 
+      // Keep the generated Workbox worker and add our push event handlers.
+      workbox: {
+        importScripts: ["/push-sw.js"],
+      },
+
       manifest: {
         name: "Mess Management",
         short_name: "Mess",
