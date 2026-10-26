@@ -29,7 +29,7 @@ export const PushNotificationControl = () => {
             ? "Disable push notifications"
             : "Enable push notifications"
       }
-      className="inline-flex min-h-9 items-center text-sm text-theme-text disabled:cursor-not-allowed disabled:opacity-50"
+      className="inline-flex min-h-9 items-center gap-2 rounded-theme-md border border-theme-border px-3 py-2 text-sm text-theme-text transition-colors hover:bg-theme-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary disabled:cursor-not-allowed disabled:opacity-50"
     >
       {isSubscribed ? <BellOff size={17} /> : <BellRing size={17} />}
 
