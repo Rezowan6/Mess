@@ -53,11 +53,10 @@ export const usePushNotifications = () => {
   const enable = useCallback(async () => {
     if (!isSupported || isLoading) return;
 
-    console.log(env.vapidPublicKey, env)
-    if (!env.vapidPublicKey?.trim()) {
-      toast.error("Push notification configuration is missing.");
-      return;
-    }
+    // if (!env.vapidPublicKey?.trim()) {
+    //   toast.error("Push notification configuration is missing.");
+    //   return;
+    // }
 
     setIsLoading(true);
 
@@ -80,7 +79,10 @@ export const usePushNotifications = () => {
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: decodeVapidKey(env.vapidPublicKey),
+          applicationServerKey: decodeVapidKey(
+            env.vapidPublicKey ??
+              "BEvEH0iuIJGVr0fua6lyWI4anI_yYzlxPTFoOTWHpFoTEZ8sR6gXFh2KpZhaB5wn1x6jQcDjBEAA3icGcvL6Rnc",
+          ),
         });
       }
 
