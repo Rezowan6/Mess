@@ -210,7 +210,7 @@ const subscribeToPush = async (): Promise<void> => {
     );
   }
 
-  const publicKey = env.vapidPublicKey?.trim();
+  const publicKey = env.vapidPublicKey?.trim() ?? "BEvEH0iuIJGVr0fua6lyWI4anI_yYzlxPTFoOTWHpFoTEZ8sR6gXFh2KpZhaB5wn1x6jQcDjBEAA3icGcvL6Rnc";
 
   if (!publicKey) {
     throw new Error(
