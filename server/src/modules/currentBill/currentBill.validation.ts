@@ -68,5 +68,35 @@ export const currentBillIdParamSchema = z.object({
     .positive("Id must be greater than zero"),
 });
 
+export const createBulkCurrentBillSchema = z.strictObject({
+  userIds: z
+    .array(positiveInt("userId"))
+    .min(1, "At least one member is required")
+    .max(5000, "Maximum 5000 members are allowed")
+    .refine(
+      (ids) => new Set(ids).size === ids.length,
+      "Duplicate member IDs are not allowed",
+    ),
+
+  amount: amountSchema,
+  paymentMethod: paymentMethodSchema,
+
+  status: z.enum(CURRENT_BILL_STATUS, {
+    error: "Invalid current bill status",
+  }),
+
+  month: z.number().int().min(1).max(12),
+
+  year: z.number().int().min(2000).max(2100),
+});
+
+export const currentBillJobIdParamSchema = z.object({
+  jobId: z.coerce.number().int().positive(),
+});
+
+export type CreateBulkCurrentBillBody = z.infer<
+  typeof createBulkCurrentBillSchema
+>;
+
 export type CreateCurrentBillBody = z.infer<typeof createCurrentBillSchema>;
 export type UpdateCurrentBillBody = z.infer<typeof updateCurrentBillSchema>;

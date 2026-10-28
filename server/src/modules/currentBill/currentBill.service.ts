@@ -9,11 +9,12 @@ import { socketService } from "@/socket/socket.service.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { getDateBeforeDays, isWithinHours } from "@/utils/date.util.js";
 import { logger } from "@/utils/logger.js";
-import { UniqueConstraintError } from "sequelize";
+import { Op, UniqueConstraintError } from "sequelize";
 import { DepositPaymentMethodType } from "../deposit/deposit.interface.js";
 import { Notification } from "../notification/notification.interface.js";
 import { notificationService } from "../notification/notification.service.js";
 import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
+import type { ICreateBulkCurrentBillDto } from "./currentBill.interface.js";
 import {
   CurrentBillStatus,
   ICreateCurrentBillDto,
@@ -24,6 +25,7 @@ import {
   IUpdateCurrentBillDto,
 } from "./currentBill.interface.js";
 import { currentBillRepository } from "./currentBill.repository.js";
+import { CurrentBillJob } from "./currentBillJob.model.js";
 
 class CurrentBillService {
   async getMembercurrentBills({
@@ -125,6 +127,92 @@ class CurrentBillService {
     }
 
     return null;
+  }
+
+  async createBulk(data: ICreateBulkCurrentBillDto) {
+    const {
+      tenantId,
+      createdBy,
+      userIds,
+      month,
+      year,
+      amount,
+      paymentMethod,
+      status,
+    } = data;
+
+    const activeMemberships = await membershipRepository.findAll({
+      where: {
+        tenantId,
+        userId: { [Op.in]: userIds },
+        status: MemberStatus.ACTIVE,
+      },
+      attributes: ["userId"],
+    });
+
+    if (activeMemberships.length !== userIds.length) {
+      throw new ApiError(
+        400,
+        "One or more selected members are not active in this mess.",
+      );
+    }
+
+    const job = await CurrentBillJob.create({
+      tenantId,
+      createdBy,
+      userIds,
+      month,
+      year,
+      amount: amount.toFixed(2),
+      paymentMethod,
+      billStatus: status,
+      totalCount: userIds.length,
+      nextIndex: 0,
+      createdCount: 0,
+      skippedCount: 0,
+      jobStatus: "pending",
+      lockedAt: null,
+      lastError: null,
+    });
+
+    return {
+      jobId: job.id,
+      status: job.jobStatus,
+      totalCount: job.totalCount,
+    };
+  }
+
+  async getBulkJobStatus(tenantId: number, jobId: number) {
+    const job = await CurrentBillJob.findOne({
+      where: { id: jobId, tenantId },
+      attributes: [
+        "id",
+        "jobStatus",
+        "totalCount",
+        "nextIndex",
+        "createdCount",
+        "skippedCount",
+        "lastError",
+        "createdAt",
+        "updatedAt",
+      ],
+    });
+
+    if (!job) {
+      throw new ApiError(404, "Current bill job not found.");
+    }
+
+    return {
+      jobId: job.id,
+      status: job.jobStatus,
+      totalCount: job.totalCount,
+      processedCount: job.nextIndex,
+      createdCount: job.createdCount,
+      skippedCount: job.skippedCount,
+      error: job.lastError,
+      createdAt: job.createdAt,
+      updatedAt: job.updatedAt,
+    };
   }
 
   async update(data: IUpdateCurrentBillDto) {

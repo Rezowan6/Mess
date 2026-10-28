@@ -29,8 +29,12 @@ import { Tenant } from "@/modules/tenant/tenant.model.js";
 import { TenantMembership } from "@/modules/tenantMembership/tenantMembership.model.js";
 import { User } from "@/modules/user/user.model.js";
 import { PushSubscription } from "@/modules/pushSubscription/pushSubscription.model.js";
+import { CurrentBillJob } from "@/modules/currentBill/currentBillJob.model.js";
+import { CurrentBillBulkOutbox } from "@/modules/currentBill/currentBillBulkOutbox.model.js";
 
 export {
+  CurrentBillBulkOutbox,
+  CurrentBillJob,
   PushSubscription,
   AuditLog,
   CurrentBill,

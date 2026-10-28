@@ -62,6 +62,19 @@ class CurrentBillController {
     });
   });
 
+  getBulkJobStatus = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId } = getTenantOnlyContext(req);
+    const jobId = getIdParam(req, "jobId");
+
+    const result = await currentBillService.getBulkJobStatus(tenantId, jobId);
+
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Current bill bulk job status fetched successfully.",
+      data: result,
+    });
+  });
+
   create = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId, userId } = getTenantOnlyContext(req);
 
@@ -76,6 +89,22 @@ class CurrentBillController {
       statusCode: 201,
       message: "Current-bill create successfully",
       data: null,
+    });
+  });
+
+  createBulk = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId, userId } = getTenantOnlyContext(req);
+
+    const result = await currentBillService.createBulk({
+      ...req.body,
+      tenantId,
+      createdBy: userId,
+    });
+
+    return sendResponse(res, {
+      statusCode: 202,
+      message: "Current bill bulk job accepted.",
+      data: result,
     });
   });
 

@@ -1,5 +1,6 @@
 import { IPaginationQuery } from "@/types/pagination.interface.js";
 import type {
+  CreateBulkCurrentBillBody,
   CreateCurrentBillBody,
   UpdateCurrentBillBody,
 } from "./currentBill.validation.js";
@@ -10,9 +11,20 @@ export const CURRENT_BILL_STATUS = [
   "paid",
 ] as const;
 
+export type CurrentBillBulkJobStatus =
+  | "pending"
+  | "processing"
+  | "completed"
+  | "failed";
+
 export type CurrentBillStatus = (typeof CURRENT_BILL_STATUS)[number];
 
 export type ICreateCurrentBillDto = CreateCurrentBillBody & {
+  tenantId: number;
+  createdBy: number;
+};
+
+export type ICreateBulkCurrentBillDto = CreateBulkCurrentBillBody & {
   tenantId: number;
   createdBy: number;
 };
