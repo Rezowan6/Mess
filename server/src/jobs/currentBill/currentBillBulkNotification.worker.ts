@@ -12,6 +12,7 @@ import { Op } from "sequelize";
 import { CurrentBillBulkOutbox } from "@/modules/currentBill/currentBillBulkOutbox.model.js";
 import { Notification as NotificationType } from "@/modules/notification/notification.interface.js";
 import { Notification as NotificationModel } from "@/modules/notification/notification.model.js";
+import { getAppDate } from "@/utils/date.util.js";
 
 const LOCK_TIMEOUT_MS = 60_000;
 const MAX_ATTEMPTS = 10;
@@ -95,7 +96,7 @@ async function processNextOutboxEvent(): Promise<void> {
         {
           notificationId,
           status: "notification_created",
-          notificationCreatedAt: new Date(),
+          notificationCreatedAt: getAppDate(),
           lastError: null,
         },
         { transaction },
