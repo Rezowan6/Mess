@@ -12,7 +12,7 @@ const sequelize = new Sequelize(
     dialectOptions: {
       ssl: {
         ca: env.DB_CA,
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
       },
     },
   },
