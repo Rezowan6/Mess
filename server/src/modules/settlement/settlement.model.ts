@@ -5,7 +5,11 @@ import {
   InferAttributes,
   InferCreationAttributes,
   Model,
+  NonAttribute,
 } from "sequelize";
+import type { MealSession } from "@/modules/mealSession/mealSession.model.js";
+import type { SettlementConfirmation } from "@/modules/settlementConfirmation/settlementConfirmation.model.js";
+import type { User } from "@/modules/user/user.model.js";
 import {
   SETTLEMENT_PAYMENT_METHOD,
   SETTLEMENT_STATUS,
@@ -22,7 +26,7 @@ export class Settlement extends Model<
   >,
   InferCreationAttributes<Settlement>
 > {
-  declare id: CreationOptional<number>;
+  declare id: CreationOptional<string>;
 
   declare tenantId: number;
   declare mealSessionId: number;
@@ -30,11 +34,11 @@ export class Settlement extends Model<
   declare payerId: number;
   declare payeeId: number;
 
-  declare amount: number;
+  declare amount: string;
   declare currency: CreationOptional<string>;
   declare status: CreationOptional<SettlementStatus>;
 
-  declare paymentMethodId: CreationOptional<number | null>;
+  declare paymentMethodId: CreationOptional<string | null>;
   declare paymentMethod: SettlementPaymentMethod;
   declare paymentProviderSnapshot: CreationOptional<string | null>;
   declare accountLast4: CreationOptional<string | null>;
@@ -44,8 +48,8 @@ export class Settlement extends Model<
   declare note: CreationOptional<string | null>;
   declare calculationSnapshot: Record<string, unknown>;
 
-  declare balanceBefore: CreationOptional<number | null>;
-  declare balanceAfter: CreationOptional<number | null>;
+  declare balanceBefore: CreationOptional<string | null>;
+  declare balanceAfter: CreationOptional<string | null>;
 
   declare initiatedBy: number;
   declare initiatedAt: CreationOptional<Date | null>;
@@ -63,6 +67,12 @@ export class Settlement extends Model<
   declare resolvedAt: CreationOptional<Date | null>;
   declare resolutionNote: CreationOptional<string | null>;
 
+  declare member?: NonAttribute<User>;
+  declare payer?: NonAttribute<User>;
+  declare payee?: NonAttribute<User>;
+  declare mealSession?: NonAttribute<MealSession>;
+  declare confirmations?: NonAttribute<SettlementConfirmation[]>;
+
   declare readonly createdAt: CreationOptional<Date>;
   declare readonly updatedAt: CreationOptional<Date>;
 }
@@ -74,6 +84,10 @@ Settlement.init(
       autoIncrement: true,
       primaryKey: true,
       allowNull: false,
+      get() {
+        const value = this.getDataValue("id");
+        return value == null ? value : String(value);
+      },
     },
 
     tenantId: {
@@ -131,6 +145,10 @@ Settlement.init(
     paymentMethodId: {
       type: DataTypes.BIGINT,
       allowNull: true,
+      get() {
+        const value = this.getDataValue("paymentMethodId");
+        return value == null ? value : String(value);
+      },
     },
 
     paymentMethod: {

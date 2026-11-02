@@ -1,384 +1,913 @@
 import sequelize from "@/configs/db.js";
+import { MemberRole } from "@/constans/index.js";
+import { auditLogService } from "@/modules/auditLog/auditLog.service.js";
+import { monthlyCalculationService } from "@/modules/monthlyCalculation/monthlyCalculation.service.js";
+import { Notification } from "@/modules/notification/notification.interface.js";
+import { notificationService } from "@/modules/notification/notification.service.js";
+import { membershipRepository } from "@/modules/tenantMembership/tenantMembership.repository.js";
+import { PaymentProvider } from "@/modules/paymentMethod/paymentMethod.model.js";
+import { paymentMethodRepository } from "@/modules/paymentMethod/paymentMethod.repository.js";
 import {
   RealtimeAction,
   RealtimeResource,
 } from "@/socket/realtime.constant.js";
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
-import { ISessionScope } from "@/types/scope.interface.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { logger } from "@/utils/logger.js";
-import { UniqueConstraintError } from "sequelize";
-import { Notification } from "../notification/notification.interface.js";
-import { notificationService } from "../notification/notification.service.js";
+import { UniqueConstraintError, type Transaction } from "sequelize";
 import type {
   ICreateSettlementInput,
+  ISettlementContext,
+  ISettlementListQuery,
+  ISettlementScope,
+  ISettlementSummaryQuery,
   IUpdateSettlementInput,
+  SettlementPaymentMethod,
+  SettlementStatus,
 } from "./settlement.interface.js";
 import { settlementRepository } from "./settlement.repository.js";
+import type { Settlement } from "./settlement.model.js";
+
+const MAX_SETTLEMENT_CENTS = 9_999_999_999n;
+const SENSITIVE_KEY_PATTERN =
+  /password|passphrase|token|secret|credential|authorization|cookie|account|encrypted|privatekey|apikey|accesskey|cardnumber|cvv|pin/i;
+
+const parseCents = (value: unknown, allowNegative = false): bigint => {
+  const raw = typeof value === "number" ? String(value) : String(value ?? "");
+  const pattern = allowNegative
+    ? /^-?\d{1,65}(?:\.\d{1,2})?$/
+    : /^\d{1,65}(?:\.\d{1,2})?$/;
+
+  if (!pattern.test(raw)) {
+    throw new ApiError(400, "Invalid financial amount.");
+  }
+
+  const negative = raw.startsWith("-");
+  const unsigned = negative ? raw.slice(1) : raw;
+  const [whole = "0", fraction = ""] = unsigned.split(".");
+  const cents = BigInt(whole) * 100n + BigInt((fraction + "00").slice(0, 2));
+  return negative ? -cents : cents;
+};
+
+const formatCents = (cents: bigint): string => {
+  const absolute = cents < 0n ? -cents : cents;
+  const sign = cents < 0n ? "-" : "";
+  return `${sign}${absolute / 100n}.${String(absolute % 100n).padStart(2, "0")}`;
+};
+
+const normalizeOptionalText = (value?: string | null) =>
+  value?.trim() || null;
+
+const validateSettlementId = (id: string) => {
+  if (
+    !/^[1-9]\d{0,18}$/.test(id) ||
+    BigInt(id) > 9_223_372_036_854_775_807n
+  ) {
+    throw new ApiError(400, "Invalid settlement ID.");
+  }
+};
+
+const redactSnapshot = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map(redactSnapshot);
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, nestedValue]) => [
+        key,
+        SENSITIVE_KEY_PATTERN.test(key)
+          ? "[REDACTED]"
+          : redactSnapshot(nestedValue),
+      ]),
+    );
+  }
+  return value;
+};
+
+const serializeSettlement = (settlement: Settlement) => {
+  return {
+    id: String(settlement.id),
+    tenantId: settlement.tenantId,
+    mealSessionId: settlement.mealSessionId,
+    memberId: settlement.memberId,
+    payerId: settlement.payerId,
+    payeeId: settlement.payeeId,
+    amount: String(settlement.amount),
+    currency: settlement.currency,
+    status: settlement.status,
+    paymentMethodId:
+      settlement.paymentMethodId == null
+        ? null
+        : String(settlement.paymentMethodId),
+    paymentMethod: settlement.paymentMethod,
+    paymentProviderSnapshot: settlement.paymentProviderSnapshot,
+    transactionReference: settlement.transactionReference,
+    note: settlement.note,
+    calculationSnapshot: redactSnapshot(settlement.calculationSnapshot),
+    balanceBefore:
+      settlement.balanceBefore == null
+        ? null
+        : String(settlement.balanceBefore),
+    balanceAfter:
+      settlement.balanceAfter == null
+        ? null
+        : String(settlement.balanceAfter),
+    initiatedBy: settlement.initiatedBy,
+    initiatedAt: settlement.initiatedAt,
+    paidAt: settlement.paidAt,
+    cancelledBy: settlement.cancelledBy,
+    cancelledAt: settlement.cancelledAt,
+    cancelReason: settlement.cancelReason,
+    disputedBy: settlement.disputedBy,
+    disputedAt: settlement.disputedAt,
+    disputeReason: settlement.disputeReason,
+    resolvedBy: settlement.resolvedBy,
+    resolvedAt: settlement.resolvedAt,
+    resolutionNote: settlement.resolutionNote,
+    createdAt: settlement.createdAt,
+    updatedAt: settlement.updatedAt,
+    ...(settlement.member !== undefined && { member: settlement.member }),
+    ...(settlement.payer !== undefined && { payer: settlement.payer }),
+    ...(settlement.payee !== undefined && { payee: settlement.payee }),
+    ...(settlement.mealSession !== undefined && {
+      mealSession: settlement.mealSession,
+    }),
+    ...(settlement.confirmations !== undefined && {
+      confirmations: settlement.confirmations,
+    }),
+  };
+};
+
+interface IPostCommitSettlement {
+  settlementId: string;
+  tenantId: number;
+  mealSessionId: number;
+  payerId: number;
+  payeeId: number;
+  actorId: number;
+  status: SettlementStatus;
+  title: string;
+  message: string;
+  notificationType: string;
+  action: "created" | "updated";
+}
 
 class SettlementService {
-  async createSettlement(data: ICreateSettlementInput) {
-    const {
-      tenantId,
-      mealSessionId,
-      memberId,
-      payerId,
-      payeeId,
-      amount,
-      currency = "BDT",
-      paymentMethod,
-      calculationSnapshot,
-      initiatedBy,
-    } = data;
+  private getScope(context: ISettlementContext): ISettlementScope {
+    return {
+      tenantId: context.tenantId,
+      mealSessionId: context.mealSessionId,
+    };
+  }
 
+  private validateManager(context: ISettlementContext) {
     if (
-      !Number.isInteger(tenantId) ||
-      tenantId <= 0 ||
-      !Number.isInteger(mealSessionId) ||
-      mealSessionId <= 0 ||
-      !Number.isInteger(memberId) ||
-      memberId <= 0 ||
-      !Number.isInteger(payerId) ||
-      payerId <= 0 ||
-      !Number.isInteger(payeeId) ||
-      payeeId <= 0 ||
-      !Number.isInteger(initiatedBy) ||
-      initiatedBy <= 0
+      context.role !== MemberRole.ADMIN &&
+      context.role !== MemberRole.MANAGER
     ) {
-      throw new ApiError(400, "Invalid settlement identifiers.");
+      throw new ApiError(403, "Only tenant managers can manage settlements.");
+    }
+  }
+
+  private async validateActiveMembers(
+    context: ISettlementContext,
+    input: ICreateSettlementInput,
+    transaction: Transaction,
+  ) {
+    const userIds = new Set([input.memberId, input.payerId, input.payeeId]);
+
+    for (const userId of userIds) {
+      const membership = await membershipRepository.findByActiveUser(
+        { tenantId: context.tenantId, userId },
+        transaction,
+      );
+      if (!membership) {
+        throw new ApiError(
+          400,
+          "Settlement members must have active membership in this tenant.",
+        );
+      }
+    }
+  }
+
+  private isSameIdempotentRequest(
+    existing: Settlement,
+    input: ICreateSettlementInput,
+    context: ISettlementContext,
+  ) {
+    return (
+      existing.mealSessionId === context.mealSessionId &&
+      existing.memberId === input.memberId &&
+      existing.payerId === input.payerId &&
+      existing.payeeId === input.payeeId &&
+      existing.paymentMethod === input.paymentMethod &&
+      existing.paymentMethodId === (input.paymentMethodId ?? null) &&
+      normalizeOptionalText(existing.transactionReference) ===
+        normalizeOptionalText(input.transactionReference) &&
+      normalizeOptionalText(existing.note) ===
+        normalizeOptionalText(input.note) &&
+      (input.amount === undefined ||
+        parseCents(existing.amount) === parseCents(input.amount))
+    );
+  }
+
+  private async createFromCalculation(
+    input: ICreateSettlementInput,
+    context: ISettlementContext,
+  ) {
+    this.validateManager(context);
+
+    const identifiers = [
+      input.memberId,
+      input.payerId,
+      input.payeeId,
+      context.tenantId,
+      context.mealSessionId,
+      context.userId,
+    ];
+    if (
+      input.payerId === input.payeeId ||
+      identifiers.some(
+        (id) =>
+          !Number.isSafeInteger(id) ||
+          id <= 0 ||
+          id > 4_294_967_295,
+      ) ||
+      context.session.id !== context.mealSessionId ||
+      context.session.tenantId !== context.tenantId
+    ) {
+      throw new ApiError(400, "Invalid settlement parties.");
+    }
+    if (input.currency !== undefined && input.currency !== "BDT") {
+      throw new ApiError(400, "Settlement currency must be BDT.");
     }
 
-    if (payerId === payeeId) {
-      throw new ApiError(400, "Payer and payee must be different users.");
+    const idempotencyKey =
+      normalizeOptionalText(input.idempotencyKey) ??
+      `settlement:${context.mealSessionId}:${input.memberId}`;
+    const existingByKey =
+      await settlementRepository.findExistingIdempotencyKey(
+        context.tenantId,
+        idempotencyKey,
+      );
+    if (existingByKey) {
+      if (!this.isSameIdempotentRequest(existingByKey, input, context)) {
+        throw new ApiError(
+          409,
+          "This idempotency key was already used for a different settlement.",
+        );
+      }
+      return {
+        settlement: serializeSettlement(existingByKey),
+        created: false,
+      };
     }
 
-    if (
-      typeof amount !== "number" ||
-      !Number.isFinite(amount) ||
-      amount <= 0 ||
-      Math.round(amount * 100) !== amount * 100
-    ) {
+    const calculation =
+      await monthlyCalculationService.getCurrentMonthCalculation({
+        tenantId: context.tenantId,
+        mealSessionId: context.mealSessionId,
+        session: context.session,
+      });
+    const memberCalculation = calculation.members.find(
+      (member) => Number(member.userId) === input.memberId,
+    );
+    if (!memberCalculation) {
       throw new ApiError(
         400,
-        "Settlement amount must be a valid positive amount.",
+        "Settlement member is not included in the current monthly calculation.",
       );
     }
 
+    const balanceCents = parseCents(memberCalculation.balance, true);
+    if (balanceCents === 0n) {
+      throw new ApiError(409, "A settled member has no outstanding balance.");
+    }
     if (
-      !calculationSnapshot ||
-      typeof calculationSnapshot !== "object" ||
-      Array.isArray(calculationSnapshot)
+      (balanceCents < 0n && input.payerId !== input.memberId) ||
+      (balanceCents > 0n && input.payeeId !== input.memberId)
     ) {
-      throw new ApiError(400, "A valid calculation snapshot is required.");
+      throw new ApiError(
+        400,
+        "Payer and payee must match the member's calculated balance direction.",
+      );
     }
 
-    if (!paymentMethod) {
-      throw new ApiError(400, "Payment method is required.");
+    const amountCents = balanceCents < 0n ? -balanceCents : balanceCents;
+    if (amountCents > MAX_SETTLEMENT_CENTS) {
+      throw new ApiError(400, "Settlement amount exceeds the supported limit.");
+    }
+    if (
+      input.amount !== undefined &&
+      parseCents(input.amount) !== amountCents
+    ) {
+      throw new ApiError(
+        400,
+        "Settlement amount must match the current calculated balance.",
+      );
     }
 
-    if (!/^[A-Z]{3}$/.test(currency)) {
-      throw new ApiError(400, "Currency must be a valid three-letter code.");
-    }
+    const amount = formatCents(amountCents);
+    const calculationSnapshot = {
+      source: "MONTHLY_CALCULATION",
+      calculatedAt: new Date().toISOString(),
+      period: {
+        month: context.session.month,
+        year: context.session.year,
+      },
+      member: {
+        userId: input.memberId,
+        totalMeal: memberCalculation.totalMeal,
+        deposit: formatCents(parseCents(memberCalculation.deposit)),
+        normalMealCost: formatCents(
+          parseCents(memberCalculation.normalMealCost),
+        ),
+        partyCost: formatCents(parseCents(memberCalculation.partyCost)),
+        eggQuantity: memberCalculation.eggQuantity,
+        eggCost: formatCents(parseCents(memberCalculation.eggCost)),
+        memberCost: formatCents(parseCents(memberCalculation.memberCost)),
+        balance: formatCents(balanceCents),
+        status: memberCalculation.status,
+      },
+    };
 
+    let committed: { settlement: Settlement; created: boolean };
     try {
-      await settlementRepository.create({
-        ...data,
-        currency,
-        status: data.status ?? "PENDING",
-        paymentProviderSnapshot: data.paymentProviderSnapshot ?? null,
-        accountLast4: data.accountLast4 ?? null,
-        transactionReference: data.transactionReference?.trim() || null,
-        idempotencyKey: data.idempotencyKey?.trim() || null,
-        note: data.note?.trim() || null,
+      committed = await sequelize.transaction(async (transaction) => {
+        const session = await settlementRepository.lockMealSession(
+          this.getScope(context),
+          transaction,
+        );
+        if (!session) {
+          throw new ApiError(404, "Meal session not found.");
+        }
+
+        await this.validateActiveMembers(context, input, transaction);
+
+        const existingByKey =
+          await settlementRepository.findExistingIdempotencyKey(
+            context.tenantId,
+            idempotencyKey,
+            transaction,
+          );
+        if (existingByKey) {
+          if (!this.isSameIdempotentRequest(existingByKey, input, context)) {
+            throw new ApiError(
+              409,
+              "This idempotency key was already used for a different settlement.",
+            );
+          }
+          return { settlement: existingByKey, created: false };
+        }
+
+        const existingMemberSettlement =
+          await settlementRepository.findSettlementForMember(
+            this.getScope(context),
+            input.memberId,
+            transaction,
+          );
+        if (existingMemberSettlement) {
+          throw new ApiError(
+            409,
+            "A settlement already exists for this member and meal session.",
+          );
+        }
+
+        let linkedPaymentMethod:
+          | {
+              id: string;
+              provider: PaymentProvider;
+              accountLast4: string;
+            }
+          | undefined;
+        if (input.paymentMethodId) {
+          const paymentMethod =
+            await paymentMethodRepository.findOneWithOptions({
+              where: {
+                id: input.paymentMethodId,
+                tenantId: context.tenantId,
+                userId: input.payeeId,
+                isActive: true,
+              },
+              attributes: ["id", "provider", "accountLast4"],
+              transaction,
+            });
+          if (!paymentMethod) {
+            throw new ApiError(
+              400,
+              "The selected payment method is not active for the settlement payee.",
+            );
+          }
+          if (paymentMethod.provider !== input.paymentMethod) {
+            throw new ApiError(
+              400,
+              "Payment method does not match the selected payment provider.",
+            );
+          }
+          linkedPaymentMethod = {
+            id: String(paymentMethod.id),
+            provider: paymentMethod.provider,
+            accountLast4: paymentMethod.accountLast4,
+          };
+        }
+
+        const settlement = await settlementRepository.createWithOptions(
+          {
+            tenantId: context.tenantId,
+            mealSessionId: context.mealSessionId,
+            memberId: input.memberId,
+            payerId: input.payerId,
+            payeeId: input.payeeId,
+            amount,
+            currency: "BDT",
+            status: "PENDING",
+            paymentMethodId: linkedPaymentMethod?.id ?? null,
+            paymentMethod: input.paymentMethod,
+            paymentProviderSnapshot:
+              linkedPaymentMethod?.provider ?? null,
+            accountLast4: linkedPaymentMethod?.accountLast4 ?? null,
+            transactionReference: normalizeOptionalText(
+              input.transactionReference,
+            ),
+            idempotencyKey,
+            note: normalizeOptionalText(input.note),
+            calculationSnapshot,
+            balanceBefore: formatCents(balanceCents),
+            balanceAfter: "0.00",
+            initiatedBy: context.userId,
+            initiatedAt: new Date(),
+          },
+          { transaction, validate: true },
+        );
+
+        await auditLogService.createAuditLog(
+          {
+            tenantId: context.tenantId,
+            actorId: context.userId,
+            action: "SETTLEMENT_CREATED",
+            entityType: "SETTLEMENT",
+            entityId: String(settlement.id),
+            newValues: {
+              status: settlement.status,
+              amount,
+              currency: "BDT",
+              memberId: input.memberId,
+              payerId: input.payerId,
+              payeeId: input.payeeId,
+              paymentMethod: input.paymentMethod,
+              mealSessionId: context.mealSessionId,
+            },
+            requestId: context.requestId,
+            ipAddress: context.ipAddress,
+            userAgent: context.userAgent,
+          },
+          transaction,
+        );
+
+        return { settlement, created: true };
       });
     } catch (error) {
       if (error instanceof UniqueConstraintError) {
         throw new ApiError(
           409,
-          "A settlement with this idempotency key already exists.",
+          "A settlement already exists for this member and meal session.",
         );
       }
-
       throw error;
     }
-    socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
-      resource: RealtimeResource.SETTLEMENT,
-      action: RealtimeAction.CREATED,
-      tenantId,
-      mealSessionId,
-    });
 
-    try {
-      await notificationService.create({
-        tenantId,
-        userId: payerId,
-        createdBy: initiatedBy,
-        mealSessionId,
+    if (committed.created) {
+      await this.dispatchPostCommit({
+        settlementId: String(committed.settlement.id),
+        tenantId: context.tenantId,
+        mealSessionId: context.mealSessionId,
+        payerId: committed.settlement.payerId,
+        payeeId: committed.settlement.payeeId,
+        actorId: context.userId,
+        status: committed.settlement.status,
         title: "Settlement Created",
-        message: `A settlement of ৳ ${Number(amount).toFixed(2)} has been created.`,
-        type: Notification.SETTLEMENT_CREATED,
+        message: `A settlement of BDT ${amount} has been created.`,
+        notificationType: Notification.SETTLEMENT_CREATED,
+        action: "created",
       });
-    } catch (error) {
-      logger.error(
-        { error, tenantId, userId: payerId },
-        "Settlement notification creation failed",
-      );
     }
+
+    return {
+      settlement: serializeSettlement(committed.settlement),
+      created: committed.created,
+    };
   }
 
-  async getSettlements({ tenantId, mealSessionId }: ISessionScope) {
-    return settlementRepository.findAll({
-      where: { tenantId, mealSessionId },
-      order: [["createdAt", "DESC"]],
-    });
-  }
-
-  async getSettlementById(
-    id: number,
-    { tenantId, mealSessionId }: ISessionScope,
+  async createSettlement(
+    input: ICreateSettlementInput,
+    context: ISettlementContext,
   ) {
-    const settlement = await settlementRepository.findOne({
-      id,
-      tenantId,
-      mealSessionId,
-    });
+    return this.createFromCalculation(input, context);
+  }
 
+  async createSettlementFromCalculation(
+    input: ICreateSettlementInput,
+    context: ISettlementContext,
+  ) {
+    return this.createFromCalculation(input, context);
+  }
+
+  async getSettlements(
+    scope: ISettlementScope,
+    query: ISettlementListQuery,
+  ) {
+    const result = await settlementRepository.findSettlements(scope, query);
+    return {
+      ...result,
+      data: result.data.map(serializeSettlement),
+    };
+  }
+
+  async getSettlementById(id: string, scope: ISettlementScope) {
+    validateSettlementId(id);
+    const settlement = await settlementRepository.findSettlementById(id, scope);
     if (!settlement) {
       throw new ApiError(404, "Settlement not found.");
     }
+    return serializeSettlement(settlement);
+  }
 
-    return settlement;
+  async getSettlementSummary(
+    scope: ISettlementScope,
+    query: ISettlementSummaryQuery,
+  ) {
+    const rows = await settlementRepository.findSettlementSummary(scope, query);
+    const statusTotals = Object.fromEntries(
+      SETTLEMENT_STATUSES.map((status) => [
+        status,
+        { count: 0, amount: "0.00" },
+      ]),
+    ) as Record<SettlementStatus, { count: number; amount: string }>;
+    const paymentMethodTotals = Object.fromEntries(
+      SETTLEMENT_PAYMENT_METHODS.map((method) => [
+        method,
+        { count: 0, amount: "0.00" },
+      ]),
+    ) as Record<SettlementPaymentMethod, { count: number; amount: string }>;
+
+    let totalCount = 0;
+    let totalCents = 0n;
+    const statusCents = new Map<SettlementStatus, bigint>();
+    const methodCents = new Map<SettlementPaymentMethod, bigint>();
+
+    for (const row of rows) {
+      const status = String(row.status) as SettlementStatus;
+      const paymentMethod = String(
+        row.paymentMethod,
+      ) as SettlementPaymentMethod;
+      const count = Number(row.count);
+      const cents = parseCents(row.amount);
+      totalCount += count;
+      totalCents += cents;
+
+      const statusCount = statusTotals[status];
+      statusCount.count += count;
+      statusCents.set(
+        status,
+        (statusCents.get(status) ?? 0n) + cents,
+      );
+
+      const methodCount = paymentMethodTotals[paymentMethod];
+      methodCount.count += count;
+      methodCents.set(
+        paymentMethod,
+        (methodCents.get(paymentMethod) ?? 0n) + cents,
+      );
+    }
+
+    for (const [status, cents] of statusCents) {
+      statusTotals[status].amount = formatCents(cents);
+    }
+    for (const [method, cents] of methodCents) {
+      paymentMethodTotals[method].amount = formatCents(cents);
+    }
+
+    return {
+      totalCount,
+      totalAmount: formatCents(totalCents),
+      statusTotals,
+      paymentMethodTotals,
+    };
   }
 
   async updateSettlement(
-    id: number,
-    data: IUpdateSettlementInput,
-    { tenantId, mealSessionId }: ISessionScope,
+    id: string,
+    input: IUpdateSettlementInput,
+    context: ISettlementContext,
   ) {
-    const allowedFields = Object.keys(data);
+    validateSettlementId(id);
+    this.validateManager(context);
 
-    if (allowedFields.length === 0) {
-      throw new ApiError(400, "Nothing to update.");
-    }
-
-    const settlement = await sequelize.transaction(async (transaction) => {
-      const existingSettlement = await settlementRepository.findOneWithOptions({
-        where: { id, tenantId, mealSessionId },
+    const result = await sequelize.transaction(async (transaction) => {
+      const settlement = await settlementRepository.findSettlementByIdForUpdate(
+        id,
+        this.getScope(context),
         transaction,
-        lock: transaction.LOCK.UPDATE,
-      });
-
-      if (!existingSettlement) {
+      );
+      if (!settlement) {
         throw new ApiError(404, "Settlement not found.");
       }
-
-      if (
-        existingSettlement.status === "PAID" ||
-        existingSettlement.status === "CANCELLED"
-      ) {
+      if (settlement.status !== "PENDING") {
         throw new ApiError(
-          400,
-          "Paid or cancelled settlements cannot be updated.",
+          409,
+          "Only pending settlements can be updated.",
         );
       }
 
-      const updates: Record<string, unknown> = {};
-
-      if (data.amount !== undefined) {
-        if (
-          !Number.isFinite(data.amount) ||
-          data.amount <= 0 ||
-          Math.round(data.amount * 100) !== data.amount * 100
-        ) {
-          throw new ApiError(400, "Invalid settlement amount.");
+      const updates: IUpdateSettlementInput = {};
+      if (input.transactionReference !== undefined) {
+        const transactionReference = normalizeOptionalText(
+          input.transactionReference,
+        );
+        if (transactionReference !== settlement.transactionReference) {
+          updates.transactionReference = transactionReference;
         }
-
-        updates.amount = data.amount;
+      }
+      if (input.note !== undefined) {
+        const note = normalizeOptionalText(input.note);
+        if (note !== settlement.note) updates.note = note;
       }
 
-      if (data.currency !== undefined) {
-        if (!/^[A-Z]{3}$/.test(data.currency)) {
-          throw new ApiError(400, "Invalid currency.");
-        }
-
-        updates.currency = data.currency;
+      if (Object.keys(updates).length > 0) {
+        await settlement.update(updates, { transaction });
+        await auditLogService.createAuditLog(
+          {
+            tenantId: context.tenantId,
+            actorId: context.userId,
+            action: "SETTLEMENT_UPDATED",
+            entityType: "SETTLEMENT",
+            entityId: String(settlement.id),
+            oldValues: { status: settlement.status },
+            newValues: {
+              status: settlement.status,
+              updatedFields: Object.keys(updates),
+            },
+            requestId: context.requestId,
+            ipAddress: context.ipAddress,
+            userAgent: context.userAgent,
+          },
+          transaction,
+        );
       }
 
-      if (data.paymentMethod !== undefined) {
-        updates.paymentMethod = data.paymentMethod;
-      }
-
-      if (data.paymentMethodId !== undefined) {
-        updates.paymentMethodId = data.paymentMethodId;
-      }
-
-      if (data.paymentProviderSnapshot !== undefined) {
-        updates.paymentProviderSnapshot = data.paymentProviderSnapshot;
-      }
-
-      if (data.accountLast4 !== undefined) {
-        if (data.accountLast4 !== null && !/^\d{4}$/.test(data.accountLast4)) {
-          throw new ApiError(400, "Account last four digits must be numeric.");
-        }
-
-        updates.accountLast4 = data.accountLast4;
-      }
-
-      if (data.transactionReference !== undefined) {
-        updates.transactionReference =
-          data.transactionReference?.trim() || null;
-      }
-
-      if (data.note !== undefined) {
-        updates.note = data.note?.trim() || null;
-      }
-
-      if (data.calculationSnapshot !== undefined) {
-        if (
-          !data.calculationSnapshot ||
-          typeof data.calculationSnapshot !== "object" ||
-          Array.isArray(data.calculationSnapshot)
-        ) {
-          throw new ApiError(400, "Invalid calculation snapshot.");
-        }
-
-        updates.calculationSnapshot = data.calculationSnapshot;
-      }
-
-      if (data.balanceBefore !== undefined) {
-        updates.balanceBefore = data.balanceBefore;
-      }
-
-      if (data.balanceAfter !== undefined) {
-        updates.balanceAfter = data.balanceAfter;
-      }
-
-      if (data.status !== undefined) {
-        updates.status = data.status;
-      }
-
-      if (data.paidAt !== undefined) updates.paidAt = data.paidAt;
-      if (data.cancelledBy !== undefined) {
-        updates.cancelledBy = data.cancelledBy;
-      }
-      if (data.cancelledAt !== undefined) {
-        updates.cancelledAt = data.cancelledAt;
-      }
-      if (data.cancelReason !== undefined) {
-        updates.cancelReason = data.cancelReason;
-      }
-      if (data.disputedBy !== undefined) {
-        updates.disputedBy = data.disputedBy;
-      }
-      if (data.disputedAt !== undefined) {
-        updates.disputedAt = data.disputedAt;
-      }
-      if (data.disputeReason !== undefined) {
-        updates.disputeReason = data.disputeReason;
-      }
-      if (data.resolvedBy !== undefined) {
-        updates.resolvedBy = data.resolvedBy;
-      }
-      if (data.resolvedAt !== undefined) {
-        updates.resolvedAt = data.resolvedAt;
-      }
-      if (data.resolutionNote !== undefined) {
-        updates.resolutionNote = data.resolutionNote;
-      }
-
-      if (Object.keys(updates).length === 0) {
-        throw new ApiError(400, "No valid fields to update.");
-      }
-
-      await existingSettlement.update(updates, { transaction });
-
-      return existingSettlement;
+      return { settlement, changed: Object.keys(updates).length > 0 };
     });
 
-    // Emit only after the transaction commits successfully.
-    socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
-      resource: RealtimeResource.SETTLEMENT,
-      action: RealtimeAction.UPDATED,
-      tenantId,
-      mealSessionId,
-      settlementId: settlement.id,
-    });
-
-    try {
-      await notificationService.create({
-        tenantId,
-        userId: settlement.payerId,
-        createdBy: settlement.initiatedBy,
-        mealSessionId,
+    if (result.changed) {
+      await this.dispatchPostCommit({
+        settlementId: String(result.settlement.id),
+        tenantId: context.tenantId,
+        mealSessionId: context.mealSessionId,
+        payerId: result.settlement.payerId,
+        payeeId: result.settlement.payeeId,
+        actorId: context.userId,
+        status: result.settlement.status,
         title: "Settlement Updated",
-        message: `Your settlement of ${settlement.currency} ${Number(settlement.amount).toFixed(2)} has been updated.`,
-        type: Notification.SETTLEMENT_UPDATED,
+        message: `Settlement ${result.settlement.id} has been updated.`,
+        notificationType: Notification.SETTLEMENT_UPDATED,
+        action: "updated",
       });
-    } catch (error) {
-      logger.error(
-        { error, tenantId, userId: settlement.payerId },
-        "Settlement update notification creation failed",
-      );
     }
 
-    return settlement;
+    return serializeSettlement(result.settlement);
   }
 
-  async deleteSettlement(
-    id: number,
-    { tenantId, mealSessionId }: ISessionScope,
+  async cancelSettlement(
+    id: string,
+    reason: string,
+    context: ISettlementContext,
   ) {
-    const settlement = await sequelize.transaction(async (transaction) => {
-      const existingSettlement = await settlementRepository.findOneWithOptions({
-        where: { id, tenantId, mealSessionId },
-        transaction,
-        lock: transaction.LOCK.UPDATE,
-      });
+    validateSettlementId(id);
+    this.validateManager(context);
+    if (!reason.trim() || reason.length > 2_000) {
+      throw new ApiError(400, "A valid cancellation reason is required.");
+    }
 
-      if (!existingSettlement) {
+    const settlement = await sequelize.transaction(async (transaction) => {
+      const record = await settlementRepository.findSettlementByIdForUpdate(
+        id,
+        this.getScope(context),
+        transaction,
+      );
+      if (!record) {
         throw new ApiError(404, "Settlement not found.");
       }
-
-      if (existingSettlement.status === "PAID") {
-        throw new ApiError(400, "Paid settlements cannot be deleted.");
+      if (record.status !== "PENDING") {
+        throw new ApiError(
+          409,
+          "Only pending settlements can be cancelled. Paid or disputed settlements require their dedicated workflow.",
+        );
       }
 
-      await settlementRepository.delete(
-        { id, tenantId, mealSessionId },
-        { transaction, force: true },
+      const oldStatus = record.status;
+      await record.update(
+        {
+          status: "CANCELLED",
+          cancelledBy: context.userId,
+          cancelledAt: new Date(),
+          cancelReason: reason.trim(),
+        },
+        { transaction },
       );
-
-      return existingSettlement;
+      await auditLogService.createAuditLog(
+        {
+          tenantId: context.tenantId,
+          actorId: context.userId,
+          action: "SETTLEMENT_CANCELLED",
+          entityType: "SETTLEMENT",
+          entityId: String(record.id),
+          oldValues: { status: oldStatus },
+          newValues: { status: record.status },
+          requestId: context.requestId,
+          ipAddress: context.ipAddress,
+          userAgent: context.userAgent,
+        },
+        transaction,
+      );
+      return record;
     });
 
-    socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
+    await this.dispatchPostCommit({
+      settlementId: String(settlement.id),
+      tenantId: context.tenantId,
+      mealSessionId: context.mealSessionId,
+      payerId: settlement.payerId,
+      payeeId: settlement.payeeId,
+      actorId: context.userId,
+      status: settlement.status,
+      title: "Settlement Cancelled",
+      message: `Settlement ${settlement.id} has been cancelled.`,
+      notificationType: Notification.SETTLEMENT_UPDATED,
+      action: "updated",
+    });
+
+    return serializeSettlement(settlement);
+  }
+
+  async resolveSettlementDispute(
+    id: string,
+    outcome: "COMPLETED" | "CANCELLED",
+    reason: string,
+    context: ISettlementContext,
+  ) {
+    validateSettlementId(id);
+    this.validateManager(context);
+    if (!reason.trim() || reason.length > 2_000) {
+      throw new ApiError(400, "A valid dispute resolution reason is required.");
+    }
+
+    const settlement = await sequelize.transaction(async (transaction) => {
+      const record = await settlementRepository.findSettlementByIdForUpdate(
+        id,
+        this.getScope(context),
+        transaction,
+      );
+      if (!record) {
+        throw new ApiError(404, "Settlement not found.");
+      }
+      if (record.status !== "DISPUTED") {
+        throw new ApiError(
+          409,
+          "Only disputed settlements can be resolved.",
+        );
+      }
+
+      const now = new Date();
+      const updates: Partial<Settlement> = {
+        status: outcome,
+        resolvedBy: context.userId,
+        resolvedAt: now,
+        resolutionNote: reason.trim(),
+      };
+      if (outcome === "CANCELLED") {
+        updates.cancelledBy = context.userId;
+        updates.cancelledAt = now;
+        updates.cancelReason = reason.trim();
+      }
+
+      await record.update(updates, { transaction });
+      await auditLogService.createAuditLog(
+        {
+          tenantId: context.tenantId,
+          actorId: context.userId,
+          action: "SETTLEMENT_DISPUTE_RESOLVED",
+          entityType: "SETTLEMENT",
+          entityId: String(record.id),
+          oldValues: { status: "DISPUTED" },
+          newValues: { status: outcome },
+          requestId: context.requestId,
+          ipAddress: context.ipAddress,
+          userAgent: context.userAgent,
+        },
+        transaction,
+      );
+      return record;
+    });
+
+    await this.dispatchPostCommit({
+      settlementId: String(settlement.id),
+      tenantId: context.tenantId,
+      mealSessionId: context.mealSessionId,
+      payerId: settlement.payerId,
+      payeeId: settlement.payeeId,
+      actorId: context.userId,
+      status: settlement.status,
+      title: "Settlement Dispute Resolved",
+      message: `Settlement ${settlement.id} dispute resolved as ${outcome.toLowerCase()}.`,
+      notificationType: Notification.SETTLEMENT_UPDATED,
+      action: "updated",
+    });
+
+    return serializeSettlement(settlement);
+  }
+
+  async deleteSettlement(_id: string, _context: ISettlementContext) {
+    throw new ApiError(
+      409,
+      "Settlement records cannot be deleted. Use the cancellation workflow for eligible pending settlements.",
+    );
+  }
+
+  private async dispatchPostCommit(result: IPostCommitSettlement) {
+    const payload = {
       resource: RealtimeResource.SETTLEMENT,
-      action: RealtimeAction.DELETED,
-      tenantId,
-      mealSessionId,
-      settlementId: settlement.id,
-    });
+      action:
+        result.action === "created"
+          ? RealtimeAction.CREATED
+          : RealtimeAction.UPDATED,
+      tenantId: result.tenantId,
+      mealSessionId: result.mealSessionId,
+      settlementId: result.settlementId,
+      status: result.status,
+    };
 
     try {
-      await notificationService.create({
-        tenantId,
-        userId: settlement.payerId,
-        createdBy: settlement.initiatedBy,
-        mealSessionId,
-        title: "Settlement Deleted",
-        message: `Your settlement of ${settlement.currency} ${Number(settlement.amount).toFixed(2)} has been deleted.`,
-        type: Notification.SETTLEMENT_DELETED,
-      });
+      socketService.emitToTenant(
+        result.tenantId,
+        SocketEvent.DATA_UPDATED,
+        payload,
+      );
     } catch (error) {
       logger.error(
-        { error, tenantId, userId: settlement.payerId },
-        "Settlement delete notification creation failed",
+        {
+          error,
+          tenantId: result.tenantId,
+          settlementId: result.settlementId,
+        },
+        "Settlement socket event failed.",
       );
     }
 
-    return null;
+    for (const userId of new Set([result.payerId, result.payeeId])) {
+      if (userId === result.actorId) continue;
+
+      try {
+        await notificationService.create({
+          tenantId: result.tenantId,
+          userId,
+          createdBy: result.actorId,
+          mealSessionId: result.mealSessionId,
+          title: result.title,
+          message: result.message,
+          type: result.notificationType,
+        });
+      } catch (error) {
+        logger.error(
+          {
+            error,
+            tenantId: result.tenantId,
+            userId,
+            settlementId: result.settlementId,
+          },
+          "Settlement notification creation failed.",
+        );
+      }
+    }
   }
 }
+
+const SETTLEMENT_STATUSES: readonly SettlementStatus[] = [
+  "PENDING",
+  "PAID",
+  "AWAITING_CONFIRMATION",
+  "COMPLETED",
+  "CANCELLED",
+  "DISPUTED",
+  "EXPIRED",
+];
+const SETTLEMENT_PAYMENT_METHODS: readonly SettlementPaymentMethod[] = [
+  "CASH",
+  "BKASH",
+  "NAGAD",
+  "ROCKET",
+  "BANK",
+  "OTHER",
+];
 
 export const settlementService = new SettlementService();

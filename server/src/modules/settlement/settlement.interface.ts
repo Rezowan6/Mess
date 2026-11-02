@@ -1,4 +1,5 @@
-import { Optional } from "sequelize";
+import type { IMealSessionReq } from "@/modules/mealSession/mealSession.interface.js";
+import type { MemberShipRole } from "@/modules/tenantMembership/tenantMembership.interface.js";
 
 export const SETTLEMENT_STATUS = [
   "PENDING",
@@ -25,72 +26,55 @@ export type SettlementPaymentMethod =
   (typeof SETTLEMENT_PAYMENT_METHOD)[number];
 
 export interface ICreateSettlementInput {
-  tenantId: number;
-  mealSessionId: number;
   memberId: number;
   payerId: number;
   payeeId: number;
-  amount: number;
+  amount?: number;
   currency?: string;
-  status?: SettlementStatus;
-  paymentMethodId?: number | null;
+  paymentMethodId?: string | null;
   paymentMethod: SettlementPaymentMethod;
-  paymentProviderSnapshot?: string | null;
-  accountLast4?: string | null;
   transactionReference?: string | null;
   idempotencyKey?: string | null;
   note?: string | null;
-  calculationSnapshot: Record<string, unknown>;
-  balanceBefore?: number | null;
-  balanceAfter?: number | null;
-  initiatedBy: number;
-  initiatedAt?: Date | null;
-  paidAt?: Date | null;
-  cancelledBy?: number | null;
-  cancelledAt?: Date | null;
-  cancelReason?: string | null;
-  disputedBy?: number | null;
-  disputedAt?: Date | null;
-  disputeReason?: string | null;
-  resolvedBy?: number | null;
-  resolvedAt?: Date | null;
-  resolutionNote?: string | null;
 }
 
 export type IUpdateSettlementInput = Partial<
-  Omit<
-    ICreateSettlementInput,
-    | "tenantId"
-    | "mealSessionId"
-    | "memberId"
-    | "payerId"
-    | "payeeId"
-    | "initiatedBy"
-    | "idempotencyKey"
-  >
+  Pick<ICreateSettlementInput, "transactionReference" | "note">
 >;
 
-export type ICreateSettlementAttributes = Optional<
-  ICreateSettlementInput,
-  | "currency"
-  | "status"
-  | "paymentMethodId"
-  | "paymentProviderSnapshot"
-  | "accountLast4"
-  | "transactionReference"
-  | "idempotencyKey"
-  | "note"
-  | "balanceBefore"
-  | "balanceAfter"
-  | "initiatedAt"
-  | "paidAt"
-  | "cancelledBy"
-  | "cancelledAt"
-  | "cancelReason"
-  | "disputedBy"
-  | "disputedAt"
-  | "disputeReason"
-  | "resolvedBy"
-  | "resolvedAt"
-  | "resolutionNote"
->;
+export interface ISettlementContext {
+  tenantId: number;
+  mealSessionId: number;
+  session: IMealSessionReq;
+  userId: number;
+  role: MemberShipRole;
+  requestId: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+}
+
+export interface ISettlementScope {
+  tenantId: number;
+  mealSessionId: number;
+}
+
+export interface ISettlementListQuery {
+  page: number;
+  limit: number;
+  sortBy: "createdAt" | "amount" | "status";
+  sortOrder: "ASC" | "DESC";
+  search?: string;
+  status?: SettlementStatus;
+  memberId?: number;
+  payerId?: number;
+  payeeId?: number;
+  paymentMethod?: SettlementPaymentMethod;
+  startDate?: Date;
+  endDate?: Date;
+}
+
+export interface ISettlementSummaryQuery
+  extends Omit<
+    ISettlementListQuery,
+    "page" | "limit" | "sortBy" | "sortOrder" | "search"
+  > {}

@@ -1,51 +1,184 @@
-import { getIdParam } from "@/helpers/getIdParam.helper.js";
 import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
 import asyncHandler from "@/middlewares/asyncHandler.js";
+import { getClientIp } from "@/utils/getClient.ip.js";
+import { ApiError } from "@/utils/ApiError.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import type { Request, Response } from "express";
+import type {
+  ISettlementContext,
+  ISettlementListQuery,
+  ISettlementSummaryQuery,
+} from "./settlement.interface.js";
 import { settlementService } from "./settlement.service.js";
+import {
+  cancelSettlementSchema,
+  createSettlementFromCalculationSchema,
+  createSettlementSchema,
+  resolveSettlementDisputeSchema,
+  settlementIdParamSchema,
+  settlementListQuerySchema,
+  settlementSummaryQuerySchema,
+  updateSettlementSchema,
+} from "./settlement.validation.js";
 
 class SettlementController {
-  create = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, userId, mealSessionId } = getTenantContext(req);
+  private getContext(req: Request): ISettlementContext {
+    const context = getTenantContext(req);
+    if (!context.session) {
+      throw new ApiError(400, "Meal session context not found.");
+    }
 
-    const settlement = await settlementService.createSettlement({
-      ...req.body,
-      tenantId,
-      mealSessionId,
-      initiatedBy: userId,
-    });
+    const requestId = req.get("x-request-id");
+    const userAgent = req.get("user-agent");
+    const clientIp = getClientIp(req);
+
+    return {
+      tenantId: context.tenantId,
+      mealSessionId: context.mealSessionId,
+      session: context.session,
+      userId: context.userId,
+      role: context.role,
+      requestId: requestId ? requestId.slice(0, 100) : null,
+      ipAddress:
+        typeof clientIp === "string" && clientIp.length <= 45
+          ? clientIp
+          : null,
+      userAgent: userAgent ? userAgent.slice(0, 65_535) : null,
+    };
+  }
+
+  private getScope(req: Request) {
+    const { tenantId, mealSessionId } = getTenantContext(req);
+    return { tenantId, mealSessionId };
+  }
+
+  create = asyncHandler(async (req: Request, res: Response) => {
+    const body = createSettlementSchema.parse(req.body);
+    const input = {
+      memberId: body.memberId,
+      payerId: body.payerId,
+      payeeId: body.payeeId,
+      paymentMethod: body.paymentMethod,
+      ...(body.amount !== undefined && { amount: body.amount }),
+      ...(body.currency !== undefined && { currency: body.currency }),
+      ...(body.paymentMethodId !== undefined && {
+        paymentMethodId: body.paymentMethodId,
+      }),
+      ...(body.transactionReference !== undefined && {
+        transactionReference: body.transactionReference,
+      }),
+      ...(body.note !== undefined && { note: body.note }),
+      ...(body.idempotencyKey !== undefined && {
+        idempotencyKey: body.idempotencyKey,
+      }),
+    };
+    const result = await settlementService.createSettlement(
+      input,
+      this.getContext(req),
+    );
 
     return sendResponse(res, {
-      statusCode: 201,
-      message: "Settlement created successfully.",
-      data: settlement,
+      statusCode: result.created ? 201 : 200,
+      message: result.created
+        ? "Settlement created successfully."
+        : "Existing settlement returned for this idempotency key.",
+      data: result.settlement,
     });
   });
 
-  getAll = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
+  createFromCalculation = asyncHandler(
+    async (req: Request, res: Response) => {
+      const body = createSettlementFromCalculationSchema.parse(req.body);
+      const input = {
+        memberId: body.memberId,
+        payerId: body.payerId,
+        payeeId: body.payeeId,
+        paymentMethod: body.paymentMethod,
+        ...(body.paymentMethodId !== undefined && {
+          paymentMethodId: body.paymentMethodId,
+        }),
+        ...(body.transactionReference !== undefined && {
+          transactionReference: body.transactionReference,
+        }),
+        ...(body.note !== undefined && { note: body.note }),
+        ...(body.idempotencyKey !== undefined && {
+          idempotencyKey: body.idempotencyKey,
+        }),
+      };
+      const result =
+        await settlementService.createSettlementFromCalculation(
+          input,
+          this.getContext(req),
+        );
 
-    const settlements = await settlementService.getSettlements({
-      tenantId,
-      mealSessionId,
-    });
+      return sendResponse(res, {
+        statusCode: result.created ? 201 : 200,
+        message: result.created
+          ? "Settlement created from monthly calculation."
+          : "Existing settlement returned for this idempotency key.",
+        data: result.settlement,
+      });
+    },
+  );
+
+  getAll = asyncHandler(async (req: Request, res: Response) => {
+    const query = settlementListQuerySchema.parse(req.query);
+    const listQuery: ISettlementListQuery = {
+      page: query.page,
+      limit: query.limit,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
+      ...(query.search && { search: query.search }),
+      ...(query.status && { status: query.status }),
+      ...(query.memberId !== undefined && { memberId: query.memberId }),
+      ...(query.payerId !== undefined && { payerId: query.payerId }),
+      ...(query.payeeId !== undefined && { payeeId: query.payeeId }),
+      ...(query.paymentMethod && { paymentMethod: query.paymentMethod }),
+      ...(query.startDate && { startDate: query.startDate }),
+      ...(query.endDate && { endDate: query.endDate }),
+    };
+    const result = await settlementService.getSettlements(
+      this.getScope(req),
+      listQuery,
+    );
 
     return sendResponse(res, {
       statusCode: 200,
       message: "Settlements fetched successfully.",
-      data: settlements,
+      data: result.data,
+      meta: result.meta,
+    });
+  });
+
+  getSummary = asyncHandler(async (req: Request, res: Response) => {
+    const query = settlementSummaryQuerySchema.parse(req.query);
+    const summaryQuery: ISettlementSummaryQuery = {
+      ...(query.status && { status: query.status }),
+      ...(query.memberId !== undefined && { memberId: query.memberId }),
+      ...(query.payerId !== undefined && { payerId: query.payerId }),
+      ...(query.payeeId !== undefined && { payeeId: query.payeeId }),
+      ...(query.paymentMethod && { paymentMethod: query.paymentMethod }),
+      ...(query.startDate && { startDate: query.startDate }),
+      ...(query.endDate && { endDate: query.endDate }),
+    };
+    const summary = await settlementService.getSettlementSummary(
+      this.getScope(req),
+      summaryQuery,
+    );
+
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Settlement summary fetched successfully.",
+      data: summary,
     });
   });
 
   getById = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
-    const id = getIdParam(req);
-
-    const settlement = await settlementService.getSettlementById(id, {
-      tenantId,
-      mealSessionId,
-    });
+    const { id } = settlementIdParamSchema.parse(req.params);
+    const settlement = await settlementService.getSettlementById(
+      id,
+      this.getScope(req),
+    );
 
     return sendResponse(res, {
       statusCode: 200,
@@ -55,13 +188,19 @@ class SettlementController {
   });
 
   update = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
-    const id = getIdParam(req);
-
-    const settlement = await settlementService.updateSettlement(id, req.body, {
-      tenantId,
-      mealSessionId,
-    });
+    const { id } = settlementIdParamSchema.parse(req.params);
+    const body = updateSettlementSchema.parse(req.body);
+    const input = {
+      ...(body.transactionReference !== undefined && {
+        transactionReference: body.transactionReference,
+      }),
+      ...(body.note !== undefined && { note: body.note }),
+    };
+    const settlement = await settlementService.updateSettlement(
+      id,
+      input,
+      this.getContext(req),
+    );
 
     return sendResponse(res, {
       statusCode: 200,
@@ -70,17 +209,43 @@ class SettlementController {
     });
   });
 
-  delete = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
-    const id = getIdParam(req);
-
-    await settlementService.deleteSettlement(id, {tenantId, mealSessionId});
+  cancel = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = settlementIdParamSchema.parse(req.params);
+    const { reason } = cancelSettlementSchema.parse(req.body);
+    const settlement = await settlementService.cancelSettlement(
+      id,
+      reason,
+      this.getContext(req),
+    );
 
     return sendResponse(res, {
       statusCode: 200,
-      message: "Settlement deleted successfully.",
-      data: null,
+      message: "Settlement cancelled successfully.",
+      data: settlement,
     });
+  });
+
+  resolveDispute = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = settlementIdParamSchema.parse(req.params);
+    const { outcome, reason } =
+      resolveSettlementDisputeSchema.parse(req.body);
+    const settlement = await settlementService.resolveSettlementDispute(
+      id,
+      outcome,
+      reason,
+      this.getContext(req),
+    );
+
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Settlement dispute resolved successfully.",
+      data: settlement,
+    });
+  });
+
+  delete = asyncHandler(async (req: Request, _res: Response) => {
+    const { id } = settlementIdParamSchema.parse(req.params);
+    await settlementService.deleteSettlement(id, this.getContext(req));
   });
 }
 
