@@ -20,6 +20,7 @@
     "axios": "^1.17.0",
     "clsx": "^2.1.1",
     "dayjs": "^1.11.23",
+    "framer-motion": "^14.9.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "jwt-decode": "^4.0.0",

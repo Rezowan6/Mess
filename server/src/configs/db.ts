@@ -9,12 +9,15 @@ const sequelize = new Sequelize(
     host: env.DB_HOST,
     port: Number(env.DB_PORT),
     dialect: "mysql",
-    dialectOptions: {
-      ssl: {
-        ca: env.DB_CA,
-        rejectUnauthorized: true,
+
+    ...(env.NODE_ENV === "production" && {
+      dialectOptions: {
+        ssl: {
+          ca: env.DB_CA,
+          rejectUnauthorized: true,
+        },
       },
-    },
+    }),
   },
 );
 
