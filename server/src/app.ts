@@ -42,6 +42,7 @@ import {
   ricePaymentRouter,
   riceRouter,
   settlementRouter,
+  settlementConfirmationRouter,
   soldProductRouter,
   subscriptionRouter,
   tenantMembershipRouter,
@@ -112,6 +113,7 @@ app.use("/api/v1/my-profile", myProfileRouter);
 app.use("/api/v1/payment-methods", paymentMethodRouter);
 app.use("/api/v1/audit-logs", auditLogRouter);
 app.use("/api/v1/settlements", settlementRouter);
+app.use("/api/v1/settlement-confirmations", settlementConfirmationRouter);
 
 app.use("/api/v1/current-bills", currentBillRouter);
 app.use("/api/v1/khala-bills", khalaBillRouter);

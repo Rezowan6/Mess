@@ -28,6 +28,7 @@ import planFeatureRouter from "@/modules/planFeature/planFeature.route.js";
 import riceRouter from "@/modules/rice/rice.route.js";
 import ricePaymentRouter from "@/modules/ricePayment/ricePayment.route.js";
 import settlementRouter from "@/modules/settlement/settlement.route.js";
+import settlementConfirmationRouter from "@/modules/settlementConfirmation/settlementConfirmation.route.js";
 import soldProductRouter from "@/modules/soldProduct/soldProduct.route.js";
 import subscriptionRouter from "@/modules/subscription/subscription.route.js";
 import tenantRoute from "@/modules/tenant/tenant.route.js";
@@ -67,6 +68,7 @@ export {
   ricePaymentRouter,
   riceRouter,
   settlementRouter,
+  settlementConfirmationRouter,
   soldProductRouter,
   subscriptionRouter,
   tenantMembershipRouter,

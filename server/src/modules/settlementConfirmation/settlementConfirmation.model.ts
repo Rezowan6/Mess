@@ -5,7 +5,10 @@ import {
   InferAttributes,
   InferCreationAttributes,
   Model,
+  NonAttribute,
 } from "sequelize";
+import type { Settlement } from "@/modules/settlement/settlement.model.js";
+import type { User } from "@/modules/user/user.model.js";
 
 import {
   SETTLEMENT_CONFIRMATION_ACTIONS,
@@ -25,7 +28,7 @@ export class SettlementConfirmation extends Model<
   >,
   InferCreationAttributes<SettlementConfirmation>
 > {
-  declare id: CreationOptional<number>;
+  declare id: CreationOptional<string>;
   declare tenantId: number;
   declare settlementId: string;
   declare userId: number;
@@ -36,6 +39,8 @@ export class SettlementConfirmation extends Model<
   declare ipAddress: CreationOptional<string | null>;
   declare userAgent: CreationOptional<string | null>;
   declare confirmedAt: CreationOptional<Date | null>;
+  declare user?: NonAttribute<User>;
+  declare settlement?: NonAttribute<Settlement>;
 
   declare readonly createdAt: CreationOptional<Date>;
   declare readonly updatedAt: CreationOptional<Date>;
@@ -48,6 +53,10 @@ SettlementConfirmation.init(
       autoIncrement: true,
       primaryKey: true,
       allowNull: false,
+      get() {
+        const value = this.getDataValue("id");
+        return value == null ? value : String(value);
+      },
     },
     tenantId: {
       type: DataTypes.INTEGER,
@@ -58,6 +67,10 @@ SettlementConfirmation.init(
       type: DataTypes.BIGINT,
       allowNull: false,
       field: "settlement_id",
+      get() {
+        const value = this.getDataValue("settlementId");
+        return value == null ? value : String(value);
+      },
     },
     userId: {
       type: DataTypes.INTEGER,

@@ -1,0 +1,91 @@
+import { allAccess } from "@/helpers/permission.js";
+import { validate } from "@/middlewares/validate.middleware.js";
+import express from "express";
+import { settlementConfirmationController } from "./settlementConfirmation.controller.js";
+import {
+  confirmSettlementReceivedSchema,
+  confirmationIdParamSchema,
+  disputeSettlementSchema,
+  markSettlementPaidSchema,
+  rejectSettlementConfirmationSchema,
+  settlementConfirmationListQuerySchema,
+  settlementIdParamSchema,
+} from "./settlementConfirmation.validation.js";
+
+const router = express.Router();
+
+router.get(
+  "/my",
+  ...allAccess,
+  validate({ query: settlementConfirmationListQuerySchema }),
+  settlementConfirmationController.getMySettlementConfirmations,
+);
+
+router.get(
+  "/confirmation/:id",
+  ...allAccess,
+  validate({ params: confirmationIdParamSchema }),
+  settlementConfirmationController.getSettlementConfirmationById,
+);
+
+router.post(
+  "/:settlementId/mark-paid",
+  ...allAccess,
+  validate({
+    params: settlementIdParamSchema,
+    body: markSettlementPaidSchema,
+  }),
+  settlementConfirmationController.markSettlementAsPaid,
+);
+
+router.post(
+  "/:settlementId/confirm-received",
+  ...allAccess,
+  validate({
+    params: settlementIdParamSchema,
+    body: confirmSettlementReceivedSchema,
+  }),
+  settlementConfirmationController.confirmSettlementReceived,
+);
+
+router.post(
+  "/:settlementId/reject",
+  ...allAccess,
+  validate({
+    params: settlementIdParamSchema,
+    body: rejectSettlementConfirmationSchema,
+  }),
+  settlementConfirmationController.rejectSettlementConfirmation,
+);
+
+router.post(
+  "/:settlementId/dispute",
+  ...allAccess,
+  validate({
+    params: settlementIdParamSchema,
+    body: disputeSettlementSchema,
+  }),
+  settlementConfirmationController.disputeSettlement,
+);
+
+router.get(
+  "/:settlementId/history",
+  ...allAccess,
+  validate({
+    params: settlementIdParamSchema,
+    query: settlementConfirmationListQuerySchema,
+  }),
+  settlementConfirmationController.getSettlementConfirmations,
+);
+
+router.get(
+  "/:settlementId",
+  ...allAccess,
+  validate({
+    params: settlementIdParamSchema,
+    query: settlementConfirmationListQuerySchema,
+  }),
+  settlementConfirmationController.getSettlementConfirmations,
+);
+
+export default router;
