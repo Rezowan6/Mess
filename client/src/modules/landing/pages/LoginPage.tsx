@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -24,10 +23,9 @@ export default function LoginPage() {
   const text = dark ? "text-white" : "text-[#101C42]";
   const muted = dark ? "text-blue-200/60" : "text-[#66799D]";
 
-  const soft =
-    dark
-      ? "shadow-[8px_8px_18px_#10182b,-6px_-6px_18px_#202d49]"
-      : "shadow-[8px_8px_18px_#c4d1e8,-7px_-7px_18px_#ffffff]";
+  const soft = dark
+    ? "shadow-[8px_8px_18px_#10182b,-6px_-6px_18px_#202d49]"
+    : "shadow-[8px_8px_18px_#c4d1e8,-7px_-7px_18px_#ffffff]";
 
   const inputStyle = `flex h-[76px] items-center gap-5 rounded-[25px] border border-white/70 px-6 ${soft} ${bg}`;
 
@@ -38,8 +36,9 @@ export default function LoginPage() {
   };
 
   return (
-    <main className={`relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-12 transition-colors duration-500 ${bg} ${text}`}>
-
+    <main
+      className={`relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-12 transition-colors duration-500 ${bg} ${text}`}
+    >
       {/* Background Decorations */}
       <div className="pointer-events-none absolute -left-32 -top-32 h-[350px] w-[350px] rounded-full border-[25px] border-[#A7C4FF]/50 shadow-[0_0_30px_#6695ff]" />
 
@@ -62,9 +61,8 @@ export default function LoginPage() {
         initial={{ opacity: 0, y: 35 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: "easeOut" }}
-        className="relative z-10 w-full max-w-[530px]"
+        className="relative z-10 w-full max-w-132.5"
       >
-
         {/* Logo */}
         <div className="mb-10 flex justify-center">
           <motion.div
@@ -83,14 +81,15 @@ export default function LoginPage() {
           <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
             Welcome Back
           </h1>
-          <p className={`mt-4 text-sm font-medium tracking-[5px] sm:text-base ${muted}`}>
+          <p
+            className={`mt-4 text-sm font-medium tracking-[5px] sm:text-base ${muted}`}
+          >
             Sign in to continue
           </p>
         </div>
 
         {/* Form */}
         <form onSubmit={handleLogin} className="space-y-6">
-
           {/* Email */}
           <div className={inputStyle}>
             <UserRound className={muted} size={27} />
@@ -127,13 +126,18 @@ export default function LoginPage() {
               onClick={() => setRemember(!remember)}
               className="flex items-center gap-3"
             >
-              <span className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${remember ? "bg-gradient-to-br from-[#38B9FF] to-[#1748E8] text-white shadow-[0_5px_12px_#5c91ff]" : `border border-white/80 ${bg} ${soft}`}`}>
+              <span
+                className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${remember ? "bg-gradient-to-br from-[#38B9FF] to-[#1748E8] text-white shadow-[0_5px_12px_#5c91ff]" : `border border-white/80 ${bg} ${soft}`}`}
+              >
                 {remember && <Check size={19} strokeWidth={3} />}
               </span>
               <span className="text-sm font-medium">Remember Me</span>
             </button>
 
-            <a href="/forgot-password" className="text-sm font-semibold text-[#1761E9] hover:underline">
+            <a
+              href="/forgot-password"
+              className="text-sm font-semibold text-[#1761E9] hover:underline"
+            >
               Forgot Password?
             </a>
           </div>
@@ -144,7 +148,7 @@ export default function LoginPage() {
             whileTap={{ scale: 0.97 }}
             disabled={loading}
             type="submit"
-            className="relative flex h-[76px] w-full items-center justify-center rounded-full border border-white/70 bg-gradient-to-r from-[#34B6FF] via-[#1760EB] to-[#2937E8] text-xl font-bold text-white shadow-[0_12px_25px_#477ef5,0_0_25px_#8cb6ff] transition disabled:opacity-70"
+            className="relative flex h-19 w-full items-center justify-center rounded-full border border-white/70 bg-gradient-to-r from-[#34B6FF] via-[#1760EB] to-[#2937E8] text-xl font-bold text-white shadow-[0_12px_25px_#477ef5,0_0_25px_#8cb6ff] transition disabled:opacity-70"
           >
             {loading ? "Signing in..." : "Login"}
             <span className="absolute right-3 flex h-14 w-14 items-center justify-center rounded-full bg-white/15 shadow-inner">
@@ -154,18 +158,35 @@ export default function LoginPage() {
         </form>
 
         {/* Divider */}
-        <div className={`my-12 flex items-center gap-5 text-xs font-semibold tracking-[4px] ${muted}`}>
-          <div className="h-[2px] flex-1 bg-[#8CA9D5]" />
+        <div
+          className={`my-12 flex items-center gap-5 text-xs font-semibold tracking-[4px] ${muted}`}
+        >
+          <div className="h-0.5 flex-1 bg-[#8CA9D5]" />
           <span className="whitespace-nowrap">OR CONTINUE WITH</span>
-          <div className="h-[2px] flex-1 bg-[#8CA9D5]" />
+          <div className="h-0.5 flex-1 bg-[#8CA9D5]" />
         </div>
 
         {/* Social Login */}
         <div className="flex justify-center gap-6">
           {[
-            { name: "Google", icon: "G", color: "text-[#4285F4]", bg: "bg-white" },
-            { name: "Discord", icon: "◈", color: "text-[#5865F2]", bg: "bg-white" },
-            { name: "Facebook", icon: "f", color: "text-[#1877F2]", bg: "bg-white" },
+            {
+              name: "Google",
+              icon: "G",
+              color: "text-[#4285F4]",
+              bg: "bg-white",
+            },
+            {
+              name: "Discord",
+              icon: "◈",
+              color: "text-[#5865F2]",
+              bg: "bg-white",
+            },
+            {
+              name: "Facebook",
+              icon: "f",
+              color: "text-[#1877F2]",
+              bg: "bg-white",
+            },
           ].map((item) => (
             <motion.button
               key={item.name}
@@ -173,7 +194,7 @@ export default function LoginPage() {
               whileHover={{ y: -5, scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               aria-label={`Continue with ${item.name}`}
-              className={`flex h-[90px] w-[90px] items-center justify-center rounded-[27px] border border-white/80 ${item.bg} text-4xl font-extrabold ${item.color} shadow-[7px_8px_15px_#c2cfe5,-6px_-6px_15px_white]`}
+              className={`flex h-22.5 w-22.5 items-center justify-center rounded-[27px] border border-white/80 ${item.bg} text-4xl font-extrabold ${item.color} shadow-[7px_8px_15px_#c2cfe5,-6px_-6px_15px_white]`}
             >
               {item.icon}
             </motion.button>
@@ -181,10 +202,11 @@ export default function LoginPage() {
         </div>
 
         {/* Footer */}
-        <div className={`mt-16 text-center text-xs font-semibold tracking-[4px] ${muted}`}>
+        <div
+          className={`mt-16 text-center text-xs font-semibold tracking-[4px] ${muted}`}
+        >
           PLAY&nbsp; • &nbsp;COMPETE&nbsp; • &nbsp;GROW TOGETHER
         </div>
-
       </motion.div>
     </main>
   );
