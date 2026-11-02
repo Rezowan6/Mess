@@ -163,7 +163,7 @@ class CurrentBillService {
       userIds,
       month,
       year,
-      amount: amount.toFixed(2),
+      amount: amount,
       paymentMethod,
       billStatus: status,
       totalCount: userIds.length,

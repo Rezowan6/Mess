@@ -1,4 +1,5 @@
 import authRouter from "@/modules/auth/auth.routes.js";
+import auditLogRouter from "@/modules/auditLog/auditLog.route.js";
 import currentBillRouter from "@/modules/currentBill/currentBill.route.js";
 import dashboardRouter from "@/modules/dashboard/dashboard.route.js";
 import depositRouter from "@/modules/deposit/deposit.route.js";
@@ -35,6 +36,7 @@ import pushSubscriptionRouter from "@/modules/pushSubscription/pushSubscription.
 
 
 export {
+  auditLogRouter,
   pushSubscriptionRouter,
   authRouter,
   currentBillRouter,

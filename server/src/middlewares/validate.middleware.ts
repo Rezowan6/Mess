@@ -6,6 +6,7 @@ import { ApiError } from "@/utils/ApiError.js";
 interface ValidateSchemas {
   body?: ZodType;
   params?: ZodType;
+  query?: ZodType;
 }
 
 const toApiError = (error: ZodError) => {
@@ -29,6 +30,11 @@ export const validate =
 
       // The service receives only the validated data
       req.body = result.data;
+    }
+
+    if (schemas.query) {
+      const result = schemas.query.safeParse(req.query);
+      if (!result.success) return next(toApiError(result.error));
     }
 
     next();
