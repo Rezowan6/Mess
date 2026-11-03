@@ -5,6 +5,12 @@ const STATUS_BADGE_VARIANT = {
   paid: "soft-success",
   approved: "soft-success",
   rejected: "soft-error",
+  awaiting_confirmation: "soft-info",
+  completed: "soft-success",
+  confirmed: "soft-success",
+  disputed: "soft-error",
+  cancelled: "soft-error",
+  expired: "soft-warning",
 } as const;
 
 // Unknown status gets a neutral colour instead of crashing.

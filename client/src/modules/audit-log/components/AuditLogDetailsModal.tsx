@@ -15,7 +15,7 @@ import { AuditLogEventDetails } from "./details/AuditLogEventDetails";
 import { AuditLogHeader } from "./details/AuditLogHeader";
 import { AuditLogRawJson } from "./details/AuditLogRawJson";
 import { AuditLogUserAgent } from "./details/AuditLogUserAgent";
-import { DetailSection } from "./details/DetailSection";
+import { DetailSection } from "@/shared/data-display/DetailSection";
 
 interface AuditLogDetailsModalProps {
   record: IAuditLogRecord | null;

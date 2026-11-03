@@ -1,9 +1,17 @@
+import { ArrowLeftRight, History, Scale, Wallet } from "lucide-react";
+
+import { Button } from "@/shared/components/ui/Button/Button";
 import { Modal } from "@/shared/components/ui/Modal";
-import { formatCurrency } from "@/shared/utils/currency";
-import { formatDateTime } from "@/shared/utils/time";
-import { formatStatusLabel } from "@/shared/utils/status.utils";
+import { DetailSection } from "@/shared/data-display/DetailSection";
 
 import type { ISettlement } from "../types/settlement.types";
+import { SettlementBalanceChange } from "./details/SettlementBalanceChange";
+import { SettlementDetailsHeader } from "./details/SettlementDetailsHeader";
+import { SettlementPartiesFlow } from "./details/SettlementPartiesFlow";
+import { SettlementPaymentInfo } from "./details/SettlementPaymentInfo";
+import { SettlementSnapshot } from "./details/SettlementSnapshot";
+import { SettlementStatusNotice } from "./details/SettlementStatusNotice";
+import { SettlementTimeline } from "./details/SettlementTimeline";
 
 interface Props {
   settlement: ISettlement | null;
@@ -13,70 +21,42 @@ interface Props {
 export const SettlementDetailsModal = ({ settlement, onClose }: Props) => {
   if (!settlement) return null;
 
-  console.log(settlement);
-
-  const details = [
-    {
-      label: "Member",
-      value: settlement.member?.name ?? `#${settlement.memberId}`,
-    },
-    {
-      label: "Payer",
-      value: settlement.payer?.name ?? `#${settlement.payerId}`,
-    },
-    {
-      label: "Payee",
-      value: settlement.payee?.name ?? `#${settlement.payeeId}`,
-    },
-    {
-      label: "Amount",
-      value: formatCurrency(Number(settlement.amount), settlement.currency),
-    },
-    { label: "Payment Method", value: settlement.paymentMethod },
-    { label: "Status", value: formatStatusLabel(settlement.status) },
-    { label: "Created", value: formatDateTime(settlement.createdAt) },
-    {
-      label: "Transaction Reference",
-      value: settlement.transactionReference || "—",
-    },
-  ];
-
   return (
     <Modal
-      isOpen={Boolean(settlement)}
+      isOpen
       onClose={onClose}
       title={`Settlement #${settlement.id}`}
       size="lg"
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        {details.map((item) => (
-          <div key={item.label}>
-            <p className="text-xs text-theme-text-muted">{item.label}</p>
-            <p className="mt-1 wrap-break-word text-sm font-semibold text-theme-text">
-              {item.value}
-            </p>
-          </div>
-        ))}
-      </div>
+      <div className="space-y-6">
+        <SettlementDetailsHeader settlement={settlement} />
 
-      <div className="mt-5">
-        <p className="mb-2 text-xs text-theme-text-muted">Note</p>
-        <p className="rounded-theme-md bg-theme-surface p-3 text-sm text-theme-text">
-          {settlement.note || "No note provided."}
-        </p>
-      </div>
+        <SettlementStatusNotice settlement={settlement} />
 
-      {Object.keys(settlement.calculationSnapshot ?? {}).length > 0 && (
-        <div className="mt-5">
-          <p className="mb-2 text-xs text-theme-text-muted">
-            Calculation Snapshot
-          </p>
+        <DetailSection title="Who pays whom" icon={<ArrowLeftRight />}>
+          <SettlementPartiesFlow settlement={settlement} />
+        </DetailSection>
 
-          <pre className="max-h-64 overflow-auto rounded-theme-md bg-theme-surface p-3 text-xs text-theme-text">
-            {JSON.stringify(settlement.calculationSnapshot, null, 2)}
-          </pre>
+        <DetailSection title="Payment" icon={<Wallet />}>
+          <SettlementPaymentInfo settlement={settlement} />
+        </DetailSection>
+
+        <DetailSection title="Balance" icon={<Scale />}>
+          <SettlementBalanceChange settlement={settlement} />
+        </DetailSection>
+
+        <DetailSection title="Activity" icon={<History />}>
+          <SettlementTimeline settlement={settlement} />
+        </DetailSection>
+
+        <SettlementSnapshot settlement={settlement} />
+
+        <div className="flex justify-end border-t border-theme-border pt-4">
+          <Button variant="outline" onClick={onClose}>
+            Close
+          </Button>
         </div>
-      )}
+      </div>
     </Modal>
   );
 };

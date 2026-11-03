@@ -1,0 +1,52 @@
+import { useMemo } from "react";
+
+import { cn } from "@/shared/utils/cn";
+import { formatDateTime } from "@/shared/utils/time";
+
+import { TONE_STYLES } from "../../configs/settlementDetails.tone";
+import type { ISettlement } from "../../types/settlement.types";
+import { buildSettlementEvents } from "../../utils/settlement.details";
+
+interface Props {
+  settlement: ISettlement;
+}
+
+export const SettlementTimeline = ({ settlement }: Props) => {
+  const events = useMemo(() => buildSettlementEvents(settlement), [settlement]);
+
+  return (
+    <ol className="ml-1.5 space-y-4 border-l border-theme-border">
+      {events.map((event) => (
+        <li key={event.key} className="relative pl-6">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "absolute -left-1.75 top-1.5 h-3.5 w-3.5 rounded-full border-2 border-theme-card",
+              TONE_STYLES[event.tone].dot,
+            )}
+          />
+
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <p className="text-sm font-semibold text-theme-text">
+              {event.title}
+            </p>
+
+            <time dateTime={event.at} className="text-xs text-theme-text-muted">
+              {formatDateTime(event.at)}
+            </time>
+          </div>
+
+          {event.by && (
+            <p className="text-xs text-theme-text-muted">by {event.by}</p>
+          )}
+
+          {event.note && (
+            <p className="mt-1.5 wrap-break-word rounded-theme-md bg-theme-surface-hover p-2.5 text-sm text-theme-text">
+              {event.note}
+            </p>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+};
