@@ -1,3 +1,4 @@
+import { auditLogRoutes } from "@/modules/audit-log/routes/auditLog.routes";
 import { currentBillRoutes } from "@/modules/current-bill/routes/currentBill.routes";
 import { dashboardModuleRoutes } from "@/modules/dashboard/routes/dashboard.routes";
 import { depositRoutes } from "@/modules/deposit/routes/deposit.routes";
@@ -24,6 +25,7 @@ import { tenantRoutes } from "@/modules/tenant/routes/tenant.routes";
 import { userManagementRoutes } from "@/modules/user-management/routes/userManagement.routes";
 
 export const dashboardRoutes = [
+  auditLogRoutes,
   settlementRoutes,
   paymentMethodRoutes,
 

@@ -103,6 +103,9 @@ export const PERMISSIONS = {
   PAYMENT_METHOD_UPDATE: "paymentMethod.update",
   PAYMENT_METHOD_VIEW: "paymentMethod.view",
 
+  // Audit Log
+  AUDIT_LOG_VIEW: "audit_log.view",
+
   // Settlement
   SETTLEMENT_VIEW: "settlement.view",
   SETTLEMENT_CREATE: "settlement.create",

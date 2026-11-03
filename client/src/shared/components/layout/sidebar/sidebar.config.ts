@@ -11,6 +11,7 @@ import {
   Puzzle,
   Receipt,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
   Utensils,
@@ -166,6 +167,14 @@ export const sidebarItems: ISidebarItem[] = [
   //   desktop: "more",
   // },
 
+  {
+    title: "Audit Log",
+    path: ROUTES.AUDIT_LOG,
+    icon: ShieldCheck,
+    permission: PERMISSIONS.AUDIT_LOG_VIEW,
+    mobile: "more",
+    desktop: "more",
+  },
   {
     title: "Settings",
     path: ROUTES.SETTINGS,

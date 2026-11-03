@@ -6,9 +6,6 @@ import { HowItWorksSection } from "../components/how-it-works/HowItWorksSection"
 import { PricingSection } from "../components/pricing/PricingSection";
 import SoftWellnessDashboard from "../components/SoftWellnessDashboard";
 
-import LoginPage from "./LoginPage";
-
-
 export const LandingPage = () => {
   return (
     <>

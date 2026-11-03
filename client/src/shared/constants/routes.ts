@@ -49,6 +49,8 @@ export const ROUTES = {
 
   PAYMENT_METHOD: "/payment-methods",
 
+  AUDIT_LOG: "/audit-logs",
+
   SETTLEMENT: "/settlements",
 
   CURRENT_BILL: "/current-bills",

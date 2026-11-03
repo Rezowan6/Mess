@@ -207,6 +207,14 @@ export const API_ENDPOINTS = {
     DELETE: (id: number) => `/payment-methods/${id}`,
   },
 
+  AUDIT_LOG: {
+    LIST: "/audit-logs",
+    BY_ID: (id: string) => `/audit-logs/${encodeURIComponent(id)}`,
+    ENTITY: (entityType: string, entityId: string | number) =>
+      `/audit-logs/entity/${encodeURIComponent(entityType)}/${encodeURIComponent(String(entityId))}`,
+    ACTOR: (actorId: number) => `/audit-logs/actor/${actorId}`,
+  },
+
   SETTLEMENT: {
     LIST: "/settlements",
     CREATE: "/settlements",

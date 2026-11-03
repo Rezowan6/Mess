@@ -10,7 +10,6 @@ import {
   Sun,
   Flame,
   Check,
-  Mail,
 } from "lucide-react";
 
 export default function LoginPage() {

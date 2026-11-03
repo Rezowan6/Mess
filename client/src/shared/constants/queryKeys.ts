@@ -1,3 +1,4 @@
+import { auditLogs } from "@/modules/audit-log/query/auditLog.querykey";
 import { currentBill } from "@/modules/current-bill/query/currentBill.querykey";
 import { deposits } from "@/modules/deposit/query/deposit.querykey";
 import { eggRates } from "@/modules/egg-rate/query/eggRate.querykey";
@@ -269,6 +270,8 @@ export const queryKeys = {
   // Tenant + Meal Session based
   // ============================================================
   notifications,
+
+  auditLogs,
 
   paymentMethods,
   // SETTLEMENTS — Tenant + Meal Session based

@@ -3,9 +3,9 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   Sun, Moon, Menu, ArrowRight, Leaf, Heart,
-  Bell, Plus, Cloud, Activity, Droplets,
+  Bell, Plus, Cloud, Droplets,
   Volume2, Waves, Play, Pause, Flower2,
-  Battery, Wind, CircleDot, SlidersHorizontal
+  Wind, CircleDot, SlidersHorizontal
 } from "lucide-react";
 
 const cream = "bg-[#F3E9DE]";
@@ -58,8 +58,8 @@ function Metric({ label, value, color }: any) {
 
 export default function SoftWellnessDashboard() {
   const [playing, setPlaying] = useState(false);
-  const [notifications, setNotifications] = useState(false);
   const [brightness, setBrightness] = useState(65);
+  const notifications = false;
 
   return (
     <main className={`${cream} min-h-screen p-4 text-[#243F39] sm:p-7 lg:p-10`}>
