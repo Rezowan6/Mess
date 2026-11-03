@@ -4,13 +4,10 @@ import { queryKeys } from "@/shared/constants/queryKeys";
 import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
 
 import { settlementConfirmationApi } from "../api/settlementConfirmation.api";
-import type { ISettlementConfirmationActionPayload } from "../types/settlementConfirmation.types";
-
-export type SettlementConfirmationActionType =
-  | "mark-paid"
-  | "confirm-received"
-  | "reject"
-  | "dispute";
+import type {
+  ISettlementConfirmationActionPayload,
+  SettlementConfirmationActionType,
+} from "../types/settlementConfirmation.types";
 
 interface ISettlementConfirmationActionMutationInput {
   settlementId: string | number;
@@ -23,18 +20,27 @@ export const useSubmitSettlementConfirmationAction = () => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
 
   return useMutation({
-    mutationFn: async ({ settlementId, action, payload }: ISettlementConfirmationActionMutationInput) => {
+    mutationFn: async ({
+      settlementId,
+      action,
+      payload,
+    }: ISettlementConfirmationActionMutationInput) => {
       switch (action) {
         case "mark-paid":
           return settlementConfirmationApi.markPaid(settlementId, payload);
         case "confirm-received":
-          return settlementConfirmationApi.confirmReceived(settlementId, payload);
+          return settlementConfirmationApi.confirmReceived(
+            settlementId,
+            payload,
+          );
         case "reject":
           return settlementConfirmationApi.reject(settlementId, payload);
         case "dispute":
           return settlementConfirmationApi.dispute(settlementId, payload);
         default:
-          throw new Error(`Unsupported settlement confirmation action: ${String(action)}`);
+          throw new Error(
+            `Unsupported settlement confirmation action: ${String(action)}`,
+          );
       }
     },
     onSuccess: async () => {
@@ -43,7 +49,10 @@ export const useSubmitSettlementConfirmationAction = () => {
           queryKey: queryKeys.settlementConfirmations.all(tenantId),
         }),
         queryClient.invalidateQueries({
-          queryKey: queryKeys.settlementConfirmations.my(tenantId, mealSessionId),
+          queryKey: queryKeys.settlementConfirmations.my(
+            tenantId,
+            mealSessionId,
+          ),
         }),
       ]);
     },

@@ -21,6 +21,8 @@ export type SettlementConfirmationAction =
 export type SettlementConfirmationStatus =
   (typeof SETTLEMENT_CONFIRMATION_STATUSES)[number];
 export type SettlementPartyRole = (typeof SETTLEMENT_PARTY_ROLES)[number];
+export type SettlementConfirmationActionType =
+  "mark-paid" | "confirm-received" | "reject" | "dispute";
 
 export interface ISettlementConfirmationUser {
   id: number;
@@ -50,8 +52,9 @@ export interface ISettlementConfirmationListParams {
   sortOrder?: "ASC" | "DESC";
 }
 
-export type ISettlementConfirmationListResponse =
-  ApiResponse<ISettlementConfirmationRecord[]>;
+export type ISettlementConfirmationListResponse = ApiResponse<
+  ISettlementConfirmationRecord[]
+>;
 export type ISettlementConfirmationDetailResponse =
   ApiResponse<ISettlementConfirmationRecord>;
 

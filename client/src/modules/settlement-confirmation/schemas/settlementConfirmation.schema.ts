@@ -5,7 +5,11 @@ export const settlementConfirmationActionSchema = z.object({
     .string()
     .trim()
     .min(1, "Settlement ID is required")
-    .regex(/^\d+$/, "Settlement ID must be a positive number"),
+    .regex(/^[1-9]\d{0,18}$/, "Settlement ID must be a positive integer")
+    .refine(
+      (value) => BigInt(value) <= 9_223_372_036_854_775_807n,
+      "Settlement ID is too large",
+    ),
   transactionReference: z
     .string()
     .trim()
