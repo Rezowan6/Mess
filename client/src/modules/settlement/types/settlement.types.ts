@@ -1,4 +1,7 @@
-import { PAYMENT_METHODS as SETTLEMENT_PAYMENT_METHODS, type PaymentMethod } from "@/shared/constants/paymentMethod";
+import {
+  PAYMENT_METHODS as SETTLEMENT_PAYMENT_METHODS,
+  type PaymentMethod,
+} from "@/shared/constants/paymentMethod";
 import type { ApiResponse } from "@/shared/types/api.types";
 
 export { SETTLEMENT_PAYMENT_METHODS };
@@ -18,7 +21,7 @@ export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number];
 
 export interface ISettlementUserSummary {
   id: number;
-  name: string | null;
+  name: string;
   avatar: string | null;
 }
 

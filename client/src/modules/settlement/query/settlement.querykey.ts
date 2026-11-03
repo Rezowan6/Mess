@@ -8,37 +8,16 @@ export const settlements = {
     tenantId?: number,
     mealSessionId?: number,
     params: Partial<ISettlementListParams> = {},
-  ) =>
-    [
-      "settlements",
-      tenantId,
-      mealSessionId,
-      "list",
-      params.page ?? 1,
-      params.limit ?? 10,
-      params.status ?? "all",
-      params.paymentMethod ?? "all",
-      params.search ?? "",
-      params.sortBy ?? "createdAt",
-      params.sortOrder ?? "DESC",
-    ] as const,
+  ) => ["settlements", tenantId, mealSessionId, "list", params] as const,
 
   summary: (
     tenantId?: number,
     mealSessionId?: number,
-    params: Omit<Partial<ISettlementListParams>, "page" | "limit" | "sortBy" | "sortOrder" | "search"> = {},
-  ) =>
-    [
-      "settlements",
-      tenantId,
-      mealSessionId,
-      "summary",
-      params.status ?? "all",
-      params.paymentMethod ?? "all",
-      params.memberId ?? "all",
-      params.payerId ?? "all",
-      params.payeeId ?? "all",
-    ] as const,
+    params: Omit<
+      Partial<ISettlementListParams>,
+      "page" | "limit" | "sortBy" | "sortOrder" | "search"
+    > = {},
+  ) => ["settlements", tenantId, mealSessionId, "summary", params] as const,
 
   detail: (
     tenantId: number | undefined,
