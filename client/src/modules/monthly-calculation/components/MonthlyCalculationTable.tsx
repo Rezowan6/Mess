@@ -6,10 +6,22 @@ import { useMonthlyCalculation } from "../hooks/useMonthlyCalculation";
 import { MonthlyCalculationInfoCard } from "./MonthlyCalculationInfoCard";
 import { MonthlyCalculationPdfButton } from "./MonthlyCalculationPdfButton";
 import { MonthlyCalculationSkeleton } from "./MonthlyCalculationSkeleton";
+import type { IMonthlyCalculationMember } from "../types/monthlyCalculation.types";
 
 export const MonthlyCalculationTable = () => {
   const { data, isPending, isError, refetch } = useMonthlyCalculation();
-  const columns = useMonthlyCalculationColumns();
+
+  const handlePay = (member: IMonthlyCalculationMember) => {
+    // TODO: Manager pays this member
+  };
+
+  const handleReceived = (member: IMonthlyCalculationMember) => {
+    // TODO: Manager confirms that payment was received
+  };
+  const columns = useMonthlyCalculationColumns({
+    onPay: handlePay,
+    onReceived: handleReceived,
+  });
 
   const calculation = data?.data;
   const members = calculation?.members ?? [];
