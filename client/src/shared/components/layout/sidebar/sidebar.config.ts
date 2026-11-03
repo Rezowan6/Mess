@@ -149,6 +149,14 @@ export const sidebarItems: ISidebarItem[] = [
     mobile: "more",
     desktop: "more",
   },
+  {
+    title: "Settlement",
+    path: ROUTES.SETTLEMENT,
+    icon: BadgeCheck,
+    permission: PERMISSIONS.SETTINGS_VIEW,
+    mobile: "more",
+    desktop: "more",
+  },
 
   // {
   //   title: "Subscription",

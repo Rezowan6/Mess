@@ -10,11 +10,7 @@ import { getSettlementConfirmationColumns } from "../configs/settlementConfirmat
 import { useMySettlementConfirmations } from "../hooks/useMySettlementConfirmations";
 import type { ISettlementConfirmationRecord } from "../types/settlementConfirmation.types";
 
-interface Props {
-  onViewHistory: (settlementId: string) => void;
-}
-
-export const SettlementConfirmationTable = ({ onViewHistory }: Props) => {
+export const SettlementConfirmationTable = () => {
   const { page, handlePage } = useTableSearchParams();
   const query = useMySettlementConfirmations({
     page,
@@ -22,7 +18,7 @@ export const SettlementConfirmationTable = ({ onViewHistory }: Props) => {
     sortOrder: "DESC",
   });
 
-  const columns = getSettlementConfirmationColumns({ onViewHistory });
+  const columns = getSettlementConfirmationColumns();
 
   return (
     <div className="space-y-4">
