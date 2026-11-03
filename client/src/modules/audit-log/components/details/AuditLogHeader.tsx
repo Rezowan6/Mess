@@ -19,7 +19,7 @@ export const AuditLogHeader = ({ record }: Props) => (
     <div className="flex min-w-0 items-center gap-3">
       <span
         aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-theme-lg bg-theme-brand-soft text-theme-brand"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-theme-lg bg-theme-info-soft text-theme-brand animate-pulse"
       >
         <Activity size={22} />
       </span>

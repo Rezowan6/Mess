@@ -13,6 +13,8 @@ interface Props {
 export const SettlementDetailsModal = ({ settlement, onClose }: Props) => {
   if (!settlement) return null;
 
+  console.log(settlement);
+
   const details = [
     {
       label: "Member",

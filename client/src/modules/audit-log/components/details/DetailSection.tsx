@@ -11,7 +11,7 @@ export const DetailSection = ({ title, icon, children }: Props) => (
     <div className="flex items-center gap-2">
       <span
         aria-hidden="true"
-        className="flex h-7 w-7 items-center justify-center rounded-theme-md bg-theme-brand-soft text-theme-brand [&>svg]:size-4"
+        className="flex h-7 w-7 items-center justify-center rounded-theme-md bg-theme-info-soft text-theme-brand [&>svg]:size-4"
       >
         {icon}
       </span>

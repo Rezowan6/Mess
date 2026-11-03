@@ -1,4 +1,4 @@
-import { Braces, ChevronDown, Copy } from "lucide-react";
+import { Braces, ChevronDown } from "lucide-react";
 import { useMemo } from "react";
 
 import { CopyBadge } from "@/shared/components/ui/CopyBadge";
@@ -24,11 +24,7 @@ const JsonBlock = ({ title, json, hasData }: JsonBlockProps) => (
       <h4 className="text-xs font-semibold text-theme-text-muted">{title}</h4>
 
       {hasData && (
-        <CopyBadge
-          value={json}
-          label={`Copy ${title} as JSON`}
-          leftIcon={<Copy />}
-        >
+        <CopyBadge value={json} label={`Copy ${title} as JSON`}>
           Copy
         </CopyBadge>
       )}
