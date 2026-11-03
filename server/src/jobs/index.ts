@@ -10,6 +10,6 @@ export const startAllJobs = (): void => {
   deleteExpiredCurrentBillsJob();
   deleteExpiredKhalaBillsJob();
   deleteExpiredPushSubscriptionsJob();
-  startCurrentBillBulkWorker();
-  startCurrentBillBulkNotificationWorker();
+  // startCurrentBillBulkWorker();
+  // startCurrentBillBulkNotificationWorker();
 };

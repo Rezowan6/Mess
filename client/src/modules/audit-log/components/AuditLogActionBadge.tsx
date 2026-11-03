@@ -15,7 +15,10 @@ const actionLabelMap: Record<AuditLogAction, string> = {
   PAYMENT_METHOD_DELETED: "Payment method deleted",
 };
 
-const variantMap: Record<AuditLogAction, "soft-success" | "soft-error" | "soft-warning" | "soft-info"> = {
+const variantMap: Record<
+  AuditLogAction,
+  "soft-success" | "soft-error" | "soft-warning" | "soft-info"
+> = {
   SETTLEMENT_CREATED: "soft-success",
   SETTLEMENT_PAID: "soft-info",
   SETTLEMENT_CONFIRMED: "soft-success",
@@ -31,5 +34,9 @@ const variantMap: Record<AuditLogAction, "soft-success" | "soft-error" | "soft-w
 export const AuditLogActionBadge = ({ action }: { action: AuditLogAction }) => {
   const label = actionLabelMap[action] ?? action;
 
-  return <Badge variant={variantMap[action] ?? "soft-info"}>{label}</Badge>;
+  return (
+    <Badge size="sm" variant={variantMap[action] ?? "soft-info"}>
+      {label}
+    </Badge>
+  );
 };

@@ -13,7 +13,7 @@ export const AuditLogEntityBadge = ({
   entityType: AuditLogEntityType;
 }) => {
   return (
-    <Badge variant="soft-info">
+    <Badge size="sm" variant="soft-info">
       {entityLabelMap[entityType] ?? entityType}
     </Badge>
   );

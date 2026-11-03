@@ -22,12 +22,13 @@ export interface IAuditLogActor {
   id: number;
   name: string | null;
   email: string;
+  avatar: string | null;
 }
 
 export interface IAuditLogRecord {
   id: string;
   tenantId: number;
-  actorId: number | null;
+  actorId: number;
   action: AuditLogAction;
   entityType: AuditLogEntityType;
   entityId: string;
