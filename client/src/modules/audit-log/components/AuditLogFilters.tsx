@@ -1,141 +1,170 @@
+import { ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { useId, useMemo, useState, type FormEvent } from "react";
+
+import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button/Button";
-import { Input } from "@/shared/components/ui/Input";
+import { cn } from "@/shared/utils/cn";
+import { getLocalDate } from "@/shared/utils/date.utils";
 
+import { DEFAULT_AUDIT_LOG_FILTERS } from "../configs/auditLog.filters";
+import type {
+  AuditLogFilterDraft,
+  AuditLogFilterValues,
+} from "../types/auditLogFilter.types";
 import {
-  AUDIT_LOG_ACTIONS,
-  AUDIT_LOG_ENTITY_TYPES,
-  type AuditLogAction,
-  type AuditLogEntityType,
-} from "../types/auditLog.types";
-
-export interface AuditLogFilterState {
-  actorId?: number;
-  action?: AuditLogAction;
-  entityType?: AuditLogEntityType;
-  entityId?: string;
-  startDate?: string;
-  endDate?: string;
-  page: number;
-  limit: number;
-  sortOrder: "ASC" | "DESC";
-}
+  countActiveFilters,
+  fromDraft,
+  getActiveFilterChips,
+  removeFilter,
+  toDraft,
+  validateDraft,
+} from "../utils/auditLog.filters";
+import { AuditLogFilterChips } from "./filters/AuditLogFilterChips";
+import { AuditLogFilterFields } from "./filters/AuditLogFilterFields";
 
 interface AuditLogFiltersProps {
-  filters: AuditLogFilterState;
-  onChange: (next: Partial<AuditLogFilterState>) => void;
+  /** The filters that are applied right now */
+  filters: AuditLogFilterValues;
+  onApply: (next: AuditLogFilterValues) => void;
   onReset: () => void;
 }
 
 export const AuditLogFilters = ({
   filters,
-  onChange,
+  onApply,
   onReset,
 }: AuditLogFiltersProps) => {
+  const panelId = useId();
+
+  // Phone only: whether the fields are open. On a large screen they are always visible.
+  const [isOpen, setIsOpen] = useState(false);
+  const [draft, setDraft] = useState<AuditLogFilterDraft>(() =>
+    toDraft(filters),
+  );
+
+  // When the applied filters change from outside (reset, chip removed), the inputs follow.
+  // This is the recommended way to adjust state to new props without an effect.
+  const [syncedFilters, setSyncedFilters] = useState(filters);
+
+  if (syncedFilters !== filters) {
+    setSyncedFilters(filters);
+    setDraft(toDraft(filters));
+  }
+
+  const errors = useMemo(() => validateDraft(draft), [draft]);
+  const chips = useMemo(() => getActiveFilterChips(filters), [filters]);
+
+  const activeCount = countActiveFilters(filters);
+  const hasErrors = Object.keys(errors).length > 0;
+  const isDirty = JSON.stringify(draft) !== JSON.stringify(toDraft(filters));
+
+  const handleFieldChange = <K extends keyof AuditLogFilterDraft>(
+    key: K,
+    value: AuditLogFilterDraft[K],
+  ) => setDraft((current) => ({ ...current, [key]: value }));
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (hasErrors) return;
+
+    onApply(fromDraft(draft));
+    setIsOpen(false);
+  };
+
+  const handleReset = () => {
+    setDraft(toDraft(DEFAULT_AUDIT_LOG_FILTERS));
+    onReset();
+    setIsOpen(false);
+  };
+
   return (
-    <div className="rounded-theme-xl border border-theme-border bg-theme-surface p-4">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-        <Input
-          label="Actor ID"
-          type="number"
-          value={filters.actorId ?? ""}
-          onChange={(event) =>
-            onChange({
-              actorId: event.target.value ? Number(event.target.value) : undefined,
-              page: 1,
-            })
-          }
-          placeholder="Filter by actor"
-        />
+    <section
+      aria-label="Audit log filters"
+      className="rounded-theme-lg border border-theme-border bg-theme-surface"
+    >
+      {/* Phone: one slim bar instead of seven fields */}
+      <div className="flex items-center gap-2 p-3 lg:hidden">
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          onClick={() => setIsOpen((current) => !current)}
+          className="flex h-10 flex-1 items-center justify-between gap-2 rounded-theme-md border border-theme-border bg-theme-surface px-3 text-sm font-medium text-theme-text transition-colors hover:bg-theme-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-info/40"
+        >
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal
+              size={16}
+              aria-hidden="true"
+              className="text-theme-text-muted"
+            />
+            Filters
+            {activeCount > 0 && (
+              <Badge size="sm" variant="primary">
+                {activeCount}
+              </Badge>
+            )}
+          </span>
 
-        <div className="space-y-1.5">
-          <label className="block px-1 text-sm font-medium text-theme-text">
-            Action
-          </label>
-          <select
-            className="h-11 w-full rounded-theme-md border border-theme-input-border bg-theme-input px-3 text-sm text-theme-text outline-none focus:border-theme-input-focus"
-            value={filters.action ?? ""}
-            onChange={(event) =>
-              onChange({
-                action: (event.target.value || undefined) as AuditLogAction | undefined,
-                page: 1,
-              })
-            }
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className={cn(
+              "text-theme-text-muted transition-transform duration-200",
+              isOpen && "rotate-180",
+            )}
+          />
+        </button>
+
+        {activeCount > 0 && (
+          <button
+            type="button"
+            onClick={handleReset}
+            className="shrink-0 rounded-theme-md px-2 py-2 text-sm font-medium text-theme-info hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-info/40"
           >
-            <option value="">All actions</option>
-            {AUDIT_LOG_ACTIONS.map((action) => (
-              <option key={action} value={action}>
-                {action}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block px-1 text-sm font-medium text-theme-text">
-            Entity type
-          </label>
-          <select
-            className="h-11 w-full rounded-theme-md border border-theme-input-border bg-theme-input px-3 text-sm text-theme-text outline-none focus:border-theme-input-focus"
-            value={filters.entityType ?? ""}
-            onChange={(event) =>
-              onChange({
-                entityType: (event.target.value || undefined) as AuditLogEntityType | undefined,
-                page: 1,
-              })
-            }
-          >
-            <option value="">All entities</option>
-            {AUDIT_LOG_ENTITY_TYPES.map((entityType) => (
-              <option key={entityType} value={entityType}>
-                {entityType}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <Input
-          label="Entity ID"
-          type="text"
-          value={filters.entityId ?? ""}
-          onChange={(event) =>
-            onChange({
-              entityId: event.target.value || undefined,
-              page: 1,
-            })
-          }
-          placeholder="Filter by entity"
-        />
-
-        <Input
-          label="Start date"
-          type="date"
-          value={filters.startDate ?? ""}
-          onChange={(event) =>
-            onChange({
-              startDate: event.target.value || undefined,
-              page: 1,
-            })
-          }
-        />
-
-        <Input
-          label="End date"
-          type="date"
-          value={filters.endDate ?? ""}
-          onChange={(event) =>
-            onChange({
-              endDate: event.target.value || undefined,
-              page: 1,
-            })
-          }
-        />
+            Reset
+          </button>
+        )}
       </div>
 
-      <div className="mt-4 flex justify-end">
-        <Button variant="outline" onClick={onReset}>
-          Reset filters
-        </Button>
-      </div>
-    </div>
+      {/* Phone, closed: what is filtered, each one removable with a tap */}
+      {!isOpen && chips.length > 0 && (
+        <AuditLogFilterChips
+          chips={chips}
+          onRemove={(key) => onApply(removeFilter(filters, key))}
+          className="px-3 pb-3 lg:hidden"
+        />
+      )}
+
+      <form
+        id={panelId}
+        onSubmit={handleSubmit}
+        noValidate
+        className={cn(isOpen ? "block" : "hidden", "lg:block")}
+      >
+        <AuditLogFilterFields
+          draft={draft}
+          errors={errors}
+          today={getLocalDate()}
+          onFieldChange={handleFieldChange}
+        />
+
+        <div className="grid grid-cols-2 gap-2 border-t border-theme-border p-3 sm:p-4 lg:flex lg:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            leftIcon={<RotateCcw size={16} />}
+            disabled={activeCount === 0 && !isDirty}
+            onClick={handleReset}
+          >
+            Reset
+          </Button>
+
+          <Button type="submit" disabled={!isDirty || hasErrors}>
+            Apply filters
+          </Button>
+        </div>
+      </form>
+    </section>
   );
 };
