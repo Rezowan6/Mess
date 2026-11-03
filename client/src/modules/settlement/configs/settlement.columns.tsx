@@ -44,10 +44,12 @@ export const getSettlementColumns = ({
     title: "Member",
     sticky: true,
     render: (settlement) => (
-      <MemberAvatar
-        name={settlement.member?.name}
-        avatar={settlement.member?.avatar}
-      />
+      <span onClick={() => onView(settlement)}>
+        <MemberAvatar
+          name={settlement.member?.name}
+          avatar={settlement.member?.avatar}
+        />
+      </span>
     ),
   },
   {
@@ -108,7 +110,6 @@ export const getSettlementColumns = ({
       <SettlementActions
         settlement={settlement}
         onEdit={onEdit}
-        onView={onView}
         onStatusAction={onStatusAction}
       />
     ),
