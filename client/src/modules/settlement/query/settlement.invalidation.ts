@@ -7,7 +7,12 @@ export const invalidateSettlementQueries = (
   tenantId?: number,
   mealSessionId?: number,
 ) => {
-  return queryClient.invalidateQueries({
-    queryKey: queryKeys.settlements.all(tenantId, mealSessionId),
-  });
+  return Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.settlements.all(tenantId, mealSessionId),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.settlements.summary(tenantId, mealSessionId),
+    }),
+  ]);
 };

@@ -217,10 +217,14 @@ export const API_ENDPOINTS = {
 
   SETTLEMENT: {
     LIST: "/settlements",
+    SUMMARY: "/settlements/summary",
+    FROM_CALCULATION: "/settlements/from-calculation",
     CREATE: "/settlements",
     BY_ID: (id: number) => `/settlements/${id}`,
     UPDATE: (id: number) => `/settlements/${id}`,
     DELETE: (id: number) => `/settlements/${id}`,
+    CANCEL: (id: number) => `/settlements/${id}/cancel`,
+    RESOLVE_DISPUTE: (id: number) => `/settlements/${id}/resolve-dispute`,
   },
   SETTLEMENT_CONFIRMATION: {
     MY: "/settlement-confirmations/my",

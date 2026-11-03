@@ -1,34 +1,50 @@
 import { API_ENDPOINTS } from "@/shared/constants/api";
 import { API } from "@/shared/lib/axios";
-import type { ApiResponse } from "@/shared/types/api.types";
 
 import type {
+  ICancelSettlementDto,
   ICreateSettlementDto,
+  ICreateSettlementFromCalculationDto,
+  IResolveSettlementDisputeDto,
   ISettlement,
+  ISettlementDetailResponse,
+  ISettlementListParams,
+  ISettlementListResponse,
+  ISettlementSummaryResponse,
   IUpdateSettlementDto,
 } from "../types/settlement.types";
 
 export const settlementApi = {
-  getAll: async (): Promise<ApiResponse<ISettlement[]>> => {
-    const { data } = await API.get<ApiResponse<ISettlement[]>>(
+  getAll: async (params: ISettlementListParams = {}): Promise<ISettlementListResponse> => {
+    const { data } = await API.get<ISettlementListResponse>(
       API_ENDPOINTS.SETTLEMENT.LIST,
+      { params },
     );
 
     return data;
   },
 
-  getById: async (id: number): Promise<ApiResponse<ISettlement>> => {
-    const { data } = await API.get<ApiResponse<ISettlement>>(
-      API_ENDPOINTS.SETTLEMENT.BY_ID(id),
+  getSummary: async (
+    params: Omit<ISettlementListParams, "page" | "limit" | "sortBy" | "sortOrder" | "search"> = {},
+  ): Promise<ISettlementSummaryResponse> => {
+    const { data } = await API.get<ISettlementSummaryResponse>(
+      API_ENDPOINTS.SETTLEMENT.SUMMARY,
+      { params },
     );
 
     return data;
   },
 
-  create: async (
-    payload: ICreateSettlementDto,
-  ): Promise<ApiResponse<ISettlement>> => {
-    const { data } = await API.post<ApiResponse<ISettlement>>(
+  getById: async (id: string | number): Promise<ISettlementDetailResponse> => {
+    const { data } = await API.get<ISettlementDetailResponse>(
+      API_ENDPOINTS.SETTLEMENT.BY_ID(Number(id)),
+    );
+
+    return data;
+  },
+
+  create: async (payload: ICreateSettlementDto): Promise<ISettlementDetailResponse> => {
+    const { data } = await API.post<ISettlementDetailResponse>(
       API_ENDPOINTS.SETTLEMENT.CREATE,
       payload,
     );
@@ -36,23 +52,63 @@ export const settlementApi = {
     return data;
   },
 
-  update: async (
-    id: number,
-    payload: IUpdateSettlementDto,
-  ): Promise<ApiResponse<ISettlement>> => {
-    const { data } = await API.patch<ApiResponse<ISettlement>>(
-      API_ENDPOINTS.SETTLEMENT.UPDATE(id),
+  createFromCalculation: async (
+    payload: ICreateSettlementFromCalculationDto,
+  ): Promise<ISettlementDetailResponse> => {
+    const { data } = await API.post<ISettlementDetailResponse>(
+      API_ENDPOINTS.SETTLEMENT.FROM_CALCULATION,
       payload,
     );
 
     return data;
   },
 
-  delete: async (id: number): Promise<ApiResponse<null>> => {
-    const { data } = await API.delete<ApiResponse<null>>(
-      API_ENDPOINTS.SETTLEMENT.DELETE(id),
+  update: async (
+    id: string | number,
+    payload: IUpdateSettlementDto,
+  ): Promise<ISettlementDetailResponse> => {
+    const { data } = await API.patch<ISettlementDetailResponse>(
+      API_ENDPOINTS.SETTLEMENT.UPDATE(Number(id)),
+      payload,
+    );
+
+    return data;
+  },
+
+  cancel: async (
+    id: string | number,
+    payload: ICancelSettlementDto,
+  ): Promise<ISettlementDetailResponse> => {
+    const { data } = await API.post<ISettlementDetailResponse>(
+      API_ENDPOINTS.SETTLEMENT.CANCEL(Number(id)),
+      payload,
+    );
+
+    return data;
+  },
+
+  resolveDispute: async (
+    id: string | number,
+    payload: IResolveSettlementDisputeDto,
+  ): Promise<ISettlementDetailResponse> => {
+    const { data } = await API.post<ISettlementDetailResponse>(
+      API_ENDPOINTS.SETTLEMENT.RESOLVE_DISPUTE(Number(id)),
+      payload,
+    );
+
+    return data;
+  },
+
+  delete: async (id: string | number): Promise<ISettlementDetailResponse> => {
+    const { data } = await API.delete<ISettlementDetailResponse>(
+      API_ENDPOINTS.SETTLEMENT.DELETE(Number(id)),
     );
 
     return data;
   },
 };
+
+export type SettlementListResult = Awaited<ReturnType<typeof settlementApi.getAll>>;
+export type SettlementSummaryResult = Awaited<ReturnType<typeof settlementApi.getSummary>>;
+export type SettlementDetailResult = Awaited<ReturnType<typeof settlementApi.getById>>;
+export type SettlementRecord = ISettlement;

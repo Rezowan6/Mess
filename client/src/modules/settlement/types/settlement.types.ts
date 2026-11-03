@@ -1,4 +1,5 @@
 import { PAYMENT_METHODS as SETTLEMENT_PAYMENT_METHODS, type PaymentMethod } from "@/shared/constants/paymentMethod";
+import type { ApiResponse } from "@/shared/types/api.types";
 
 export { SETTLEMENT_PAYMENT_METHODS };
 export type SettlementPaymentMethod = PaymentMethod;
@@ -6,33 +7,51 @@ export type SettlementPaymentMethod = PaymentMethod;
 export const SETTLEMENT_STATUSES = [
   "PENDING",
   "PAID",
+  "AWAITING_CONFIRMATION",
+  "COMPLETED",
   "CANCELLED",
   "DISPUTED",
-  "RESOLVED",
+  "EXPIRED",
 ] as const;
 
 export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number];
 
-export interface ISettlement {
+export interface ISettlementUserSummary {
   id: number;
+  name: string | null;
+  avatar: string | null;
+}
+
+export interface ISettlementConfirmationSummary {
+  id: string;
+  userId: number;
+  partyRole: "PAYER" | "PAYEE";
+  action: string;
+  status: string;
+  confirmedAt: string | null;
+  createdAt: string;
+}
+
+export interface ISettlement {
+  id: string;
   tenantId: number;
   mealSessionId: number;
   memberId: number;
   payerId: number;
   payeeId: number;
-  amount: number;
+  amount: string;
   currency: string;
   status: SettlementStatus;
-  paymentMethodId: number | null;
+  paymentMethodId: string | null;
   paymentMethod: SettlementPaymentMethod;
   paymentProviderSnapshot: string | null;
   accountLast4: string | null;
   transactionReference: string | null;
   idempotencyKey: string | null;
   note: string | null;
-  calculationSnapshot?: Record<string, unknown>;
-  balanceBefore: number | null;
-  balanceAfter: number | null;
+  calculationSnapshot: Record<string, unknown>;
+  balanceBefore: string | null;
+  balanceAfter: string | null;
   initiatedBy: number;
   initiatedAt: string | null;
   paidAt: string | null;
@@ -47,57 +66,70 @@ export interface ISettlement {
   resolutionNote: string | null;
   createdAt: string;
   updatedAt: string;
+  member?: ISettlementUserSummary;
+  payer?: ISettlementUserSummary;
+  payee?: ISettlementUserSummary;
+  mealSession?: {
+    id: number;
+    month: number;
+    year: number;
+  };
+  confirmations?: ISettlementConfirmationSummary[];
 }
 
-type SettlementMutableFields = Pick<
-  ISettlement,
-  | "amount"
-  | "currency"
-  | "paymentMethodId"
-  | "paymentMethod"
-  | "paymentProviderSnapshot"
-  | "accountLast4"
-  | "transactionReference"
-  | "note"
-  | "calculationSnapshot"
-  | "balanceBefore"
-  | "balanceAfter"
+export interface ISettlementListParams {
+  page?: number;
+  limit?: number;
+  sortBy?: "createdAt" | "amount" | "status";
+  sortOrder?: "ASC" | "DESC";
+  status?: SettlementStatus;
+  memberId?: number;
+  payerId?: number;
+  payeeId?: number;
+  paymentMethod?: SettlementPaymentMethod;
+  search?: string;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface ISettlementSummaryItem {
+  status: SettlementStatus;
+  paymentMethod: SettlementPaymentMethod;
+  count: string;
+  amount: string;
+}
+
+export type ISettlementListResponse = ApiResponse<ISettlement[]>;
+export type ISettlementSummaryResponse = ApiResponse<ISettlementSummaryItem[]>;
+export type ISettlementDetailResponse = ApiResponse<ISettlement>;
+
+export type ICreateSettlementDto = {
+  memberId: number;
+  payerId: number;
+  payeeId: number;
+  amount?: number;
+  currency?: string;
+  paymentMethod: SettlementPaymentMethod;
+  paymentMethodId?: string | null;
+  transactionReference?: string | null;
+  note?: string | null;
+  idempotencyKey?: string;
+};
+
+export type ICreateSettlementFromCalculationDto = Omit<
+  ICreateSettlementDto,
+  "amount" | "currency"
 >;
 
-export type ICreateSettlementDto = Pick<
-  ISettlement,
-  "memberId" | "payerId" | "payeeId"
-> &
-  Pick<
-    SettlementMutableFields,
-    "amount" | "paymentMethod" | "calculationSnapshot"
-  > &
-  Partial<
-    Pick<
-      SettlementMutableFields,
-      | "currency"
-      | "paymentMethodId"
-      | "paymentProviderSnapshot"
-      | "accountLast4"
-      | "transactionReference"
-      | "note"
-      | "balanceBefore"
-      | "balanceAfter"
-    >
-  > & {
-    idempotencyKey?: string | null;
-  };
+export type IUpdateSettlementDto = Partial<
+  Pick<ICreateSettlementDto, "transactionReference" | "note">
+>;
 
-export type IUpdateSettlementDto = Partial<SettlementMutableFields> & {
-  status?: SettlementStatus;
-  paidAt?: string | null;
-  cancelledBy?: number | null;
-  cancelledAt?: string | null;
-  cancelReason?: string | null;
-  disputedBy?: number | null;
-  disputedAt?: string | null;
-  disputeReason?: string | null;
-  resolvedBy?: number | null;
-  resolvedAt?: string | null;
-  resolutionNote?: string | null;
+export type ICancelSettlementDto = {
+  reason: string;
+};
+
+export type IResolveSettlementDisputeDto = {
+  outcome: "COMPLETED" | "CANCELLED";
+  reason: string;
 };
