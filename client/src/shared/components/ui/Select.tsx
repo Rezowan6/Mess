@@ -191,7 +191,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                     option.disabled
                       ? "cursor-not-allowed opacity-50"
                       : isSelected
-                        ? "bg-theme-brand-soft font-semibold text-theme-accent"
+                        ? "bg-theme-surface font-semibold text-theme-accent"
                         : "text-theme-text hover:bg-theme-surface-hover",
                   )}
                 >
