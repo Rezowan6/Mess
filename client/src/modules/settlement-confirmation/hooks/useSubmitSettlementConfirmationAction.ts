@@ -1,0 +1,51 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { queryKeys } from "@/shared/constants/queryKeys";
+import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
+
+import { settlementConfirmationApi } from "../api/settlementConfirmation.api";
+import type { ISettlementConfirmationActionPayload } from "../types/settlementConfirmation.types";
+
+export type SettlementConfirmationActionType =
+  | "mark-paid"
+  | "confirm-received"
+  | "reject"
+  | "dispute";
+
+interface ISettlementConfirmationActionMutationInput {
+  settlementId: string | number;
+  action: SettlementConfirmationActionType;
+  payload: ISettlementConfirmationActionPayload;
+}
+
+export const useSubmitSettlementConfirmationAction = () => {
+  const queryClient = useQueryClient();
+  const { tenantId, mealSessionId } = useCurrentTenantContext();
+
+  return useMutation({
+    mutationFn: async ({ settlementId, action, payload }: ISettlementConfirmationActionMutationInput) => {
+      switch (action) {
+        case "mark-paid":
+          return settlementConfirmationApi.markPaid(settlementId, payload);
+        case "confirm-received":
+          return settlementConfirmationApi.confirmReceived(settlementId, payload);
+        case "reject":
+          return settlementConfirmationApi.reject(settlementId, payload);
+        case "dispute":
+          return settlementConfirmationApi.dispute(settlementId, payload);
+        default:
+          throw new Error(`Unsupported settlement confirmation action: ${String(action)}`);
+      }
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.settlementConfirmations.all(tenantId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.settlementConfirmations.my(tenantId, mealSessionId),
+        }),
+      ]);
+    },
+  });
+};

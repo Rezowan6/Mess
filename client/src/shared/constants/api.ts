@@ -222,6 +222,21 @@ export const API_ENDPOINTS = {
     UPDATE: (id: number) => `/settlements/${id}`,
     DELETE: (id: number) => `/settlements/${id}`,
   },
+  SETTLEMENT_CONFIRMATION: {
+    MY: "/settlement-confirmations/my",
+    BY_ID: (id: string | number) =>
+      `/settlement-confirmations/confirmation/${encodeURIComponent(String(id))}`,
+    HISTORY: (settlementId: string | number) =>
+      `/settlement-confirmations/${encodeURIComponent(String(settlementId))}`,
+    MARK_PAID: (settlementId: string | number) =>
+      `/settlement-confirmations/${encodeURIComponent(String(settlementId))}/mark-paid`,
+    CONFIRM_RECEIVED: (settlementId: string | number) =>
+      `/settlement-confirmations/${encodeURIComponent(String(settlementId))}/confirm-received`,
+    REJECT: (settlementId: string | number) =>
+      `/settlement-confirmations/${encodeURIComponent(String(settlementId))}/reject`,
+    DISPUTE: (settlementId: string | number) =>
+      `/settlement-confirmations/${encodeURIComponent(String(settlementId))}/dispute`,
+  },
   KHALA_BILL: {
     CREATE: "/khala-bills",
     GET_ALL: "/khala-bills",

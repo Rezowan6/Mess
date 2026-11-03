@@ -19,6 +19,7 @@ import { paymentRoutes } from "@/modules/payment/routes/payment.routes";
 import { planFeatureRoutes } from "@/modules/plan-feature/routes/planFeature.routes";
 import { planRoutes } from "@/modules/plan/routes/plan.routes";
 import { settingRoutes } from "@/modules/settings/routes/setting.routes";
+import { settlementConfirmationRoutes } from "@/modules/settlement-confirmation/routes/settlementConfirmation.routes";
 import { settlementRoutes } from "@/modules/settlement/routes/settlement.routes";
 import { subscriptionRoutes } from "@/modules/subscription/routes/subscription.routes";
 import { tenantRoutes } from "@/modules/tenant/routes/tenant.routes";
@@ -27,6 +28,7 @@ import { userManagementRoutes } from "@/modules/user-management/routes/userManag
 export const dashboardRoutes = [
   auditLogRoutes,
   settlementRoutes,
+  settlementConfirmationRoutes,
   paymentMethodRoutes,
 
   khalaBillRoutes,

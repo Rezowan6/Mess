@@ -52,6 +52,7 @@ export const ROUTES = {
   AUDIT_LOG: "/audit-logs",
 
   SETTLEMENT: "/settlements",
+  SETTLEMENT_CONFIRMATION: "/settlement-confirmations",
 
   CURRENT_BILL: "/current-bills",
 

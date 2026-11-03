@@ -3,6 +3,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import type { LucideIcon } from "lucide-react";
 
 import {
+  BadgeCheck,
   Calculator,
   ClipboardList,
   Crown,
@@ -167,6 +168,14 @@ export const sidebarItems: ISidebarItem[] = [
   //   desktop: "more",
   // },
 
+  {
+    title: "Settlement Confirmation",
+    path: ROUTES.SETTLEMENT_CONFIRMATION,
+    icon: BadgeCheck,
+    permission: PERMISSIONS.SETTLEMENT_VIEW,
+    mobile: "more",
+    desktop: "more",
+  },
   {
     title: "Audit Log",
     path: ROUTES.AUDIT_LOG,
