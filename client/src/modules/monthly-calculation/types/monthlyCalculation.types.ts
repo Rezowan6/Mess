@@ -1,5 +1,6 @@
 export interface IMonthlyCalculationMember {
   userId: number;
+  pendingSettlementId?: string | null;
   name: string;
   email: string;
   avatar: string | null;

@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/shared/constants/queryKeys";
+import { invalidateDerived } from "@/services/query/common.invalidation";
 
 export const invalidateSettlementQueries = (
   queryClient: QueryClient,
@@ -13,6 +14,10 @@ export const invalidateSettlementQueries = (
     }),
     queryClient.invalidateQueries({
       queryKey: queryKeys.settlements.summary(tenantId, mealSessionId),
+    }),
+    invalidateDerived(queryClient, {
+      tenantId,
+      mealSessionId,
     }),
   ]);
 };

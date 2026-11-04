@@ -7,17 +7,24 @@ import { MonthlyCalculationInfoCard } from "./MonthlyCalculationInfoCard";
 import { MonthlyCalculationPdfButton } from "./MonthlyCalculationPdfButton";
 import { MonthlyCalculationSkeleton } from "./MonthlyCalculationSkeleton";
 import type { IMonthlyCalculationMember } from "../types/monthlyCalculation.types";
+import { useState } from "react";
+import { SettlementFormModal } from "@/modules/settlement/components/AddSettlementModal";
 
 export const MonthlyCalculationTable = () => {
   const { data, isPending, isError, refetch } = useMonthlyCalculation();
+  const [isSettlementModalOpen, setIsSettlementModalOpen] = useState(false);
+  const [selectedMember, setSelectedMember] =
+    useState<IMonthlyCalculationMember | null>(null);
 
   const handlePay = (member: IMonthlyCalculationMember) => {
-    // TODO: Manager pays this member
+    setSelectedMember(member);
+    setIsSettlementModalOpen(true);
   };
 
   const handleReceived = (member: IMonthlyCalculationMember) => {
-    // TODO: Manager confirms that payment was received
+    //todo: এখানে existing settlement-এর Receive/Confirm action call হবে।
   };
+
   const columns = useMonthlyCalculationColumns({
     onPay: handlePay,
     onReceived: handleReceived,
@@ -45,6 +52,16 @@ export const MonthlyCalculationTable = () => {
       <div className="flex justify-end">
         <MonthlyCalculationPdfButton />
       </div>
+
+      <SettlementFormModal
+        isOpen={isSettlementModalOpen}
+        onClose={() => {
+          setIsSettlementModalOpen(false);
+          setSelectedMember(null);
+        }}
+        member={selectedMember}
+        mode="monthly-calculation"
+      />
     </div>
   );
 };

@@ -25,11 +25,14 @@ import type {
   ISettlement,
   IUpdateSettlementDto,
 } from "../types/settlement.types";
+import type { IMonthlyCalculationMember } from "@/modules/monthly-calculation/types/monthlyCalculation.types";
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   settlement?: ISettlement | null;
+  member?: IMonthlyCalculationMember | null;
+  mode?: "default" | "monthly-calculation";
 }
 
 // The server must ignore this and use its own value, it is only for the DTO type

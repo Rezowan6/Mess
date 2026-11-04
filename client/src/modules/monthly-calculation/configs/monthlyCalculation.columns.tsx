@@ -124,6 +124,8 @@ export const useMonthlyCalculationColumns = ({
       key: "action",
       title: "Action",
       render: (member) => {
+        if (member.status === "Settled") return null;
+
         if (member.status === "Received") {
           return (
             <Button variant="pay" onClick={() => onPay(member)}>
@@ -132,7 +134,7 @@ export const useMonthlyCalculationColumns = ({
           );
         }
 
-        if (member.status === "Payable") {
+        if (member.status === "Payable" && member.pendingSettlementId) {
           return (
             <Button variant="premium" onClick={() => onReceived(member)}>
               Received
