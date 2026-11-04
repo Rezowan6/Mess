@@ -24,6 +24,7 @@ export interface IMonthlyCalculationMember {
     | null;
 
   payeeId: number | null;
+  payerId: number | null;
 }
 
 export interface IMonthlyCalculation {

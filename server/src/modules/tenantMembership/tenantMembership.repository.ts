@@ -112,7 +112,7 @@ export class TenantMembershipRepository extends BaseRepository<TenantMembership>
       where: {
         tenantId,
         status: MemberStatus.ACTIVE,
-        role: { [Op.in]: [MemberRole.ADMIN, MemberRole.MANAGER] },
+        role: MemberRole.MANAGER,
         userId: { [Op.ne]: excludedUserId },
       },
       order: [["id", "ASC"]],

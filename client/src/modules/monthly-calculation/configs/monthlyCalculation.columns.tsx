@@ -132,15 +132,24 @@ export const useMonthlyCalculationColumns = ({
                 member.status === "Received" &&
                 member.settlementId === null;
 
+              console.log({
+                userId: member.userId,
+                status: member.status,
+                settlementId: member.settlementId,
+                settlementStatus: member.settlementStatus,
+                payerId: member.payerId,
+                payeeId: member.payeeId,
+                currentUserId,
+              });
+
               const canConfirmReceived =
                 Boolean(onConfirmReceived) &&
                 member.status === "Payable" &&
                 member.settlementId !== null &&
                 member.settlementStatus === "AWAITING_CONFIRMATION" &&
                 currentUserId !== undefined &&
+                Number(member.payerId) === Number(member.userId) &&
                 Number(member.payeeId) === Number(currentUserId);
-
-              console.log(canConfirmReceived);
 
               if (!canPay && !canConfirmReceived) {
                 return <span className="text-theme-text-muted">—</span>;
