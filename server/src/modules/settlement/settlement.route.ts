@@ -1,4 +1,4 @@
-import { managerAccess } from "@/helpers/permission.js";
+import { allAccess, managerAccess } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import express from "express";
 import { settlementController } from "./settlement.controller.js";
@@ -31,7 +31,7 @@ router.get(
 
 router.post(
   "/",
-  ...managerAccess,
+  ...allAccess,
   validate({ body: createSettlementSchema }),
   settlementController.create,
 );
