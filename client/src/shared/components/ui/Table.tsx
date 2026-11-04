@@ -122,10 +122,8 @@ export function Table<T>({
                 className={clsx(
                   "whitespace-nowrap border-b border-theme-table-border bg-theme-table-header px-3 py-3 text-xs font-semibold tracking-wide text-theme-table-header-text",
                   "sm:px-4 lg:px-5 lg:py-3.5 lg:text-[0.8125rem] xl:text-[0.9rem] 2xl:px-6 2xl:text-2xl",
-                  (stickyHeader || column.sticky) && "sticky",
-                  stickyHeader && "top-0",
-                  column.sticky && "left-0",
-                  column.sticky ? "z-20" : stickyHeader && "z-10",
+                  stickyHeader && "sticky top-0 z-10",
+                  column.sticky && "md:sticky md:left-0 md:z-20",
                   getColumnClass(column),
                 )}
               >
@@ -161,7 +159,7 @@ export function Table<T>({
                         ? "whitespace-normal wrap-break-word"
                         : "whitespace-nowrap",
                       // bg-inherit: the sticky cell takes the colour of its row (striped or hovered)
-                      column.sticky && "sticky left-0 z-10 bg-inherit",
+                      column.sticky && "md:sticky md:left-0 md:z-10 bg-inherit",
                       getColumnClass(column),
                     )}
                   >
