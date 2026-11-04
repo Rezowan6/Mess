@@ -11,7 +11,7 @@ export interface IMonthlyCalculationMember {
   partyCost: number;
   eggCost: number;
   balance: number;
-  status: "Payable" | "Received" | "Settled";
+  status: "Payable" | "Received" | "Paid";
   settlementId: string | null;
   settlementStatus:
     | "PENDING"
