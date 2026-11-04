@@ -140,6 +140,8 @@ export const useMonthlyCalculationColumns = ({
                 currentUserId !== undefined &&
                 Number(member.payeeId) === Number(currentUserId);
 
+              console.log(canConfirmReceived);
+
               if (!canPay && !canConfirmReceived) {
                 return <span className="text-theme-text-muted">—</span>;
               }

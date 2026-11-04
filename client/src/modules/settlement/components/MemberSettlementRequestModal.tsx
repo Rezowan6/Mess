@@ -67,7 +67,7 @@ export const MemberSettlementRequestModal = ({
       <div className="space-y-5">
         <div className="rounded-theme-lg border border-theme-warning/20 bg-theme-warning-soft p-4">
           <p className="text-sm text-theme-text-muted">Amount to pay</p>
-          <p className="mt-1 text-2xl font-bold text-theme-text">
+          <p className="mt-1 text-2xl font-bold text-theme-danger/80">
             BDT {Math.abs(profile.summary.balance).toFixed(2)}
           </p>
           <p className="mt-1 text-xs text-theme-text-muted">

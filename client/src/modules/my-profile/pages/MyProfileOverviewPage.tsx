@@ -45,7 +45,6 @@ export const MyProfileOverviewPage = () => {
   const canPay =
     profile.summary.status === "Payable" && profile.settlement === null;
 
-  console.log(profile.settlement);
   const receiveSettlementId =
     profile.summary.status === "Received" &&
     profile.settlement !== null &&
