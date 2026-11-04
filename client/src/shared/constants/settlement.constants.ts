@@ -1,0 +1,61 @@
+// Settlement (the record in the settlements table)
+export const SETTLEMENT_STATUS = {
+  PENDING: "PENDING",
+  PAID: "PAID",
+  AWAITING_CONFIRMATION: "AWAITING_CONFIRMATION",
+  COMPLETED: "COMPLETED",
+  CANCELLED: "CANCELLED",
+  DISPUTED: "DISPUTED",
+  EXPIRED: "EXPIRED",
+} as const;
+
+export type SettlementStatus =
+  (typeof SETTLEMENT_STATUS)[keyof typeof SETTLEMENT_STATUS];
+
+// Settlements that are not finished yet
+export const OPEN_SETTLEMENT_STATUSES: readonly SettlementStatus[] = [
+  SETTLEMENT_STATUS.PENDING,
+  SETTLEMENT_STATUS.AWAITING_CONFIRMATION,
+];
+
+// What the monthly calculation says about a member
+export const CALCULATION_STATUS = {
+  PAYABLE: "Payable",
+  RECEIVED: "Received",
+  SETTLED: "Settled",
+  PAID: "Paid",
+} as const;
+
+export type CalculationStatus =
+  (typeof CALCULATION_STATUS)[keyof typeof CALCULATION_STATUS];
+
+// The action a user submits (the last part of the API path)
+export const CONFIRMATION_ACTION = {
+  MARK_PAID: "mark-paid",
+  CONFIRM_RECEIVED: "confirm-received",
+  REJECT: "reject",
+  DISPUTE: "dispute",
+} as const;
+
+export type ConfirmationActionType =
+  (typeof CONFIRMATION_ACTION)[keyof typeof CONFIRMATION_ACTION];
+
+// The action as it is saved in a confirmation record
+export const CONFIRMATION_RECORD_ACTION = {
+  MARKED_PAID: "MARKED_PAID",
+  CONFIRMED_RECEIVED: "CONFIRMED_RECEIVED",
+  REJECTED: "REJECTED",
+  DISPUTED: "DISPUTED",
+} as const;
+
+export const CONFIRMATION_RECORD_STATUS = {
+  PENDING: "PENDING",
+  CONFIRMED: "CONFIRMED",
+  REJECTED: "REJECTED",
+  DISPUTED: "DISPUTED",
+} as const;
+
+export const PARTY_ROLE = {
+  PAYER: "PAYER",
+  PAYEE: "PAYEE",
+} as const;
