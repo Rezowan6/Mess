@@ -52,7 +52,7 @@ export const SettlementDetailsModal = ({ settlement, onClose }: Props) => {
         <SettlementSnapshot settlement={settlement} />
 
         <div className="flex justify-end border-t border-theme-border pt-4">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="error" onClick={onClose}>
             Close
           </Button>
         </div>

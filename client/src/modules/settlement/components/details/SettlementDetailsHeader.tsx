@@ -33,7 +33,11 @@ export const SettlementDetailsHeader = ({ settlement }: Props) => (
       </p>
     </div>
 
-    <Badge size="sm" variant={getStatusBadgeVariant(settlement.status)}>
+    <Badge
+      className="self-end sm:self-start"
+      size="sm"
+      variant={getStatusBadgeVariant(settlement.status)}
+    >
       {formatStatusLabel(settlement.status)}
     </Badge>
   </header>
