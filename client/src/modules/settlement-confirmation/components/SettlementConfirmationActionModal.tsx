@@ -28,6 +28,7 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   initialAction?: SettlementConfirmationActionType;
+  initialSettlementId?: string;
   onSuccess: (settlementId: string) => void;
 }
 
@@ -49,6 +50,7 @@ export const SettlementConfirmationActionModal = ({
   isOpen,
   onClose,
   initialAction = "mark-paid",
+  initialSettlementId = "",
   onSuccess,
 }: Props) => {
   const [action, setAction] =
@@ -61,9 +63,14 @@ export const SettlementConfirmationActionModal = ({
 
   useEffect(() => {
     if (isOpen) {
-      form.reset(DEFAULT_VALUES);
+      form.reset({
+        ...DEFAULT_VALUES,
+        settlementId: initialSettlementId,
+      });
+
+      setAction(initialAction);
     }
-  }, [form, isOpen]);
+  }, [form, isOpen, initialAction, initialSettlementId]);
 
   const handleSubmit = (values: SettlementConfirmationActionFormValues) => {
     const settlementId = values.settlementId.trim();
@@ -206,7 +213,7 @@ export const SettlementConfirmationActionModal = ({
             label="Settlement ID"
             placeholder="Enter settlement ID"
             autoComplete="off"
-            disabled={isPending}
+            disabled={isPending || Boolean(initialSettlementId)}
             error={form.formState.errors.settlementId?.message}
             {...form.register("settlementId")}
           />

@@ -26,13 +26,14 @@ import type {
   IUpdateSettlementDto,
 } from "../types/settlement.types";
 import type { IMonthlyCalculationMember } from "@/modules/monthly-calculation/types/monthlyCalculation.types";
+import { useAuthStore } from "@/modules/auth/store/auth.store";
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   settlement?: ISettlement | null;
   member?: IMonthlyCalculationMember | null;
-  mode?: "default" | "monthly-calculation";
+  // mode?: "default" | "monthly-calculation";
 }
 
 // The server must ignore this and use its own value, it is only for the DTO type
@@ -58,12 +59,19 @@ const toMoney = (value: number) => Math.round(value * 100) / 100;
 
 const toNullableText = (value?: string) => value?.trim() || null;
 
-export const SettlementFormModal = ({ isOpen, onClose, settlement }: Props) => {
+export const SettlementFormModal = ({
+  isOpen,
+  onClose,
+  settlement,
+  member,
+}: Props) => {
   const isEdit = Boolean(settlement);
   const { can } = useRBAC();
 
   const createMutation = useCreateSettlement();
   const updateMutation = useUpdateSettlement();
+
+  const currentUserId = useAuthStore((state) => state.user?.id);
 
   const schema = useMemo(() => getSettlementSchema(isEdit), [isEdit]);
 
@@ -72,6 +80,7 @@ export const SettlementFormModal = ({ isOpen, onClose, settlement }: Props) => {
     handleSubmit,
     reset,
     control,
+    setValue,
     formState: { errors, dirtyFields },
   } = useForm<SettlementFormValues>({
     resolver: zodResolver(schema),
@@ -95,7 +104,18 @@ export const SettlementFormModal = ({ isOpen, onClose, settlement }: Props) => {
             transactionReference: settlement.transactionReference ?? "",
             note: settlement.note ?? "",
           }
-        : DEFAULT_VALUES,
+        : member
+          ? {
+              ...DEFAULT_VALUES,
+              memberId: member.userId,
+              payerId: currentUserId,
+              payeeId: member.userId,
+              amount: Math.abs(Number(member.balance ?? 0)),
+            }
+          : {
+              ...DEFAULT_VALUES,
+              payerId: currentUserId,
+            },
     );
   }, [isOpen, settlement, reset]);
 
@@ -176,14 +196,29 @@ export const SettlementFormModal = ({ isOpen, onClose, settlement }: Props) => {
     >
       {!isEdit && (
         <>
-          <Input
-            label="Member ID"
-            type="number"
-            inputMode="numeric"
-            min="1"
-            step="1"
-            error={errors.memberId?.message}
-            {...register("memberId", { setValueAs: toNumber })}
+          <Controller
+            name="memberId"
+            control={control}
+            render={({ field }) => (
+              <Input
+                label="Member ID"
+                type="number"
+                inputMode="numeric"
+                min="1"
+                step="1"
+                value={field.value ?? ""}
+                onChange={(event) => {
+                  const memberId = toNumber(event.target.value);
+
+                  field.onChange(memberId);
+
+                  setValue("payeeId", memberId, {
+                    shouldValidate: true,
+                  });
+                }}
+                error={errors.memberId?.message}
+              />
+            )}
           />
 
           <Input

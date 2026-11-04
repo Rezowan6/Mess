@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { queryKeys } from "@/shared/constants/queryKeys";
 import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
 
 import { settlementConfirmationApi } from "../api/settlementConfirmation.api";
@@ -8,6 +7,7 @@ import type {
   ISettlementConfirmationActionPayload,
   SettlementConfirmationActionType,
 } from "../types/settlementConfirmation.types";
+import { invalidateSettlementConfirmationQueries } from "../query/settlementConfirmation.invalidation";
 
 interface ISettlementConfirmationActionMutationInput {
   settlementId: string | number;
@@ -44,17 +44,10 @@ export const useSubmitSettlementConfirmationAction = () => {
       }
     },
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.settlementConfirmations.all(tenantId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.settlementConfirmations.my(
-            tenantId,
-            mealSessionId,
-          ),
-        }),
-      ]);
+      await invalidateSettlementConfirmationQueries(queryClient, {
+        tenantId,
+        mealSessionId,
+      });
     },
   });
 };

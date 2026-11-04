@@ -9,6 +9,7 @@ import { MonthlyCalculationSkeleton } from "./MonthlyCalculationSkeleton";
 import type { IMonthlyCalculationMember } from "../types/monthlyCalculation.types";
 import { useState } from "react";
 import { SettlementFormModal } from "@/modules/settlement/components/AddSettlementModal";
+import { SettlementConfirmationActionModal } from "@/modules/settlement-confirmation/components/SettlementConfirmationActionModal";
 
 export const MonthlyCalculationTable = () => {
   const { data, isPending, isError, refetch } = useMonthlyCalculation();
@@ -16,13 +17,16 @@ export const MonthlyCalculationTable = () => {
   const [selectedMember, setSelectedMember] =
     useState<IMonthlyCalculationMember | null>(null);
 
+  const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
+
   const handlePay = (member: IMonthlyCalculationMember) => {
     setSelectedMember(member);
     setIsSettlementModalOpen(true);
   };
 
   const handleReceived = (member: IMonthlyCalculationMember) => {
-    //todo: এখানে existing settlement-এর Receive/Confirm action call হবে।
+    setSelectedMember(member);
+    setIsConfirmationModalOpen(true);
   };
 
   const columns = useMonthlyCalculationColumns({
@@ -60,7 +64,20 @@ export const MonthlyCalculationTable = () => {
           setSelectedMember(null);
         }}
         member={selectedMember}
-        mode="monthly-calculation"
+      />
+
+      <SettlementConfirmationActionModal
+        isOpen={isConfirmationModalOpen}
+        onClose={() => {
+          setIsConfirmationModalOpen(false);
+          setSelectedMember(null);
+        }}
+        initialAction="confirm-received"
+        initialSettlementId={String(selectedMember?.pendingSettlementId) ?? ""}
+        onSuccess={() => {
+          setIsConfirmationModalOpen(false);
+          setSelectedMember(null);
+        }}
       />
     </div>
   );
