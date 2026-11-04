@@ -16,6 +16,13 @@ import {
 const router = express.Router();
 
 router.post(
+  "/self-service/from-calculation",
+  ...allAccess,
+  validate({ body: createSettlementFromCalculationSchema }),
+  settlementController.createSelfService,
+);
+
+router.post(
   "/from-calculation",
   ...managerAccess,
   validate({ body: createSettlementFromCalculationSchema }),
@@ -31,7 +38,7 @@ router.get(
 
 router.post(
   "/",
-  ...allAccess,
+  ...managerAccess,
   validate({ body: createSettlementSchema }),
   settlementController.create,
 );

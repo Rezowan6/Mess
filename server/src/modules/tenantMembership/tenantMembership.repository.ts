@@ -1,5 +1,5 @@
 import { BaseRepository } from "@/common/repo/base.repository.js";
-import { MemberStatus } from "@/constans/index.js";
+import { MemberRole, MemberStatus } from "@/constans/index.js";
 import { TenantMembership, User } from "@/models/index.js";
 import { Op, Transaction } from "sequelize";
 import {
@@ -30,28 +30,28 @@ export class TenantMembershipRepository extends BaseRepository<TenantMembership>
     });
   }
 
-async getMembers(tenantId: number, query: IPaginationQuery) {
-  const search = getSearchQuery(query);
+  async getMembers(tenantId: number, query: IPaginationQuery) {
+    const search = getSearchQuery(query);
 
-  const userInclude = {
-    model: User,
-    as: "user",
-    attributes: ["id", "name", "email", "avatar"],
-    required: Boolean(search),
-    where: buildSearchCondition(["name", "role", "email"], search),
-  };
+    const userInclude = {
+      model: User,
+      as: "user",
+      attributes: ["id", "name", "email", "avatar"],
+      required: Boolean(search),
+      where: buildSearchCondition(["name", "role", "email"], search),
+    };
 
-  return this.paginate(
-    {
-      where: {
-        tenantId,
+    return this.paginate(
+      {
+        where: {
+          tenantId,
+        },
+        include: [userInclude],
+        order: [["id", "ASC"]],
       },
-      include: [userInclude],
-      order: [["id", "ASC"]],
-    },
-    query,
-  );
-}
+      query,
+    );
+  }
 
   async getAllMembers(tenantId: number, search?: string) {
     return await this.findAll({
@@ -101,6 +101,22 @@ async getMembers(tenantId: number, query: IPaginationQuery) {
     return this.count({
       where: { tenantId, role },
       transaction,
+    });
+  }
+  async findActiveManager(
+    tenantId: number,
+    excludedUserId: number,
+    transaction: Transaction | null = null,
+  ) {
+    return this.findOneWithOptions({
+      where: {
+        tenantId,
+        status: MemberStatus.ACTIVE,
+        role: { [Op.in]: [MemberRole.ADMIN, MemberRole.MANAGER] },
+        userId: { [Op.ne]: excludedUserId },
+      },
+      order: [["id", "ASC"]],
+      transaction: transaction ?? null,
     });
   }
 }

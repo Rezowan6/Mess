@@ -12,6 +12,18 @@ export interface IMonthlyCalculationMember {
   eggCost: number;
   balance: number;
   status: "Payable" | "Received" | "Settled";
+  settlementId: string | null;
+  settlementStatus:
+    | "PENDING"
+    | "PAID"
+    | "AWAITING_CONFIRMATION"
+    | "COMPLETED"
+    | "CANCELLED"
+    | "DISPUTED"
+    | "EXPIRED"
+    | null;
+
+  payeeId: number | null;
 }
 
 export interface IMonthlyCalculation {

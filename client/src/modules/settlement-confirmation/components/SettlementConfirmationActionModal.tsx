@@ -28,7 +28,7 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   initialAction?: SettlementConfirmationActionType;
-  initialSettlementId?: string;
+  initialSettlementId?: string | null;
   onSuccess: (settlementId: string) => void;
 }
 
@@ -50,7 +50,7 @@ export const SettlementConfirmationActionModal = ({
   isOpen,
   onClose,
   initialAction = "mark-paid",
-  initialSettlementId = "",
+  initialSettlementId = null,
   onSuccess,
 }: Props) => {
   const [action, setAction] =
@@ -65,12 +65,10 @@ export const SettlementConfirmationActionModal = ({
     if (isOpen) {
       form.reset({
         ...DEFAULT_VALUES,
-        settlementId: initialSettlementId,
+        settlementId: initialSettlementId ?? "",
       });
-
-      setAction(initialAction);
     }
-  }, [form, isOpen, initialAction, initialSettlementId]);
+  }, [form, initialSettlementId, isOpen]);
 
   const handleSubmit = (values: SettlementConfirmationActionFormValues) => {
     const settlementId = values.settlementId.trim();
@@ -121,8 +119,8 @@ export const SettlementConfirmationActionModal = ({
     >
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
         <div className="flex items-start gap-3 rounded-theme-lg border border-theme-border bg-theme-surface p-3.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-theme-md">
-            <ShieldCheck className="text-theme-success" size={19} />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-theme-md bg-theme-primary/10 text-theme-primary">
+            <ShieldCheck size={19} />
           </span>
           <div className="space-y-1">
             <h3 className="text-sm font-semibold text-theme-text">
@@ -163,7 +161,7 @@ export const SettlementConfirmationActionModal = ({
                   className={cn(
                     "relative flex min-h-20 flex-col items-start gap-1.5 rounded-theme-lg border p-2.5 text-left transition-all duration-200 sm:p-3",
                     selected
-                      ? "border-theme-success bg-theme-primary/5 ring-1 ring-theme-success/20"
+                      ? "border-theme-primary bg-theme-primary/5 ring-1 ring-theme-primary/20"
                       : "border-theme-border bg-theme-surface hover:border-theme-primary/40 hover:bg-theme-surface-hover",
                     isPending && "cursor-not-allowed opacity-60",
                   )}
@@ -184,7 +182,7 @@ export const SettlementConfirmationActionModal = ({
                     {selected ? (
                       <CheckCircle2
                         size={16}
-                        className="shrink-0 text-theme-success"
+                        className="shrink-0 text-theme-primary"
                       />
                     ) : (
                       <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-theme-border" />
@@ -213,7 +211,8 @@ export const SettlementConfirmationActionModal = ({
             label="Settlement ID"
             placeholder="Enter settlement ID"
             autoComplete="off"
-            disabled={isPending || Boolean(initialSettlementId)}
+            required
+            disabled={isPending}
             error={form.formState.errors.settlementId?.message}
             {...form.register("settlementId")}
           />
@@ -281,7 +280,7 @@ export const SettlementConfirmationActionModal = ({
         <div className="flex flex-col-reverse gap-2 border-t border-theme-border pt-4 sm:flex-row sm:justify-end">
           <Button
             type="button"
-            variant="error"
+            variant="ghost"
             disabled={isPending}
             onClick={onClose}
           >

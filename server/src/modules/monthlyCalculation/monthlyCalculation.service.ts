@@ -6,6 +6,7 @@ import { partyExpenseMemberRepository } from "../PartyExpenseMember/partyExpense
 import { riceRepository } from "../rice/rice.repository.js";
 import { soldProductRepository } from "../soldProduct/soldProduct.repository.js";
 import { monthlyCalculationRepository } from "./monthlyCalculation.repository.js";
+import { settlementRepository } from "../settlement/settlement.repository.js";
 
 // Database sums can arrive as strings or null, so always convert before calculating
 const toNumber = (value: unknown): number => {
@@ -69,6 +70,18 @@ class MonthlyCalculationService {
       monthlyCalculationRepository.getMemberMeals(tenantId, mealSessionId),
       monthlyCalculationRepository.getMemberDeposits(tenantId, mealSessionId),
     ]);
+
+    const currentSettlements =
+      await settlementRepository.findSettlementsForMembers(
+        { tenantId, mealSessionId },
+        activeMembers.map((member: any) => Number(member.userId)),
+      );
+    const settlementMap = new Map();
+    for (const settlement of currentSettlements) {
+      if (!settlementMap.has(settlement.memberId)) {
+        settlementMap.set(settlement.memberId, settlement);
+      }
+    }
 
     // ------------------------------------------------------------
     // 2. Normalize raw values
@@ -136,6 +149,11 @@ class MonthlyCalculationService {
 
       // Round first, so the status matches what the screen shows
       const balance = round2(deposit - memberCost);
+      const settlement = settlementMap.get(userId);
+      const hasActionableSettlement =
+        settlement !== undefined &&
+        settlement.status !== "CANCELLED" &&
+        settlement.status !== "EXPIRED";
 
       return {
         userId: member.userId,
@@ -155,7 +173,18 @@ class MonthlyCalculationService {
         memberCost: round2(memberCost),
         balance,
 
-        status: balance > 0 ? "Received" : balance < 0 ? "Payable" : "Settled",
+        settlementId: hasActionableSettlement ? String(settlement.id) : null,
+        settlementStatus: settlement?.status ?? null,
+        payerId: settlement?.payerId ?? null,
+        payeeId: settlement?.payeeId ?? null,
+        status:
+          settlement?.status === "COMPLETED"
+            ? "Paid"
+            : balance > 0
+              ? "Received"
+              : balance < 0
+                ? "Payable"
+                : "Settled",
       };
     });
 

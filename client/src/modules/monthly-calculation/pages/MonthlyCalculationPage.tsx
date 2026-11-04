@@ -1,5 +1,8 @@
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
 import { MonthlyCalculationTable } from "../components/MonthlyCalculationTable";
+import { SettlementFormModal } from "@/modules/settlement/components/AddSettlementModal";
+import { SettlementConfirmationActionModal } from "@/modules/settlement-confirmation/components/SettlementConfirmationActionModal";
+import type { IMonthlyCalculationMember } from "../types/monthlyCalculation.types";
 
 import { SoldProductFormModal } from "@/modules/sold-product/components/SoldProductFormModal";
 import { useSoldProduct } from "@/modules/sold-product/hooks/useSoldProduct";
@@ -14,6 +17,11 @@ import { useNavigate } from "react-router-dom";
 
 export const MonthlyCalculationPage = () => {
   const [isSoldProductModalOpen, setIsSoldProductModalOpen] = useState(false);
+  const [selectedMember, setSelectedMember] =
+    useState<IMonthlyCalculationMember | null>(null);
+  const [selectedConfirmationId, setSelectedConfirmationId] = useState<
+    string | null
+  >(null);
   const navigate = useNavigate();
 
   const { can } = useRBAC();
@@ -25,7 +33,8 @@ export const MonthlyCalculationPage = () => {
 
   useEffect(() => {
     if (!isSoldProductPending && !soldProduct) {
-      setIsSoldProductModalOpen(true);
+      const timer = window.setTimeout(() => setIsSoldProductModalOpen(true), 0);
+      return () => window.clearTimeout(timer);
     }
   }, [isSoldProductPending, soldProduct]);
 
@@ -58,13 +67,33 @@ export const MonthlyCalculationPage = () => {
           )
         }
       >
-        <MonthlyCalculationTable />
+        <MonthlyCalculationTable
+          onPay={(member) => setSelectedMember(member)}
+          onConfirmReceived={(member) =>
+            setSelectedConfirmationId(member.settlementId)
+          }
+        />
 
         <SoldProductFormModal
           isOpen={isSoldProductModalOpen}
           onClose={() => setIsSoldProductModalOpen(false)}
         />
       </ManagementPage>
+
+      <SettlementFormModal
+        isOpen={Boolean(selectedMember)}
+        onClose={() => setSelectedMember(null)}
+        calculationMember={selectedMember}
+      />
+
+      <SettlementConfirmationActionModal
+        key={selectedConfirmationId ?? "monthly-confirmation"}
+        isOpen={Boolean(selectedConfirmationId)}
+        initialAction="confirm-received"
+        initialSettlementId={selectedConfirmationId}
+        onClose={() => setSelectedConfirmationId(null)}
+        onSuccess={() => setSelectedConfirmationId(null)}
+      />
     </PermissionGuard>
   );
 };

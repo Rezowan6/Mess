@@ -4,8 +4,9 @@ import { monthlyCalculationRepository } from "../monthlyCalculation/monthlyCalcu
 import { partyExpenseRepository } from "../PartyExpense/partyExpense.repository.js";
 import { partyExpenseMemberRepository } from "../PartyExpenseMember/partyExpenseMember.repository.js";
 import { riceRepository } from "../rice/rice.repository.js";
-import { settlementRepository } from "../settlement/settlement.repository.js";
 import { soldProductRepository } from "../soldProduct/soldProduct.repository.js";
+import { settlementRepository } from "../settlement/settlement.repository.js";
+import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
 import { myProfileRepository } from "./myProfile.repository.js";
 
 class MyProfileService {
@@ -34,7 +35,6 @@ class MyProfileService {
       soldProduct,
       eggs,
       totalRiceExpense,
-      activeSettlement,
     ] = await Promise.all([
       myProfileRepository.getMyProfileUser({
         tenantId,
@@ -92,12 +92,16 @@ class MyProfileService {
         memberId: userId,
       }),
       riceRepository.getTotalRiceExpense(tenantId, mealSessionId),
+    ]);
 
-      settlementRepository.findActionableSettlementForMember(
+    const currentSettlement =
+      await settlementRepository.findCurrentSettlementForMember(
         { tenantId, mealSessionId },
         userId,
-      ),
-    ]);
+      );
+    const activeManager = currentSettlement
+      ? null
+      : await membershipRepository.findActiveManager(tenantId, userId);
 
     // egg related calculation
     const currentEggRate = Number(eggRate?.rate ?? 0);
@@ -165,8 +169,27 @@ class MyProfileService {
         balance,
 
         status:
-          balance > 0 ? "Received" : balance === 0 ? "Settled" : "Payable",
+          currentSettlement?.status === "COMPLETED"
+            ? "Paid"
+            : balance > 0
+              ? "Received"
+              : balance === 0
+                ? "Settled"
+                : "Payable",
       },
+
+      settlement: currentSettlement
+        ? {
+            id: String(currentSettlement.id),
+            memberId: currentSettlement.memberId,
+            payerId: currentSettlement.payerId,
+            payeeId: currentSettlement.payeeId,
+            amount: String(currentSettlement.amount),
+            status: currentSettlement.status,
+          }
+        : null,
+      settlementRecipientId:
+        currentSettlement?.payeeId ?? activeManager?.userId ?? null,
 
       mealSummary: {
         breakfast: Number(myMealSummary?.breakfast ?? 0),
@@ -180,17 +203,6 @@ class MyProfileService {
         eggRate: currentEggRate,
         eggCost: myEggCost,
       },
-
-      settlement: activeSettlement
-        ? {
-            id: String(activeSettlement.id),
-            memberId: activeSettlement.memberId,
-            payerId: activeSettlement.payerId,
-            payeeId: activeSettlement.payeeId,
-            amount: String(activeSettlement.amount),
-            status: activeSettlement.status,
-          }
-        : null,
 
       eggs,
       deposits,

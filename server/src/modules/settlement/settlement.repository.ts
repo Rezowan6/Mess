@@ -235,6 +235,40 @@ class SettlementRepository extends BaseRepository<Settlement> {
       ],
     });
   }
+
+  async findCurrentSettlementForMember(
+    scope: ISettlementScope,
+    memberId: number,
+  ) {
+    return this.findOneWithOptions({
+      where: {
+        ...scope,
+        memberId,
+      },
+      order: [["id", "DESC"]],
+    });
+  }
+
+  async findSettlementsForMembers(
+    scope: ISettlementScope,
+    memberIds: number[],
+  ) {
+    const uniqueMemberIds = [...new Set(memberIds)];
+
+    if (uniqueMemberIds.length === 0) {
+      return [];
+    }
+
+    return this.findAll({
+      where: {
+        ...scope,
+        memberId: {
+          [Op.in]: uniqueMemberIds,
+        },
+      },
+      order: [["id", "DESC"]],
+    });
+  }
 }
 
 export const settlementRepository = new SettlementRepository();

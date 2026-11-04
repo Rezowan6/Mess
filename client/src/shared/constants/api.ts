@@ -225,6 +225,7 @@ export const API_ENDPOINTS = {
     DELETE: (id: number) => `/settlements/${id}`,
     CANCEL: (id: number) => `/settlements/${id}/cancel`,
     RESOLVE_DISPUTE: (id: number) => `/settlements/${id}/resolve-dispute`,
+    SELF_SERVICE_FROM_CALCULATION: "/settlements/self-service/from-calculation",
   },
   SETTLEMENT_CONFIRMATION: {
     MY: "/settlement-confirmations/my",
@@ -265,8 +266,8 @@ export const API_ENDPOINTS = {
     RESTORE: (id: number) => `/current-bills/${id}/restore`,
   },
   PUSH_SUBSCRIPTION: {
-  CREATE: "/push-subscriptions",
-  ME: "/push-subscriptions/me",
-  DELETE: "/push-subscriptions",
-},
+    CREATE: "/push-subscriptions",
+    ME: "/push-subscriptions/me",
+    DELETE: "/push-subscriptions",
+  },
 };

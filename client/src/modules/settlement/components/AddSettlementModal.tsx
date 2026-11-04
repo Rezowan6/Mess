@@ -12,9 +12,11 @@ import { Select } from "@/shared/components/ui/Select";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
+import { useAuthStore } from "@/modules/auth/store/auth.store";
 
 import { useCreateSettlement } from "../hooks/useCreateSettlement";
 import { useUpdateSettlement } from "../hooks/useUpdateSettlement";
+import { useSubmitSettlementConfirmationAction } from "@/modules/settlement-confirmation/hooks/useSubmitSettlementConfirmationAction";
 import {
   getSettlementSchema,
   SETTLEMENT_PAYMENT_METHOD_OPTIONS,
@@ -26,14 +28,12 @@ import type {
   IUpdateSettlementDto,
 } from "../types/settlement.types";
 import type { IMonthlyCalculationMember } from "@/modules/monthly-calculation/types/monthlyCalculation.types";
-import { useAuthStore } from "@/modules/auth/store/auth.store";
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   settlement?: ISettlement | null;
-  member?: IMonthlyCalculationMember | null;
-  // mode?: "default" | "monthly-calculation";
+  calculationMember?: IMonthlyCalculationMember | null;
 }
 
 // The server must ignore this and use its own value, it is only for the DTO type
@@ -63,15 +63,15 @@ export const SettlementFormModal = ({
   isOpen,
   onClose,
   settlement,
-  member,
+  calculationMember,
 }: Props) => {
   const isEdit = Boolean(settlement);
   const { can } = useRBAC();
+  const currentUserId = useAuthStore((state) => state.user?.id);
 
   const createMutation = useCreateSettlement();
   const updateMutation = useUpdateSettlement();
-
-  const currentUserId = useAuthStore((state) => state.user?.id);
+  const confirmationMutation = useSubmitSettlementConfirmationAction();
 
   const schema = useMemo(() => getSettlementSchema(isEdit), [isEdit]);
 
@@ -80,7 +80,6 @@ export const SettlementFormModal = ({
     handleSubmit,
     reset,
     control,
-    setValue,
     formState: { errors, dirtyFields },
   } = useForm<SettlementFormValues>({
     resolver: zodResolver(schema),
@@ -93,34 +92,30 @@ export const SettlementFormModal = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    const memberBalance = member ? Number(member.balance) : 0;
-    const memberOwes = memberBalance < 0;
-
     reset(
-      settlement
+      calculationMember && currentUserId
         ? {
-            memberId: settlement.memberId,
-            payerId: settlement.payerId,
-            payeeId: settlement.payeeId,
-            amount: Number(settlement.amount),
-            paymentMethod: settlement.paymentMethod,
-            transactionReference: settlement.transactionReference ?? "",
-            note: settlement.note ?? "",
+            memberId: calculationMember.userId,
+            payerId: currentUserId,
+            payeeId: calculationMember.userId,
+            amount: Math.abs(calculationMember.balance),
+            paymentMethod: "CASH",
+            transactionReference: "",
+            note: "",
           }
-        : member
+        : settlement
           ? {
-              ...DEFAULT_VALUES,
-              memberId: member.userId,
-              payerId: memberOwes ? member.userId : currentUserId,
-              payeeId: memberOwes ? currentUserId : member.userId,
-              amount: Math.abs(memberBalance),
+              memberId: settlement.memberId,
+              payerId: settlement.payerId,
+              payeeId: settlement.payeeId,
+              amount: Number(settlement.amount),
+              paymentMethod: settlement.paymentMethod,
+              transactionReference: settlement.transactionReference ?? "",
+              note: settlement.note ?? "",
             }
-          : {
-              ...DEFAULT_VALUES,
-              payerId: currentUserId,
-            },
+          : DEFAULT_VALUES,
     );
-  }, [isOpen, settlement, reset]);
+  }, [calculationMember, currentUserId, isOpen, settlement, reset]);
 
   const permission = isEdit
     ? PERMISSIONS.SETTLEMENT_UPDATE
@@ -129,7 +124,10 @@ export const SettlementFormModal = ({
   // All hooks are above this line, so the early return is safe
   if (!can(permission)) return null;
 
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const isPending =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    confirmationMutation.isPending;
   const showReference = paymentMethod !== "CASH";
 
   const onSubmit = (values: SettlementFormValues) => {
@@ -184,7 +182,23 @@ export const SettlementFormModal = ({
       note: toNullableText(values.note),
     };
 
-    createMutation.mutate(payload, { onSuccess: onClose });
+    createMutation.mutate(payload, {
+      onSuccess: (response) => {
+        if (!calculationMember) {
+          onClose();
+          return;
+        }
+
+        confirmationMutation.mutate(
+          {
+            settlementId: response.data.id,
+            action: "mark-paid",
+            payload: { note: "Payment initiated from monthly calculation." },
+          },
+          { onSuccess: onClose },
+        );
+      },
+    });
   };
 
   return (
@@ -197,31 +211,16 @@ export const SettlementFormModal = ({
       onSubmit={handleSubmit(onSubmit)}
       permission={permission}
     >
-      {!isEdit && (
+      {!isEdit && !calculationMember && (
         <>
-          <Controller
-            name="memberId"
-            control={control}
-            render={({ field }) => (
-              <Input
-                label="Member ID"
-                type="number"
-                inputMode="numeric"
-                min="1"
-                step="1"
-                value={field.value ?? ""}
-                onChange={(event) => {
-                  const memberId = toNumber(event.target.value);
-
-                  field.onChange(memberId);
-
-                  setValue("payeeId", memberId, {
-                    shouldValidate: true,
-                  });
-                }}
-                error={errors.memberId?.message}
-              />
-            )}
+          <Input
+            label="Member ID"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            step="1"
+            error={errors.memberId?.message}
+            {...register("memberId", { setValueAs: toNumber })}
           />
 
           <Input
@@ -244,6 +243,14 @@ export const SettlementFormModal = ({
             {...register("payeeId", { setValueAs: toNumber })}
           />
         </>
+      )}
+
+      {!isEdit && calculationMember && (
+        <div className="grid gap-3 rounded-theme-lg border border-theme-border bg-theme-surface p-3 sm:grid-cols-3">
+          <Input label="Member ID" readOnly value={calculationMember.userId} />
+          <Input label="Payer ID" readOnly value={currentUserId ?? "—"} />
+          <Input label="Payee ID" readOnly value={calculationMember.userId} />
+        </div>
       )}
 
       <Input

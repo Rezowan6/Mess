@@ -15,7 +15,9 @@ import type {
 } from "../types/settlement.types";
 
 export const settlementApi = {
-  getAll: async (params: ISettlementListParams = {}): Promise<ISettlementListResponse> => {
+  getAll: async (
+    params: ISettlementListParams = {},
+  ): Promise<ISettlementListResponse> => {
     const { data } = await API.get<ISettlementListResponse>(
       API_ENDPOINTS.SETTLEMENT.LIST,
       { params },
@@ -25,7 +27,10 @@ export const settlementApi = {
   },
 
   getSummary: async (
-    params: Omit<ISettlementListParams, "page" | "limit" | "sortBy" | "sortOrder" | "search"> = {},
+    params: Omit<
+      ISettlementListParams,
+      "page" | "limit" | "sortBy" | "sortOrder" | "search"
+    > = {},
   ): Promise<ISettlementSummaryResponse> => {
     const { data } = await API.get<ISettlementSummaryResponse>(
       API_ENDPOINTS.SETTLEMENT.SUMMARY,
@@ -43,7 +48,9 @@ export const settlementApi = {
     return data;
   },
 
-  create: async (payload: ICreateSettlementDto): Promise<ISettlementDetailResponse> => {
+  create: async (
+    payload: ICreateSettlementDto,
+  ): Promise<ISettlementDetailResponse> => {
     const { data } = await API.post<ISettlementDetailResponse>(
       API_ENDPOINTS.SETTLEMENT.CREATE,
       payload,
@@ -57,6 +64,17 @@ export const settlementApi = {
   ): Promise<ISettlementDetailResponse> => {
     const { data } = await API.post<ISettlementDetailResponse>(
       API_ENDPOINTS.SETTLEMENT.FROM_CALCULATION,
+      payload,
+    );
+
+    return data;
+  },
+
+  createSelfServiceFromCalculation: async (
+    payload: ICreateSettlementFromCalculationDto,
+  ): Promise<ISettlementDetailResponse> => {
+    const { data } = await API.post<ISettlementDetailResponse>(
+      API_ENDPOINTS.SETTLEMENT.SELF_SERVICE_FROM_CALCULATION,
       payload,
     );
 
@@ -108,7 +126,13 @@ export const settlementApi = {
   },
 };
 
-export type SettlementListResult = Awaited<ReturnType<typeof settlementApi.getAll>>;
-export type SettlementSummaryResult = Awaited<ReturnType<typeof settlementApi.getSummary>>;
-export type SettlementDetailResult = Awaited<ReturnType<typeof settlementApi.getById>>;
+export type SettlementListResult = Awaited<
+  ReturnType<typeof settlementApi.getAll>
+>;
+export type SettlementSummaryResult = Awaited<
+  ReturnType<typeof settlementApi.getSummary>
+>;
+export type SettlementDetailResult = Awaited<
+  ReturnType<typeof settlementApi.getById>
+>;
 export type SettlementRecord = ISettlement;

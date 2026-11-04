@@ -71,4 +71,5 @@ export interface IMyProfile {
   }[];
 
   settlement: IMyProfileSettlement | null;
+  settlementRecipientId: number | null;
 }

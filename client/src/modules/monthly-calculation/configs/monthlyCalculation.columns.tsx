@@ -1,38 +1,40 @@
 import { Badge } from "@/shared/components/ui/Badge";
+import { Button } from "@/shared/components/ui/Button";
 import { MemberAvatar } from "@/shared/components/ui/MemberAvatar";
 import type { TableColumn } from "@/shared/components/ui/Table";
 import { formatTaka } from "@/shared/utils/format.utils";
+import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 
 import type { IMonthlyCalculationMember } from "../types/monthlyCalculation.types";
-import { Button } from "@/shared/components/ui/Button";
 
 const getStatusVariant = (
   status: IMonthlyCalculationMember["status"],
-): "soft-error" | "soft-success" | "soft-info" => {
+): "soft-error" | "soft-success" | "soft-info" | "soft-warning" => {
   switch (status) {
     case "Payable":
       return "soft-error";
     case "Received":
       return "soft-success";
+    case "Settled":
+      return "soft-warning";
     default:
       return "soft-info";
   }
 };
 
-interface MonthlyCalculationColumnOptions {
-  onPay: (member: IMonthlyCalculationMember) => void;
-  onReceived: (member: IMonthlyCalculationMember) => void;
-}
-
 export const useMonthlyCalculationColumns = ({
+  currentUserId,
   onPay,
-  onReceived,
-}: MonthlyCalculationColumnOptions): TableColumn<IMonthlyCalculationMember>[] => {
+  onConfirmReceived,
+}: {
+  currentUserId?: number;
+  onPay?: (member: IMonthlyCalculationMember) => void;
+  onConfirmReceived?: (member: IMonthlyCalculationMember) => void;
+} = {}): TableColumn<IMonthlyCalculationMember>[] => {
   return [
     {
       key: "name",
       title: "Member",
-      sticky: true,
       render: (member) => (
         <MemberAvatar name={member.name} avatar={member.avatar} />
       ),
@@ -119,31 +121,55 @@ export const useMonthlyCalculationColumns = ({
         </Badge>
       ),
     },
+    ...(onPay || onConfirmReceived
+      ? [
+          {
+            key: "actions",
+            title: "Action",
+            render: (member: IMonthlyCalculationMember) => {
+              const canPay =
+                Boolean(onPay) &&
+                member.status === "Received" &&
+                member.settlementId === null;
+              const canConfirmReceived =
+                Boolean(onConfirmReceived) &&
+                member.settlementId !== null &&
+                member.settlementStatus === "AWAITING_CONFIRMATION" &&
+                member.payeeId === currentUserId;
 
-    {
-      key: "action",
-      title: "Action",
-      render: (member) => {
-        if (member.status === "Settled") return null;
+              if (!canPay && !canConfirmReceived) {
+                return <span className="text-theme-text-muted">—</span>;
+              }
 
-        if (member.status === "Received") {
-          return (
-            <Button variant="pay" onClick={() => onPay(member)}>
-              Pay
-            </Button>
-          );
-        }
-
-        if (member.status === "Payable" && member.pendingSettlementId) {
-          return (
-            <Button variant="premium" onClick={() => onReceived(member)}>
-              Received
-            </Button>
-          );
-        }
-
-        return null;
-      },
-    },
+              return (
+                <div className="flex items-center gap-1">
+                  {canPay && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="text-theme-success"
+                      tooltip="Pay this member"
+                      aria-label={`Pay ${member.name}`}
+                      leftIcon={<ArrowUpRight size={15} />}
+                      onClick={() => onPay?.(member)}
+                    />
+                  )}
+                  {canConfirmReceived && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="text-theme-success"
+                      tooltip="Confirm payment received"
+                      aria-label={`Confirm payment received from ${member.name}`}
+                      leftIcon={<CheckCircle2 size={15} />}
+                      onClick={() => onConfirmReceived?.(member)}
+                    />
+                  )}
+                </div>
+              );
+            },
+          } satisfies TableColumn<IMonthlyCalculationMember>,
+        ]
+      : []),
   ];
 };

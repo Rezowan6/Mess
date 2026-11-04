@@ -56,14 +56,10 @@ const formatCents = (cents: bigint): string => {
   return `${sign}${absolute / 100n}.${String(absolute % 100n).padStart(2, "0")}`;
 };
 
-const normalizeOptionalText = (value?: string | null) =>
-  value?.trim() || null;
+const normalizeOptionalText = (value?: string | null) => value?.trim() || null;
 
 const validateSettlementId = (id: string) => {
-  if (
-    !/^[1-9]\d{0,18}$/.test(id) ||
-    BigInt(id) > 9_223_372_036_854_775_807n
-  ) {
+  if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9_223_372_036_854_775_807n) {
     throw new ApiError(400, "Invalid settlement ID.");
   }
 };
@@ -110,9 +106,7 @@ const serializeSettlement = (settlement: Settlement) => {
         ? null
         : String(settlement.balanceBefore),
     balanceAfter:
-      settlement.balanceAfter == null
-        ? null
-        : String(settlement.balanceAfter),
+      settlement.balanceAfter == null ? null : String(settlement.balanceAfter),
     initiatedBy: settlement.initiatedBy,
     initiatedAt: settlement.initiatedAt,
     paidAt: settlement.paidAt,
@@ -215,8 +209,36 @@ class SettlementService {
   private async createFromCalculation(
     input: ICreateSettlementInput,
     context: ISettlementContext,
+    mode: "manager" | "member" = "manager",
   ) {
-    this.validateManager(context);
+    if (mode === "manager") {
+      this.validateManager(context);
+    } else {
+      if (
+        context.role !== MemberRole.MEMBER ||
+        input.memberId !== context.userId
+      ) {
+        throw new ApiError(
+          403,
+          "Members can only create settlements for themselves.",
+        );
+      }
+
+      if (input.payerId !== context.userId) {
+        throw new ApiError(403, "A member must be the settlement payer.");
+      }
+
+      const manager = await membershipRepository.findActiveManager(
+        context.tenantId,
+        context.userId,
+      );
+      if (!manager || input.payeeId !== manager.userId) {
+        throw new ApiError(
+          400,
+          "The settlement payee must be an active tenant manager.",
+        );
+      }
+    }
 
     const identifiers = [
       input.memberId,
@@ -229,10 +251,7 @@ class SettlementService {
     if (
       input.payerId === input.payeeId ||
       identifiers.some(
-        (id) =>
-          !Number.isSafeInteger(id) ||
-          id <= 0 ||
-          id > 4_294_967_295,
+        (id) => !Number.isSafeInteger(id) || id <= 0 || id > 4_294_967_295,
       ) ||
       context.session.id !== context.mealSessionId ||
       context.session.tenantId !== context.tenantId
@@ -246,11 +265,10 @@ class SettlementService {
     const idempotencyKey =
       normalizeOptionalText(input.idempotencyKey) ??
       `settlement:${context.mealSessionId}:${input.memberId}`;
-    const existingByKey =
-      await settlementRepository.findExistingIdempotencyKey(
-        context.tenantId,
-        idempotencyKey,
-      );
+    const existingByKey = await settlementRepository.findExistingIdempotencyKey(
+      context.tenantId,
+      idempotencyKey,
+    );
     if (existingByKey) {
       if (!this.isSameIdempotentRequest(existingByKey, input, context)) {
         throw new ApiError(
@@ -424,8 +442,7 @@ class SettlementService {
             status: "PENDING",
             paymentMethodId: linkedPaymentMethod?.id ?? null,
             paymentMethod: input.paymentMethod,
-            paymentProviderSnapshot:
-              linkedPaymentMethod?.provider ?? null,
+            paymentProviderSnapshot: linkedPaymentMethod?.provider ?? null,
             accountLast4: linkedPaymentMethod?.accountLast4 ?? null,
             transactionReference: normalizeOptionalText(
               input.transactionReference,
@@ -513,10 +530,14 @@ class SettlementService {
     return this.createFromCalculation(input, context);
   }
 
-  async getSettlements(
-    scope: ISettlementScope,
-    query: ISettlementListQuery,
+  async createSelfServiceSettlement(
+    input: ICreateSettlementInput,
+    context: ISettlementContext,
   ) {
+    return this.createFromCalculation(input, context, "member");
+  }
+
+  async getSettlements(scope: ISettlementScope, query: ISettlementListQuery) {
     const result = await settlementRepository.findSettlements(scope, query);
     return {
       ...result,
@@ -568,10 +589,7 @@ class SettlementService {
 
       const statusCount = statusTotals[status];
       statusCount.count += count;
-      statusCents.set(
-        status,
-        (statusCents.get(status) ?? 0n) + cents,
-      );
+      statusCents.set(status, (statusCents.get(status) ?? 0n) + cents);
 
       const methodCount = paymentMethodTotals[paymentMethod];
       methodCount.count += count;
@@ -614,10 +632,7 @@ class SettlementService {
         throw new ApiError(404, "Settlement not found.");
       }
       if (settlement.status !== "PENDING") {
-        throw new ApiError(
-          409,
-          "Only pending settlements can be updated.",
-        );
+        throw new ApiError(409, "Only pending settlements can be updated.");
       }
 
       const updates: IUpdateSettlementInput = {};
@@ -772,10 +787,7 @@ class SettlementService {
         throw new ApiError(404, "Settlement not found.");
       }
       if (record.status !== "DISPUTED") {
-        throw new ApiError(
-          409,
-          "Only disputed settlements can be resolved.",
-        );
+        throw new ApiError(409, "Only disputed settlements can be resolved.");
       }
 
       const now = new Date();

@@ -40,9 +40,7 @@ class SettlementController {
       role: context.role,
       requestId: requestId ? requestId.slice(0, 100) : null,
       ipAddress:
-        typeof clientIp === "string" && clientIp.length <= 45
-          ? clientIp
-          : null,
+        typeof clientIp === "string" && clientIp.length <= 45 ? clientIp : null,
       userAgent: userAgent ? userAgent.slice(0, 65_535) : null,
     };
   }
@@ -85,41 +83,73 @@ class SettlementController {
       data: result.settlement,
     });
   });
+  createSelfService = asyncHandler(async (req: Request, res: Response) => {
+    const body = createSettlementFromCalculationSchema.parse(req.body);
 
-  createFromCalculation = asyncHandler(
-    async (req: Request, res: Response) => {
-      const body = createSettlementFromCalculationSchema.parse(req.body);
-      const input = {
-        memberId: body.memberId,
-        payerId: body.payerId,
-        payeeId: body.payeeId,
-        paymentMethod: body.paymentMethod,
-        ...(body.paymentMethodId !== undefined && {
-          paymentMethodId: body.paymentMethodId,
-        }),
-        ...(body.transactionReference !== undefined && {
-          transactionReference: body.transactionReference,
-        }),
-        ...(body.note !== undefined && { note: body.note }),
-        ...(body.idempotencyKey !== undefined && {
-          idempotencyKey: body.idempotencyKey,
-        }),
-      };
-      const result =
-        await settlementService.createSettlementFromCalculation(
-          input,
-          this.getContext(req),
-        );
+    const input = {
+      memberId: body.memberId,
+      payerId: body.payerId,
+      payeeId: body.payeeId,
+      paymentMethod: body.paymentMethod,
+      ...(body.paymentMethodId !== undefined && {
+        paymentMethodId: body.paymentMethodId,
+      }),
+      ...(body.transactionReference !== undefined && {
+        transactionReference: body.transactionReference,
+      }),
+      ...(body.note !== undefined && {
+        note: body.note,
+      }),
+      ...(body.idempotencyKey !== undefined && {
+        idempotencyKey: body.idempotencyKey,
+      }),
+    };
 
-      return sendResponse(res, {
-        statusCode: result.created ? 201 : 200,
-        message: result.created
-          ? "Settlement created from monthly calculation."
-          : "Existing settlement returned for this idempotency key.",
-        data: result.settlement,
-      });
-    },
-  );
+    const result = await settlementService.createSelfServiceSettlement(
+      input,
+      this.getContext(req),
+    );
+
+    return sendResponse(res, {
+      statusCode: result.created ? 201 : 200,
+      message: result.created
+        ? "Settlement created successfully."
+        : "Existing settlement returned for this idempotency key.",
+      data: result.settlement,
+    });
+  });
+
+  createFromCalculation = asyncHandler(async (req: Request, res: Response) => {
+    const body = createSettlementFromCalculationSchema.parse(req.body);
+    const input = {
+      memberId: body.memberId,
+      payerId: body.payerId,
+      payeeId: body.payeeId,
+      paymentMethod: body.paymentMethod,
+      ...(body.paymentMethodId !== undefined && {
+        paymentMethodId: body.paymentMethodId,
+      }),
+      ...(body.transactionReference !== undefined && {
+        transactionReference: body.transactionReference,
+      }),
+      ...(body.note !== undefined && { note: body.note }),
+      ...(body.idempotencyKey !== undefined && {
+        idempotencyKey: body.idempotencyKey,
+      }),
+    };
+    const result = await settlementService.createSettlementFromCalculation(
+      input,
+      this.getContext(req),
+    );
+
+    return sendResponse(res, {
+      statusCode: result.created ? 201 : 200,
+      message: result.created
+        ? "Settlement created from monthly calculation."
+        : "Existing settlement returned for this idempotency key.",
+      data: result.settlement,
+    });
+  });
 
   getAll = asyncHandler(async (req: Request, res: Response) => {
     const query = settlementListQuerySchema.parse(req.query);
@@ -227,8 +257,7 @@ class SettlementController {
 
   resolveDispute = asyncHandler(async (req: Request, res: Response) => {
     const { id } = settlementIdParamSchema.parse(req.params);
-    const { outcome, reason } =
-      resolveSettlementDisputeSchema.parse(req.body);
+    const { outcome, reason } = resolveSettlementDisputeSchema.parse(req.body);
     const settlement = await settlementService.resolveSettlementDispute(
       id,
       outcome,
