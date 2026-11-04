@@ -58,8 +58,6 @@ export const SettlementBanner = ({
       </div>
     </div>
 
-    {action && (
-      <div className="shrink-0 self-start sm:self-center">{action}</div>
-    )}
+    {action && <div className="shrink-0 self-end sm:self-center">{action}</div>}
   </div>
 );

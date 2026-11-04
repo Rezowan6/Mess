@@ -65,7 +65,11 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
             title="Payment Verified"
             description="Your settlement has been successfully completed."
             action={
-              <Badge variant="soft-success" leftIcon={<CheckCircle2 />}>
+              <Badge
+                size="sm"
+                variant="soft-success"
+                leftIcon={<CheckCircle2 />}
+              >
                 Verified
               </Badge>
             }
