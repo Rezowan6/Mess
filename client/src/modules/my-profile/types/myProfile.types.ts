@@ -17,6 +17,15 @@ export interface mealSummary {
   total: number;
 }
 
+export interface IMyProfileSettlement {
+  id: string;
+  memberId: number;
+  payerId: number;
+  payeeId: number;
+  amount: string;
+  status: "PENDING" | "AWAITING_CONFIRMATION";
+}
+
 export interface IMyProfile {
   member: {
     id: number;
@@ -60,4 +69,6 @@ export interface IMyProfile {
     dinner: string;
     guestMeal: string;
   }[];
+
+  settlement: IMyProfileSettlement | null;
 }

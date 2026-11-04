@@ -55,10 +55,7 @@ class SettlementRepository extends BaseRepository<Settlement> {
     return conditions;
   }
 
-  async findSettlements(
-    scope: ISettlementScope,
-    query: ISettlementListQuery,
-  ) {
+  async findSettlements(scope: ISettlementScope, query: ISettlementListQuery) {
     const search = query.search?.trim();
     const conditions = this.buildConditions(scope, query);
     if (search) {
@@ -187,10 +184,7 @@ class SettlementRepository extends BaseRepository<Settlement> {
     });
   }
 
-  async lockMealSession(
-    scope: ISettlementScope,
-    transaction: Transaction,
-  ) {
+  async lockMealSession(scope: ISettlementScope, transaction: Transaction) {
     return MealSession.findOne({
       where: { id: scope.mealSessionId, tenantId: scope.tenantId },
       transaction,
@@ -220,6 +214,26 @@ class SettlementRepository extends BaseRepository<Settlement> {
       count: String(row.get("settlementCount") ?? "0"),
       amount: String(row.get("totalAmount") ?? "0"),
     }));
+  }
+
+  async findActionableSettlementForMember(
+    scope: ISettlementScope,
+    memberId: number,
+  ) {
+    return this.findOneWithOptions({
+      where: {
+        ...scope,
+        memberId,
+        status: {
+          [Op.in]: ["PENDING", "AWAITING_CONFIRMATION"],
+        },
+      },
+      attributes: ["id", "memberId", "payerId", "payeeId", "amount", "status"],
+      order: [
+        ["createdAt", "DESC"],
+        ["id", "DESC"],
+      ],
+    });
   }
 }
 

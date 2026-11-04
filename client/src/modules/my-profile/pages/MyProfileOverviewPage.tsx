@@ -6,6 +6,7 @@ import { MyProfileRecentDeposits } from "../components/MyProfileRecentDeposits";
 import { MyProfileOverviewSkeleton } from "../components/skeleton/MyProfileOverviewSkeleton";
 import { MY_PROFILE_MESSAGES } from "../configs/myProfile.messages";
 import { useMyProfile } from "../hooks/useMyProfile";
+import { MyProfileSettlementAction } from "../components/MyProfileSettlementAction";
 
 export const MyProfileOverviewPage = () => {
   const { data, isPending, isError, refetch } = useMyProfile();
@@ -34,9 +35,17 @@ export const MyProfileOverviewPage = () => {
     return <EmptyState title={title} description={description} />;
   }
 
+  console.log(profile);
+
   return (
     <div className="space-y-6">
       <MyProfileFinancialSummary summary={profile.summary} />
+
+      <MyProfileSettlementAction
+        memberId={profile.member.id}
+        summary={profile.summary}
+        settlement={profile.settlement}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <MyProfileMealBreakdown summary={profile.mealSummary} />

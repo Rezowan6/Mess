@@ -4,6 +4,7 @@ import { monthlyCalculationRepository } from "../monthlyCalculation/monthlyCalcu
 import { partyExpenseRepository } from "../PartyExpense/partyExpense.repository.js";
 import { partyExpenseMemberRepository } from "../PartyExpenseMember/partyExpenseMember.repository.js";
 import { riceRepository } from "../rice/rice.repository.js";
+import { settlementRepository } from "../settlement/settlement.repository.js";
 import { soldProductRepository } from "../soldProduct/soldProduct.repository.js";
 import { myProfileRepository } from "./myProfile.repository.js";
 
@@ -33,6 +34,7 @@ class MyProfileService {
       soldProduct,
       eggs,
       totalRiceExpense,
+      activeSettlement,
     ] = await Promise.all([
       myProfileRepository.getMyProfileUser({
         tenantId,
@@ -90,6 +92,11 @@ class MyProfileService {
         memberId: userId,
       }),
       riceRepository.getTotalRiceExpense(tenantId, mealSessionId),
+
+      settlementRepository.findActionableSettlementForMember(
+        { tenantId, mealSessionId },
+        userId,
+      ),
     ]);
 
     // egg related calculation
@@ -173,6 +180,17 @@ class MyProfileService {
         eggRate: currentEggRate,
         eggCost: myEggCost,
       },
+
+      settlement: activeSettlement
+        ? {
+            id: String(activeSettlement.id),
+            memberId: activeSettlement.memberId,
+            payerId: activeSettlement.payerId,
+            payeeId: activeSettlement.payeeId,
+            amount: String(activeSettlement.amount),
+            status: activeSettlement.status,
+          }
+        : null,
 
       eggs,
       deposits,

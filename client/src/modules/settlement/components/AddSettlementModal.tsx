@@ -93,6 +93,9 @@ export const SettlementFormModal = ({
   useEffect(() => {
     if (!isOpen) return;
 
+    const memberBalance = member ? Number(member.balance) : 0;
+    const memberOwes = memberBalance < 0;
+
     reset(
       settlement
         ? {
@@ -108,9 +111,9 @@ export const SettlementFormModal = ({
           ? {
               ...DEFAULT_VALUES,
               memberId: member.userId,
-              payerId: currentUserId,
-              payeeId: member.userId,
-              amount: Math.abs(Number(member.balance ?? 0)),
+              payerId: memberOwes ? member.userId : currentUserId,
+              payeeId: memberOwes ? currentUserId : member.userId,
+              amount: Math.abs(memberBalance),
             }
           : {
               ...DEFAULT_VALUES,

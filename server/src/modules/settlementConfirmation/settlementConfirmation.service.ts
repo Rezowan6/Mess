@@ -4,7 +4,10 @@ import { settlementRepository } from "@/modules/settlement/settlement.repository
 import { auditLogService } from "@/modules/auditLog/auditLog.service.js";
 import { Notification } from "@/modules/notification/notification.interface.js";
 import { notificationService } from "@/modules/notification/notification.service.js";
-import { RealtimeAction, RealtimeResource } from "@/socket/realtime.constant.js";
+import {
+  RealtimeAction,
+  RealtimeResource,
+} from "@/socket/realtime.constant.js";
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { ApiError } from "@/utils/ApiError.js";
@@ -23,6 +26,7 @@ import type {
   SettlementPartyRole,
 } from "./settlementConfirmation.interface.js";
 import { settlementConfirmationRepository } from "./settlementConfirmation.repository.js";
+import { getAppDate } from "@/utils/date.util.js";
 
 interface IConfirmationOperation {
   action: SettlementConfirmationAction;
@@ -71,10 +75,7 @@ const resolvePartyRole = (
 };
 
 const validateSettlementId = (id: string): void => {
-  if (
-    !/^[1-9]\d{0,18}$/.test(id) ||
-    BigInt(id) > 9_223_372_036_854_775_807n
-  ) {
+  if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9_223_372_036_854_775_807n) {
     throw new ApiError(400, "Invalid settlement ID.");
   }
 };
@@ -161,7 +162,10 @@ class SettlementConfirmationService {
             transaction,
           );
         if (duplicate) {
-          throw new ApiError(409, "This confirmation action was already submitted.");
+          throw new ApiError(
+            409,
+            "This confirmation action was already submitted.",
+          );
         }
 
         if (!operation.allowedSettlementStatuses.includes(settlement.status)) {
@@ -171,23 +175,23 @@ class SettlementConfirmationService {
           );
         }
 
-        const now = new Date();
-        const confirmation = await settlementConfirmationRepository.createConfirmation(
-          {
-            tenantId: context.tenantId,
-            settlementId,
-            userId: context.userId,
-            partyRole,
-            action: operation.action,
-            status: operation.status,
-            note: operation.reason ?? operation.note,
-            ipAddress: context.ipAddress,
-            userAgent: context.userAgent,
-            confirmedAt:
-              operation.status === "PENDING" ? null : now,
-          },
-          transaction,
-        );
+        const now = getAppDate();
+        const confirmation =
+          await settlementConfirmationRepository.createConfirmation(
+            {
+              tenantId: context.tenantId,
+              settlementId,
+              userId: context.userId,
+              partyRole,
+              action: operation.action,
+              status: operation.status,
+              note: operation.reason ?? operation.note,
+              ipAddress: context.ipAddress,
+              userAgent: context.userAgent,
+              confirmedAt: operation.status === "PENDING" ? null : now,
+            },
+            transaction,
+          );
 
         const previousStatus = settlement.status;
         const updates: Record<string, unknown> = {
@@ -253,7 +257,10 @@ class SettlementConfirmationService {
       });
     } catch (error) {
       if (error instanceof UniqueConstraintError) {
-        throw new ApiError(409, "This confirmation action was already submitted.");
+        throw new ApiError(
+          409,
+          "This confirmation action was already submitted.",
+        );
       }
       throw error;
     }
@@ -382,11 +389,7 @@ class SettlementConfirmationService {
     return this.submitAction(settlementId, context, {
       action: "DISPUTED",
       status: "DISPUTED",
-      allowedSettlementStatuses: [
-        "PENDING",
-        "PAID",
-        "AWAITING_CONFIRMATION",
-      ],
+      allowedSettlementStatuses: ["PENDING", "PAID", "AWAITING_CONFIRMATION"],
       nextSettlementStatus: "DISPUTED",
       note: input.reason,
       reason: input.reason,
@@ -407,7 +410,10 @@ class SettlementConfirmationService {
       !isManagerOrAdmin(context.role) &&
       !isSettlementParty(settlement, context.userId)
     ) {
-      throw new ApiError(403, "You cannot view this settlement's confirmations.");
+      throw new ApiError(
+        403,
+        "You cannot view this settlement's confirmations.",
+      );
     }
 
     return settlement;
