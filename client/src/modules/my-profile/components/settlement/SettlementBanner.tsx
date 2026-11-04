@@ -1,8 +1,13 @@
 import type { ReactNode } from "react";
+import { CheckCircle2, Clock3, Ban, AlertCircle } from "lucide-react";
 
+import { Badge } from "@/shared/components/ui/Badge";
 import { cn } from "@/shared/utils/cn";
 
 type BannerTone = "success" | "warning" | "info";
+
+type SettlementBannerStatus =
+  "PENDING" | "AWAITING_CONFIRMATION" | "COMPLETED" | "CANCELLED" | "DISPUTED";
 
 const TONE_CLASSES: Record<BannerTone, { box: string; icon: string }> = {
   success: {
@@ -24,18 +29,65 @@ interface Props {
   icon: ReactNode;
   title: string;
   description: string;
+  status?: SettlementBannerStatus;
   action?: ReactNode;
 }
+
+const SettlementStatusBadge = ({
+  status,
+}: {
+  status: SettlementBannerStatus;
+}) => {
+  switch (status) {
+    case "COMPLETED":
+      return (
+        <Badge
+          size="sm"
+          variant="soft-success"
+          leftIcon={<CheckCircle2 size={13} />}
+        >
+          Completed
+        </Badge>
+      );
+
+    case "CANCELLED":
+      return (
+        <Badge size="sm" variant="soft-error" leftIcon={<Ban size={13} />}>
+          Cancelled
+        </Badge>
+      );
+
+    case "DISPUTED":
+      return (
+        <Badge
+          size="sm"
+          variant="soft-warning"
+          leftIcon={<AlertCircle size={13} />}
+        >
+          Disputed
+        </Badge>
+      );
+
+    default:
+      return (
+        <Badge size="sm" variant="soft-warning" leftIcon={<Clock3 size={13} />}>
+          Pending...
+        </Badge>
+      );
+  }
+};
 
 export const SettlementBanner = ({
   tone,
   icon,
   title,
   description,
+  status,
   action,
 }: Props) => (
   <div
     role="status"
+    aria-live="polite"
     className={cn(
       "flex flex-col gap-3 rounded-theme-xl border p-4 sm:flex-row sm:items-center sm:justify-between",
       TONE_CLASSES[tone].box,
@@ -58,6 +110,11 @@ export const SettlementBanner = ({
       </div>
     </div>
 
-    {action && <div className="shrink-0 self-end sm:self-center">{action}</div>}
+    {(status || action) && (
+      <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+        {status && <SettlementStatusBadge status={status} />}
+        {action}
+      </div>
+    )}
   </div>
 );

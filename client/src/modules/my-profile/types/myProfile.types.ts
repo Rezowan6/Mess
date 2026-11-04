@@ -1,3 +1,8 @@
+import type { SETTLEMENT_STATUS } from "@/shared/constants/settlement.constants";
+
+type SettlementStatus =
+  (typeof SETTLEMENT_STATUS)[keyof typeof SETTLEMENT_STATUS];
+
 export interface IMealCalculationSummary {
   totalMeal: number;
   deposit: number;
@@ -23,7 +28,7 @@ export interface IMyProfileSettlement {
   payerId: number;
   payeeId: number;
   amount: string;
-  status: "PENDING" | "AWAITING_CONFIRMATION" | "COMPLETED";
+  status: SettlementStatus;
 }
 
 export interface IMyProfile {

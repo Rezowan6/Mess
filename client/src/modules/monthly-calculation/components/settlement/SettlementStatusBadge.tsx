@@ -2,7 +2,7 @@ import { CheckCircle2, Clock } from "lucide-react";
 import { Badge } from "@/shared/components/ui/Badge";
 
 interface SettlementStatusBadgeProps {
-  status: "AWAITING_CONFIRMATION" | "COMPLETED";
+  status: "AWAITING_CONFIRMATION" | "COMPLETED" | "CANCELLED" | "DISPUTED";
 }
 
 export const SettlementStatusBadge = ({

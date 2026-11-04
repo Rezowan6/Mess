@@ -8,6 +8,8 @@ import type { IMyProfile } from "../types/myProfile.types";
 export type ProfileSettlementState =
   | { kind: "none" }
   | { kind: "completed" }
+  | { kind: "disputed" }
+  | { kind: "cancelled" }
   | { kind: "can-pay"; hasRecipient: boolean }
   | { kind: "can-mark-paid"; settlementId: string }
   | { kind: "waiting-for-payee" }
@@ -52,6 +54,12 @@ export const getProfileSettlementState = (
       }
 
       return isPayee ? { kind: "waiting-for-payer" } : { kind: "none" };
+
+    case SETTLEMENT_STATUS.DISPUTED:
+      return { kind: "disputed" };
+
+    case SETTLEMENT_STATUS.CANCELLED:
+      return { kind: "cancelled" };
 
     case SETTLEMENT_STATUS.AWAITING_CONFIRMATION:
       if (isPayee) {

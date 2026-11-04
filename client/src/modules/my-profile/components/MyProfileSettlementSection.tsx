@@ -1,6 +1,8 @@
 import {
   BadgeCheck,
+  Ban,
   CheckCircle2,
+  CircleAlert,
   Clock3,
   HandCoins,
   Wallet,
@@ -10,9 +12,11 @@ import { useMemo, useState } from "react";
 import { useAuthStore } from "@/modules/auth/store/auth.store";
 import { MemberSettlementRequestModal } from "@/modules/settlement/components/MemberSettlementRequestModal";
 import { SettlementConfirmationActionModal } from "@/modules/settlement-confirmation/components/SettlementConfirmationActionModal";
-import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
-import { CONFIRMATION_ACTION } from "@/shared/constants/settlement.constants";
+import {
+  CALCULATION_STATUS,
+  CONFIRMATION_ACTION,
+} from "@/shared/constants/settlement.constants";
 
 import type { IMyProfile } from "../types/myProfile.types";
 import {
@@ -64,15 +68,18 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
             icon={<CheckCircle2 />}
             title="Payment Verified"
             description="Your settlement has been successfully completed."
-            action={
-              <Badge
-                size="sm"
-                variant="soft-success"
-                leftIcon={<CheckCircle2 />}
-              >
-                Verified
-              </Badge>
-            }
+            status="COMPLETED"
+          />
+        );
+
+      case "disputed":
+        return (
+          <SettlementBanner
+            tone="warning"
+            icon={<CircleAlert />}
+            title="Settlement Disputed"
+            description="This settlement has been disputed and requires review."
+            status="PENDING"
           />
         );
 
@@ -125,7 +132,8 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
             tone="info"
             icon={<Clock3 />}
             title="Waiting for confirmation"
-            description="You marked this payment as paid. It will be completed when the other person confirms it."
+            description="Your payment is waiting for the other party to confirm."
+            status="AWAITING_CONFIRMATION"
           />
         );
 
@@ -146,6 +154,7 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
             icon={<BadgeCheck />}
             title="Payment is waiting for confirmation"
             description="Confirm that you received the settlement payment."
+            status="AWAITING_CONFIRMATION"
             action={
               <Button
                 type="button"
@@ -154,6 +163,29 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
               >
                 Confirm received
               </Button>
+            }
+          />
+        );
+
+      case "cancelled":
+        return (
+          <SettlementBanner
+            tone="warning"
+            icon={<Ban />}
+            title="Settlement Cancelled"
+            description="This settlement was cancelled. You can create a new payment request."
+            status="PENDING"
+            action={
+              state.kind === "cancelled" &&
+              profile.summary.status === CALCULATION_STATUS.PAYABLE ? (
+                <Button
+                  type="button"
+                  variant="pay"
+                  onClick={() => setActiveModal("pay")}
+                >
+                  Pay Again
+                </Button>
+              ) : undefined
             }
           />
         );
