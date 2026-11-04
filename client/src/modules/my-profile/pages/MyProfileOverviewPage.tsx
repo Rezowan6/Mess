@@ -11,6 +11,7 @@ import { MyProfileOverviewSkeleton } from "../components/skeleton/MyProfileOverv
 import { MY_PROFILE_MESSAGES } from "../configs/myProfile.messages";
 import { useMyProfile } from "../hooks/useMyProfile";
 import { MemberSettlementRequestModal } from "@/modules/settlement/components/MemberSettlementRequestModal";
+import { CheckCircle2 } from "lucide-react";
 
 export const MyProfileOverviewPage = () => {
   const [isSettlementModalOpen, setIsSettlementModalOpen] = useState(false);
@@ -54,10 +55,29 @@ export const MyProfileOverviewPage = () => {
       ? profile.settlement.id
       : null;
 
-  // console.log({ canPay, receiveSettlementId });
-
   return (
     <div className="space-y-6">
+      {profile.settlement?.status === "COMPLETED" && (
+        <div className="flex flex-col gap-3 rounded-theme-xl border border-theme-success/20 bg-theme-success-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-theme-success/10">
+              <CheckCircle2 className="h-6 w-6 text-theme-success" />
+            </div>
+
+            <div>
+              <p className="font-semibold text-theme-text">Payment Verified</p>
+              <p className="text-sm text-theme-text-muted">
+                Your settlement has been successfully completed.
+              </p>
+            </div>
+          </div>
+
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-theme-success/10 px-3 py-1.5 text-sm font-semibold text-theme-success">
+            <CheckCircle2 className="h-4 w-4" />
+            Verified
+          </span>
+        </div>
+      )}
       {canPay && (
         <div className="flex flex-col gap-3 rounded-theme-xl border border-theme-warning/20 bg-theme-warning-soft p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -70,11 +90,11 @@ export const MyProfileOverviewPage = () => {
           </div>
           <Button
             type="button"
-            variant="primary"
+            variant="pay"
             onClick={() => setIsSettlementModalOpen(true)}
             disabled={!profile.settlementRecipientId}
           >
-            Settle balance
+            Pay
           </Button>
         </div>
       )}
@@ -91,7 +111,7 @@ export const MyProfileOverviewPage = () => {
           </div>
           <Button
             type="button"
-            variant="primary"
+            variant="premium"
             onClick={() => setIsConfirmationModalOpen(true)}
           >
             Confirm received

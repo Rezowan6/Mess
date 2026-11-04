@@ -23,7 +23,7 @@ export interface IMyProfileSettlement {
   payerId: number;
   payeeId: number;
   amount: string;
-  status: "PENDING" | "AWAITING_CONFIRMATION";
+  status: "PENDING" | "AWAITING_CONFIRMATION" | "COMPLETED";
 }
 
 export interface IMyProfile {
