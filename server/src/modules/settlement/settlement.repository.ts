@@ -178,9 +178,44 @@ class SettlementRepository extends BaseRepository<Settlement> {
     transaction: Transaction,
   ) {
     return this.findOneWithOptions({
-      where: { ...scope, memberId },
+      where: {
+        ...scope,
+        memberId,
+        status: { [Op.notIn]: ["CANCELLED", "EXPIRED"] },
+      },
       transaction,
       lock: transaction.LOCK.UPDATE,
+    });
+  }
+
+  async findCurrentSettlementForMember(
+    scope: ISettlementScope,
+    memberId: number,
+  ) {
+    return this.findOneWithOptions({
+      where: {
+        ...scope,
+        memberId,
+        status: { [Op.notIn]: ["CANCELLED", "EXPIRED"] },
+      },
+      order: [["id", "DESC"]],
+    });
+  }
+
+  async findSettlementsForMembers(
+    scope: ISettlementScope,
+    memberIds: number[],
+  ) {
+    const uniqueMemberIds = [...new Set(memberIds)];
+    if (uniqueMemberIds.length === 0) return [];
+
+    return this.findAll({
+      where: {
+        ...scope,
+        memberId: { [Op.in]: uniqueMemberIds },
+        status: { [Op.notIn]: ["CANCELLED", "EXPIRED"] },
+      },
+      order: [["id", "DESC"]],
     });
   }
 
@@ -214,60 +249,6 @@ class SettlementRepository extends BaseRepository<Settlement> {
       count: String(row.get("settlementCount") ?? "0"),
       amount: String(row.get("totalAmount") ?? "0"),
     }));
-  }
-
-  async findActionableSettlementForMember(
-    scope: ISettlementScope,
-    memberId: number,
-  ) {
-    return this.findOneWithOptions({
-      where: {
-        ...scope,
-        memberId,
-        status: {
-          [Op.in]: ["PENDING", "AWAITING_CONFIRMATION"],
-        },
-      },
-      attributes: ["id", "memberId", "payerId", "payeeId", "amount", "status"],
-      order: [
-        ["createdAt", "DESC"],
-        ["id", "DESC"],
-      ],
-    });
-  }
-
-  async findCurrentSettlementForMember(
-    scope: ISettlementScope,
-    memberId: number,
-  ) {
-    return this.findOneWithOptions({
-      where: {
-        ...scope,
-        memberId,
-      },
-      order: [["id", "DESC"]],
-    });
-  }
-
-  async findSettlementsForMembers(
-    scope: ISettlementScope,
-    memberIds: number[],
-  ) {
-    const uniqueMemberIds = [...new Set(memberIds)];
-
-    if (uniqueMemberIds.length === 0) {
-      return [];
-    }
-
-    return this.findAll({
-      where: {
-        ...scope,
-        memberId: {
-          [Op.in]: uniqueMemberIds,
-        },
-      },
-      order: [["id", "DESC"]],
-    });
   }
 }
 

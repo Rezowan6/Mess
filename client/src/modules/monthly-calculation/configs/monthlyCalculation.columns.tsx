@@ -3,7 +3,6 @@ import { Button } from "@/shared/components/ui/Button";
 import { MemberAvatar } from "@/shared/components/ui/MemberAvatar";
 import type { TableColumn } from "@/shared/components/ui/Table";
 import { formatTaka } from "@/shared/utils/format.utils";
-import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 
 import type { IMonthlyCalculationMember } from "../types/monthlyCalculation.types";
 
@@ -35,6 +34,7 @@ export const useMonthlyCalculationColumns = ({
     {
       key: "name",
       title: "Member",
+      sticky: true,
       render: (member) => (
         <MemberAvatar name={member.name} avatar={member.avatar} />
       ),
@@ -131,11 +131,14 @@ export const useMonthlyCalculationColumns = ({
                 Boolean(onPay) &&
                 member.status === "Received" &&
                 member.settlementId === null;
+
               const canConfirmReceived =
                 Boolean(onConfirmReceived) &&
+                member.status === "Payable" &&
                 member.settlementId !== null &&
                 member.settlementStatus === "AWAITING_CONFIRMATION" &&
-                member.payeeId === currentUserId;
+                currentUserId !== undefined &&
+                Number(member.payeeId) === Number(currentUserId);
 
               if (!canPay && !canConfirmReceived) {
                 return <span className="text-theme-text-muted">—</span>;
@@ -146,24 +149,22 @@ export const useMonthlyCalculationColumns = ({
                   {canPay && (
                     <Button
                       type="button"
-                      variant="ghost"
-                      className="text-theme-success"
-                      tooltip="Pay this member"
+                      variant="pay"
                       aria-label={`Pay ${member.name}`}
-                      leftIcon={<ArrowUpRight size={15} />}
                       onClick={() => onPay?.(member)}
-                    />
+                    >
+                      Pay
+                    </Button>
                   )}
                   {canConfirmReceived && (
                     <Button
                       type="button"
-                      variant="ghost"
-                      className="text-theme-success"
-                      tooltip="Confirm payment received"
+                      variant="premium"
                       aria-label={`Confirm payment received from ${member.name}`}
-                      leftIcon={<CheckCircle2 size={15} />}
                       onClick={() => onConfirmReceived?.(member)}
-                    />
+                    >
+                      Recived
+                    </Button>
                   )}
                 </div>
               );

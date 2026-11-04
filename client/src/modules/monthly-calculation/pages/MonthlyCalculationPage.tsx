@@ -68,9 +68,15 @@ export const MonthlyCalculationPage = () => {
         }
       >
         <MonthlyCalculationTable
-          onPay={(member) => setSelectedMember(member)}
-          onConfirmReceived={(member) =>
-            setSelectedConfirmationId(member.settlementId)
+          onPay={
+            can(PERMISSIONS.SETTLEMENT_CREATE)
+              ? (member) => setSelectedMember(member)
+              : undefined
+          }
+          onConfirmReceived={
+            can(PERMISSIONS.SETTLEMENT_CREATE)
+              ? (member) => setSelectedConfirmationId(member.settlementId)
+              : undefined
           }
         />
 

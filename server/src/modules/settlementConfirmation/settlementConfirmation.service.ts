@@ -26,7 +26,6 @@ import type {
   SettlementPartyRole,
 } from "./settlementConfirmation.interface.js";
 import { settlementConfirmationRepository } from "./settlementConfirmation.repository.js";
-import { getAppDate } from "@/utils/date.util.js";
 
 interface IConfirmationOperation {
   action: SettlementConfirmationAction;
@@ -175,7 +174,7 @@ class SettlementConfirmationService {
           );
         }
 
-        const now = getAppDate();
+        const now = new Date();
         const confirmation =
           await settlementConfirmationRepository.createConfirmation(
             {

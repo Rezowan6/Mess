@@ -43,7 +43,7 @@ export const MemberSettlementRequestModal = ({
         note: "Settlement request submitted from My Profile.",
       },
       {
-        onSuccess: (response: any) => {
+        onSuccess: (response) => {
           confirmationMutation.mutate(
             {
               settlementId: response.data.id,
