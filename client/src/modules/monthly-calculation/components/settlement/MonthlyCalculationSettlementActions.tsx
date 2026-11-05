@@ -2,6 +2,7 @@ import { CheckCircle2, Clock } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
+
 import type { IMonthlyCalculationMember } from "../../types/monthlyCalculation.types";
 
 interface Props {
@@ -44,35 +45,59 @@ export const MonthlyCalculationSettlementActions = ({
   onConfirmReceived,
 }: Props) => {
   const settlementStatus = member.settlementStatus;
-  const hasSettlement = member.settlementId !== null;
+  const hasSettlement = Boolean(member.settlementId);
 
+  const normalizedRole = String(currentUserRole ?? "")
+    .trim()
+    .toUpperCase();
+
+  const isManager = normalizedRole === "MANAGER";
+
+  const isCurrentUser = Number(member.userId) === Number(currentUserId);
+
+  const isCurrentUserPayer =
+    currentUserId !== undefined &&
+    Number(member.payerId) === Number(currentUserId);
+
+  const isCurrentUserPayee =
+    currentUserId !== undefined &&
+    Number(member.payeeId) === Number(currentUserId);
+
+  /*
+   * Manager pays a member whose balance is Received.
+   *
+   * Manager's own Payable balance is intentionally excluded here.
+   * That payment is made from My Profile and requires Admin approval.
+   */
   const canPay =
     Boolean(onPay) &&
-    ((member.status === "Received" &&
-      Number(member.userId) !== Number(currentUserId)) ||
-      (member.status === "Payable" &&
-        currentUserRole === "manager" &&
-        Number(member.userId) === Number(currentUserId))) &&
+    member.status === "Received" &&
+    !isCurrentUser &&
     !hasSettlement;
 
+  /*
+   * Member/manager receives money from the payer.
+   * Existing confirmation flow remains unchanged.
+   */
   const canConfirmReceived =
     Boolean(onConfirmReceived) &&
     member.status === "Payable" &&
     hasSettlement &&
     settlementStatus === "AWAITING_CONFIRMATION" &&
-    currentUserId !== undefined &&
     Number(member.payerId) === Number(member.userId) &&
-    Number(member.payeeId) === Number(currentUserId);
+    isCurrentUserPayee;
 
+  /*
+   * Show Pending after the current manager has submitted a payment.
+   *
+   * This preserves the existing Manager → Member flow.
+   * It also prevents the Pay button from appearing again while pending.
+   */
   const managerPaymentPending =
-    (member.status === "Received" || member.status === "Payable") &&
+    isManager &&
     hasSettlement &&
     settlementStatus === "AWAITING_CONFIRMATION" &&
-    currentUserId !== undefined &&
-    Number(member.payerId) === Number(currentUserId) &&
-    (Number(member.payeeId) === Number(member.userId) ||
-      (currentUserRole === "manager" &&
-        Number(member.userId) === Number(currentUserId)));
+    isCurrentUserPayer;
 
   if (settlementStatus === "COMPLETED") {
     return <SettlementStatusBadge status="COMPLETED" />;

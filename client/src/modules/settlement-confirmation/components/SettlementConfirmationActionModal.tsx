@@ -124,7 +124,7 @@ export const SettlementConfirmationActionModal = ({
     >
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
         <div className="flex items-start gap-3 rounded-theme-lg border border-theme-border bg-theme-surface p-3.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-theme-md bg-theme-primary/10 text-theme-primary">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-theme-md bg-theme-brand/10 text-theme-brand">
             <ShieldCheck size={19} />
           </span>
           <div className="space-y-1">
@@ -166,8 +166,8 @@ export const SettlementConfirmationActionModal = ({
                   className={cn(
                     "relative flex min-h-20 flex-col items-start gap-1.5 rounded-theme-lg border p-2.5 text-left transition-all duration-200 sm:p-3",
                     selected
-                      ? "border-theme-primary bg-theme-primary/5 ring-1 ring-theme-primary/20"
-                      : "border-theme-border bg-theme-surface hover:border-theme-primary/40 hover:bg-theme-surface-hover",
+                      ? "border-theme-brand bg-theme-brand/5 ring-1 ring-theme-brand/20"
+                      : "border-theme-border bg-theme-surface hover:border-theme-brand/40 hover:bg-theme-surface-hover",
                     isPending && "cursor-not-allowed opacity-60",
                   )}
                 >
@@ -176,7 +176,7 @@ export const SettlementConfirmationActionModal = ({
                       className={cn(
                         "text-xs font-semibold sm:text-sm",
                         selected
-                          ? "text-theme-primary"
+                          ? "text-theme-brand"
                           : destructive
                             ? "text-theme-danger"
                             : "text-theme-text",
@@ -187,7 +187,7 @@ export const SettlementConfirmationActionModal = ({
                     {selected ? (
                       <CheckCircle2
                         size={16}
-                        className="shrink-0 text-theme-primary"
+                        className="shrink-0 text-theme-brand"
                       />
                     ) : (
                       <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-theme-border" />
@@ -216,7 +216,6 @@ export const SettlementConfirmationActionModal = ({
             label="Settlement ID"
             placeholder="Enter settlement ID"
             autoComplete="off"
-            required
             disabled={isPending}
             error={form.formState.errors.settlementId?.message}
             {...form.register("settlementId")}

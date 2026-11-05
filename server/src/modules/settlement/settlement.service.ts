@@ -217,8 +217,7 @@ class SettlementService {
       if (
         context.role === MemberRole.MANAGER &&
         input.memberId === context.userId &&
-        input.payerId === context.userId &&
-        input.payeeId === context.userId
+        input.payerId === context.userId
       ) {
         const admin = await membershipRepository.findActiveAdmin(
           context.tenantId,
@@ -558,7 +557,9 @@ class SettlementService {
     input: ICreateSettlementInput,
     context: ISettlementContext,
   ) {
-    return this.createFromCalculation(input, context, "member");
+    const mode = context.role === MemberRole.MANAGER ? "manager" : "member";
+
+    return this.createFromCalculation(input, context, mode);
   }
 
   async getSettlements(scope: ISettlementScope, query: ISettlementListQuery) {

@@ -1,3 +1,5 @@
+import type { SettlementStatus } from "@/shared/constants/settlement.constants";
+
 export interface IMealCalculationSummary {
   totalMeal: number;
   deposit: number;
@@ -17,6 +19,15 @@ export interface mealSummary {
   total: number;
 }
 
+export interface IMyProfileSettlement {
+  id: string;
+  memberId: number;
+  payerId: number;
+  payeeId: number;
+  amount: string;
+  status: SettlementStatus;
+}
+
 export interface IMyProfile {
   member: {
     id: number;
@@ -27,21 +38,7 @@ export interface IMyProfile {
 
   summary: IMealCalculationSummary;
 
-  settlement: {
-    id: string;
-    memberId: number;
-    payerId: number;
-    payeeId: number;
-    amount: string;
-    status:
-      | "PENDING"
-      | "PAID"
-      | "AWAITING_CONFIRMATION"
-      | "COMPLETED"
-      | "CANCELLED"
-      | "DISPUTED"
-      | "EXPIRED";
-  } | null;
+  settlement: IMyProfileSettlement | null;
   settlementRecipientId: number | null;
 
   managerApprovalSettlement: {

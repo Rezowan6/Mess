@@ -111,9 +111,16 @@ class MyProfileService {
             adminId: userId,
           })
         : null;
-    const activeManager = currentSettlement
-      ? null
-      : await membershipRepository.findActiveManager(tenantId, userId);
+
+    const activeManager =
+      currentSettlement || role === MemberRole.MANAGER
+        ? null
+        : await membershipRepository.findActiveManager(tenantId, userId);
+
+    const activeAdmin =
+      currentSettlement || role !== MemberRole.MANAGER
+        ? null
+        : await membershipRepository.findActiveAdmin(tenantId, userId);
 
     // egg related calculation
     const currentEggRate = Number(eggRate?.rate ?? 0);
@@ -201,7 +208,11 @@ class MyProfileService {
           }
         : null,
       settlementRecipientId:
-        currentSettlement?.payeeId ?? activeManager?.userId ?? null,
+        currentSettlement?.payeeId ??
+        (role === MemberRole.MANAGER
+          ? (activeAdmin?.userId ?? null)
+          : (activeManager?.userId ?? null)),
+
       managerApprovalSettlement: managerApprovalSettlement
         ? {
             id: String(managerApprovalSettlement.id),
