@@ -46,7 +46,7 @@ export const SettlementConfirmationHistoryModal = ({
           stickyHeader
         />
         <div className="flex justify-end">
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="error" onClick={onClose}>
             Close
           </Button>
         </div>
