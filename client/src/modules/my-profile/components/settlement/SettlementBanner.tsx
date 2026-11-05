@@ -29,6 +29,7 @@ interface Props {
   icon: ReactNode;
   title: string;
   description: string;
+  details?: ReactNode;
   status?: SettlementBannerStatus;
   action?: ReactNode;
 }
@@ -82,6 +83,7 @@ export const SettlementBanner = ({
   icon,
   title,
   description,
+  details,
   status,
   action,
 }: Props) => (
@@ -106,7 +108,8 @@ export const SettlementBanner = ({
 
       <div className="min-w-0">
         <p className="font-semibold text-theme-text">{title}</p>
-        <p className="text-sm text-theme-text-muted">{description}</p>
+        <div className="text-sm text-theme-text-muted">{description}</div>
+        {details && <div className="mt-3">{details}</div>}
       </div>
     </div>
 

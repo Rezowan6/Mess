@@ -284,7 +284,7 @@ export const SettlementConfirmationActionModal = ({
         <div className="flex flex-col-reverse gap-2 border-t border-theme-border pt-4 sm:flex-row sm:justify-end">
           <Button
             type="button"
-            variant="ghost"
+            variant="error"
             disabled={isPending}
             onClick={onClose}
           >

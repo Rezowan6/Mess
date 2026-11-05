@@ -25,6 +25,8 @@ import {
   type ProfileSettlementState,
 } from "../utils/myProfile.settlement";
 import { SettlementBanner } from "./settlement/SettlementBanner";
+import { formatTaka } from "@/shared/utils/format.utils";
+import { MemberAvatar } from "@/shared/components/ui/MemberAvatar";
 
 type ProfileSettlementModal =
   "pay" | "mark-paid" | "confirm" | "admin-approval";
@@ -91,8 +93,52 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
         tone="warning"
         icon={<ShieldCheck />}
         title="Awaiting Admin Approval"
-        description="A manager payment request is waiting for an authorized admin to review and approve it."
-        status="PENDING"
+        description="A manager payment request is waiting for your review and approval."
+        details={
+          profile.managerApprovalSettlement?.payer ? (
+            <div className="rounded-theme-lg border border-theme-warning/20 bg-theme-warning/5 p-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3">
+                  <MemberAvatar
+                    name={
+                      profile.managerApprovalSettlement?.payer.name ??
+                      "Unknown Manager"
+                    }
+                    avatar={profile.managerApprovalSettlement?.payer.avatar}
+                    size="sm"
+                  />
+
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-theme-text-muted">
+                      Payment requested by
+                    </p>
+
+                    <p className="truncate text-sm font-semibold text-theme-text">
+                      {profile.managerApprovalSettlement?.payer.name ??
+                        "Unknown Manager"}
+                    </p>
+
+                    <p className="truncate text-xs text-theme-text-muted">
+                      {profile.managerApprovalSettlement?.payer.email!}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="shrink-0">
+                  <p className="text-xs text-theme-text-muted">Amount</p>
+                  <p className="text-base font-bold text-theme-warning">
+                    {formatTaka(profile.managerApprovalSettlement?.amount!)}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-theme-text-muted">
+              Manager information is unavailable for this payment request.
+            </p>
+          )
+        }
+        status="AWAITING_CONFIRMATION"
         action={
           <Button
             type="button"
