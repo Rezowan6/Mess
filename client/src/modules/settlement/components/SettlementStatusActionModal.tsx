@@ -111,7 +111,7 @@ export const SettlementStatusActionModal = ({
         <div className="flex justify-end gap-2">
           <Button
             type="button"
-            variant="ghost"
+            variant="error"
             disabled={isPending}
             onClick={onClose}
           >

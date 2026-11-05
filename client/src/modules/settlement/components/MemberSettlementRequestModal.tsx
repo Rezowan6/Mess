@@ -91,7 +91,7 @@ export const MemberSettlementRequestModal = ({
         <div className="flex justify-end gap-3">
           <Button
             type="button"
-            variant="ghost"
+            variant="error"
             onClick={onClose}
             disabled={isPending}
           >
