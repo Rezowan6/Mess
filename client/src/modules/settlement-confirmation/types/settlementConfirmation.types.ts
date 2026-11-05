@@ -3,6 +3,7 @@ import type { ApiResponse } from "@/shared/types/api.types";
 export const SETTLEMENT_CONFIRMATION_ACTIONS = [
   "MARKED_PAID",
   "CONFIRMED_RECEIVED",
+  "ADMIN_APPROVED",
   "REJECTED",
   "DISPUTED",
 ] as const;
@@ -22,11 +23,15 @@ export type SettlementConfirmationStatus =
   (typeof SETTLEMENT_CONFIRMATION_STATUSES)[number];
 export type SettlementPartyRole = (typeof SETTLEMENT_PARTY_ROLES)[number];
 export type SettlementConfirmationActionType =
-  "mark-paid" | "confirm-received" | "reject" | "dispute";
+  | "mark-paid"
+  | "confirm-received"
+  | "approve-manager-payment"
+  | "reject"
+  | "dispute";
 
 export interface ISettlementConfirmationUser {
   id: number;
-  name: string;
+  name: string | null;
   email: string;
   avatar: string | null;
 }

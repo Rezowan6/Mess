@@ -6,12 +6,13 @@ import { myProfileService } from "./myProfile.service.js";
 
 class MyProfileController {
   getMyProfile = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, userId, mealSessionId } = getTenantContext(req);
+    const { tenantId, userId, mealSessionId, role } = getTenantContext(req);
 
     const data = await myProfileService.getMyProfile({
       tenantId,
       userId,
       mealSessionId,
+      role,
     });
 
     sendResponse(res, {

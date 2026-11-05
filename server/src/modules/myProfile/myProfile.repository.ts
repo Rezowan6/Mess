@@ -1,9 +1,10 @@
-import { MemberStatus } from "@/constans/index.js";
+import { MemberRole, MemberStatus } from "@/constans/index.js";
 import { col, fn, literal } from "sequelize";
 
 import { Deposit } from "../deposit/deposit.model.js";
 import { MealEntry } from "../mealEntry/mealEntry.model.js";
 import { TenantMembership } from "../tenantMembership/tenantMembership.model.js";
+import { Settlement } from "../settlement/settlement.model.js";
 
 import { Egg } from "../egg/egg.model.js";
 import { IMyMealSummary } from "./myProfile.interface.js";
@@ -29,6 +30,34 @@ class MyProfileRepository {
           attributes: ["id", "name", "email", "avatar", "isVerified"],
         },
       ],
+    });
+  }
+
+  async findManagerApprovalForAdmin({
+    tenantId,
+    mealSessionId,
+    adminId,
+  }: {
+    tenantId: number;
+    mealSessionId: number;
+    adminId: number;
+  }) {
+    return Settlement.findOne({
+      where: {
+        tenantId,
+        mealSessionId,
+        payeeId: adminId,
+        status: "AWAITING_CONFIRMATION",
+      },
+      include: [
+        {
+          association: "payer",
+          attributes: ["id", "name", "email", "avatar"],
+          where: { role: MemberRole.MANAGER },
+          required: true,
+        },
+      ],
+      order: [["id", "DESC"]],
     });
   }
 

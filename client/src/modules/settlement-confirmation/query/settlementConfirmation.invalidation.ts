@@ -16,6 +16,9 @@ export const invalidateSettlementConfirmationQueries = async (
     queryClient.invalidateQueries({
       queryKey: queryKeys.settlementConfirmations.my(tenantId, mealSessionId),
     }),
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.settlements.all(tenantId, mealSessionId),
+    }),
 
     invalidateDerived(queryClient, {
       tenantId,

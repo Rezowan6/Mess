@@ -8,6 +8,7 @@ import type { IBadgeVariant } from "@/shared/components/ui/Badge";
 const RECORD_ACTION_LABELS: Record<SettlementConfirmationAction, string> = {
   MARKED_PAID: "Mark Paid",
   CONFIRMED_RECEIVED: "Confirm Received",
+  ADMIN_APPROVED: "Admin Approved",
   REJECTED: "Reject",
   DISPUTED: "Dispute",
 };
@@ -27,6 +28,7 @@ export const getSettlementConfirmationActionVariant = (
     case "MARKED_PAID":
       return "soft-warning";
     case "CONFIRMED_RECEIVED":
+    case "ADMIN_APPROVED":
       return "soft-success";
     case "REJECTED":
     case "DISPUTED":

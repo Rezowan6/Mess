@@ -5,9 +5,10 @@ import {
   CircleAlert,
   Clock3,
   HandCoins,
+  ShieldCheck,
   Wallet,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useAuthStore } from "@/modules/auth/store/auth.store";
 import { MemberSettlementRequestModal } from "@/modules/settlement/components/MemberSettlementRequestModal";
@@ -25,9 +26,9 @@ import {
 } from "../utils/myProfile.settlement";
 import { SettlementBanner } from "./settlement/SettlementBanner";
 
-type ProfileSettlementModal = "pay" | "mark-paid" | "confirm";
+type ProfileSettlementModal =
+  "pay" | "mark-paid" | "confirm" | "admin-approval";
 
-// Which modal each state is allowed to open
 const MODAL_FOR_STATE: Partial<
   Record<ProfileSettlementState["kind"], ProfileSettlementModal>
 > = {
@@ -41,7 +42,8 @@ interface Props {
 }
 
 export const MyProfileSettlementSection = ({ profile }: Props) => {
-  const currentUserId = useAuthStore((state) => state.user?.id);
+  const currentUserId = useAuthStore((store) => store.user?.id);
+
   const [activeModal, setActiveModal] = useState<ProfileSettlementModal | null>(
     null,
   );
@@ -51,15 +53,60 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
     [profile, currentUserId],
   );
 
-  // When the state no longer allows the open modal (for example right after a
-  // successful payment), close it. Otherwise it could pop open again later.
-  if (activeModal && activeModal !== MODAL_FOR_STATE[state.kind]) {
+  const adminApprovalSettlementId =
+    profile.managerApprovalSettlement?.id ?? null;
+
+  const allowedModalForCurrentState = MODAL_FOR_STATE[state.kind] ?? null;
+
+  const closeModal = () => {
     setActiveModal(null);
-  }
+  };
 
-  const closeModal = () => setActiveModal(null);
+  /*
+   * Close stale modals after settlement/profile state changes.
+   * This intentionally uses useEffect instead of calling setState during render.
+   */
+  useEffect(() => {
+    if (!activeModal) {
+      return;
+    }
 
-  const renderBanner = () => {
+    const isAdminApprovalStillAvailable =
+      activeModal === "admin-approval" && Boolean(adminApprovalSettlementId);
+
+    const isCurrentStateModal = activeModal === allowedModalForCurrentState;
+
+    if (!isAdminApprovalStillAvailable && !isCurrentStateModal) {
+      setActiveModal(null);
+    }
+  }, [activeModal, adminApprovalSettlementId, allowedModalForCurrentState]);
+
+  const renderAdminApprovalBanner = () => {
+    if (!adminApprovalSettlementId) {
+      return null;
+    }
+
+    return (
+      <SettlementBanner
+        tone="warning"
+        icon={<ShieldCheck />}
+        title="Awaiting Admin Approval"
+        description="A manager payment request is waiting for an authorized admin to review and approve it."
+        status="PENDING"
+        action={
+          <Button
+            type="button"
+            variant="premium"
+            onClick={() => setActiveModal("admin-approval")}
+          >
+            Review and approve
+          </Button>
+        }
+      />
+    );
+  };
+
+  const renderSettlementBanner = () => {
     switch (state.kind) {
       case "completed":
         return (
@@ -144,6 +191,7 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
             icon={<Clock3 />}
             title="Waiting for payment"
             description="A settlement has been created for you. You can confirm it once the payment is marked as paid."
+            status="PENDING"
           />
         );
 
@@ -176,7 +224,6 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
             description="This settlement was cancelled. You can create a new payment request."
             status="PENDING"
             action={
-              state.kind === "cancelled" &&
               profile.summary.status === CALCULATION_STATUS.PAYABLE ? (
                 <Button
                   type="button"
@@ -197,7 +244,10 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
 
   return (
     <>
-      {renderBanner()}
+      <div className="space-y-4">
+        {renderAdminApprovalBanner()}
+        {renderSettlementBanner()}
+      </div>
 
       {state.kind === "can-pay" && (
         <MemberSettlementRequestModal
@@ -209,6 +259,7 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
 
       {(state.kind === "can-mark-paid" || state.kind === "can-confirm") && (
         <SettlementConfirmationActionModal
+          key={`${state.kind}-${state.settlementId}`}
           isOpen={activeModal === MODAL_FOR_STATE[state.kind]}
           initialAction={
             state.kind === "can-confirm"
@@ -216,6 +267,18 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
               : CONFIRMATION_ACTION.MARK_PAID
           }
           initialSettlementId={state.settlementId}
+          onClose={closeModal}
+          onSuccess={closeModal}
+        />
+      )}
+
+      {adminApprovalSettlementId && (
+        <SettlementConfirmationActionModal
+          key={`admin-approval-${adminApprovalSettlementId}`}
+          isOpen={activeModal === "admin-approval"}
+          initialAction="approve-manager-payment"
+          initialSettlementId={adminApprovalSettlementId}
+          allowedActions={["approve-manager-payment"]}
           onClose={closeModal}
           onSuccess={closeModal}
         />

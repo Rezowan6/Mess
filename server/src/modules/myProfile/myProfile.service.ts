@@ -1,3 +1,4 @@
+import { MemberRole } from "@/constans/index.js";
 import { eggRepository } from "../egg/egg.repository.js";
 import { eggRateRepository } from "../eggRates/eggRate.repository.js";
 import { monthlyCalculationRepository } from "../monthlyCalculation/monthlyCalculation.repository.js";
@@ -7,6 +8,7 @@ import { riceRepository } from "../rice/rice.repository.js";
 import { soldProductRepository } from "../soldProduct/soldProduct.repository.js";
 import { settlementRepository } from "../settlement/settlement.repository.js";
 import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
+import type { MemberShipRole } from "../tenantMembership/tenantMembership.interface.js";
 import { myProfileRepository } from "./myProfile.repository.js";
 
 class MyProfileService {
@@ -14,10 +16,12 @@ class MyProfileService {
     tenantId,
     mealSessionId,
     userId,
+    role,
   }: {
     tenantId: number;
     mealSessionId: number;
     userId: number;
+    role: MemberShipRole;
   }) {
     const [
       member,
@@ -99,6 +103,14 @@ class MyProfileService {
         { tenantId, mealSessionId },
         userId,
       );
+    const managerApprovalSettlement =
+      role === MemberRole.ADMIN
+        ? await myProfileRepository.findManagerApprovalForAdmin({
+            tenantId,
+            mealSessionId,
+            adminId: userId,
+          })
+        : null;
     const activeManager = currentSettlement
       ? null
       : await membershipRepository.findActiveManager(tenantId, userId);
@@ -190,6 +202,17 @@ class MyProfileService {
         : null,
       settlementRecipientId:
         currentSettlement?.payeeId ?? activeManager?.userId ?? null,
+      managerApprovalSettlement: managerApprovalSettlement
+        ? {
+            id: String(managerApprovalSettlement.id),
+            memberId: managerApprovalSettlement.memberId,
+            payerId: managerApprovalSettlement.payerId,
+            payeeId: managerApprovalSettlement.payeeId,
+            amount: String(managerApprovalSettlement.amount),
+            status: managerApprovalSettlement.status,
+            payer: managerApprovalSettlement.payer,
+          }
+        : null,
 
       mealSummary: {
         breakfast: Number(myMealSummary?.breakfast ?? 0),

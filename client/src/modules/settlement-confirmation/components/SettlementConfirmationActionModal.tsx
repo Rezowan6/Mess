@@ -29,6 +29,7 @@ interface Props {
   onClose: () => void;
   initialAction?: SettlementConfirmationActionType;
   initialSettlementId?: string | null;
+  allowedActions?: readonly SettlementConfirmationActionType[];
   onSuccess: (settlementId: string) => void;
 }
 
@@ -42,6 +43,7 @@ const DEFAULT_VALUES: SettlementConfirmationActionFormValues = {
 const ACTION_DESCRIPTIONS: Record<SettlementConfirmationActionType, string> = {
   "mark-paid": "Confirm that you sent the payment.",
   "confirm-received": "Confirm that you received the payment.",
+  "approve-manager-payment": "Approve the manager's payment request.",
   reject: "Reject the confirmation with a reason.",
   dispute: "Raise an issue with this settlement.",
 };
@@ -51,6 +53,7 @@ export const SettlementConfirmationActionModal = ({
   onClose,
   initialAction = "mark-paid",
   initialSettlementId = null,
+  allowedActions = SETTLEMENT_CONFIRMATION_ACTIONS,
   onSuccess,
 }: Props) => {
   const [action, setAction] =
@@ -82,7 +85,9 @@ export const SettlementConfirmationActionModal = ({
           }
         : action === "confirm-received"
           ? { note: trimOptionalValue(values.note) }
-          : { reason: values.reason?.trim() ?? "" };
+          : action === "approve-manager-payment"
+            ? { note: trimOptionalValue(values.note) }
+            : { reason: values.reason?.trim() ?? "" };
 
     if ((action === "reject" || action === "dispute") && !payload.reason) {
       form.setError("reason", {
@@ -119,7 +124,7 @@ export const SettlementConfirmationActionModal = ({
     >
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
         <div className="flex items-start gap-3 rounded-theme-lg border border-theme-border bg-theme-surface p-3.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-theme-md bg-theme-brand/10 text-theme-brand">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-theme-md bg-theme-primary/10 text-theme-primary">
             <ShieldCheck size={19} />
           </span>
           <div className="space-y-1">
@@ -144,7 +149,7 @@ export const SettlementConfirmationActionModal = ({
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-            {SETTLEMENT_CONFIRMATION_ACTIONS.map((value) => {
+            {allowedActions.map((value) => {
               const selected = action === value;
               const destructive = value === "reject" || value === "dispute";
 
@@ -161,8 +166,8 @@ export const SettlementConfirmationActionModal = ({
                   className={cn(
                     "relative flex min-h-20 flex-col items-start gap-1.5 rounded-theme-lg border p-2.5 text-left transition-all duration-200 sm:p-3",
                     selected
-                      ? "border-theme-brand bg-theme-brand/5 ring-1 ring-theme-brand/20"
-                      : "border-theme-border bg-theme-surface hover:border-theme-brand/40 hover:bg-theme-surface-hover",
+                      ? "border-theme-primary bg-theme-primary/5 ring-1 ring-theme-primary/20"
+                      : "border-theme-border bg-theme-surface hover:border-theme-primary/40 hover:bg-theme-surface-hover",
                     isPending && "cursor-not-allowed opacity-60",
                   )}
                 >
@@ -182,7 +187,7 @@ export const SettlementConfirmationActionModal = ({
                     {selected ? (
                       <CheckCircle2
                         size={16}
-                        className="shrink-0 text-theme-brand"
+                        className="shrink-0 text-theme-primary"
                       />
                     ) : (
                       <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-theme-border" />
@@ -211,6 +216,7 @@ export const SettlementConfirmationActionModal = ({
             label="Settlement ID"
             placeholder="Enter settlement ID"
             autoComplete="off"
+            required
             disabled={isPending}
             error={form.formState.errors.settlementId?.message}
             {...form.register("settlementId")}

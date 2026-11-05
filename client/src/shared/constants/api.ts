@@ -237,6 +237,8 @@ export const API_ENDPOINTS = {
       `/settlement-confirmations/${encodeURIComponent(String(settlementId))}/mark-paid`,
     CONFIRM_RECEIVED: (settlementId: string | number) =>
       `/settlement-confirmations/${encodeURIComponent(String(settlementId))}/confirm-received`,
+    APPROVE_MANAGER_PAYMENT: (settlementId: string | number) =>
+      `/settlement-confirmations/${encodeURIComponent(String(settlementId))}/approve-manager-payment`,
     REJECT: (settlementId: string | number) =>
       `/settlement-confirmations/${encodeURIComponent(String(settlementId))}/reject`,
     DISPUTE: (settlementId: string | number) =>

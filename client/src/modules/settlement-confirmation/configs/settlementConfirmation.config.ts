@@ -6,6 +6,7 @@ import type {
 export const SETTLEMENT_CONFIRMATION_ACTIONS = [
   "mark-paid",
   "confirm-received",
+  "approve-manager-payment",
   "reject",
   "dispute",
 ] as const satisfies readonly SettlementConfirmationActionType[];
@@ -16,6 +17,7 @@ export const SETTLEMENT_CONFIRMATION_ACTION_LABELS: Record<
 > = {
   "mark-paid": "Mark Paid",
   "confirm-received": "Confirm Received",
+  "approve-manager-payment": "Approve Payment",
   reject: "Reject",
   dispute: "Dispute",
 };

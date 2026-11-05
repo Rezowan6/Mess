@@ -1,6 +1,7 @@
 import sequelize from "@/configs/db.js";
 import { MemberRole } from "@/constans/index.js";
 import { settlementRepository } from "@/modules/settlement/settlement.repository.js";
+import type { MemberShipRole } from "@/modules/tenantMembership/tenantMembership.interface.js";
 import { auditLogService } from "@/modules/auditLog/auditLog.service.js";
 import { Notification } from "@/modules/notification/notification.interface.js";
 import { notificationService } from "@/modules/notification/notification.service.js";
@@ -31,6 +32,7 @@ interface IConfirmationOperation {
   action: SettlementConfirmationAction;
   status: SettlementConfirmationStatus;
   requiredRole?: SettlementPartyRole;
+  requiredContextRole?: MemberShipRole;
   allowedSettlementStatuses: SettlementStatus[];
   nextSettlementStatus: SettlementStatus;
   note: string | null;
@@ -142,6 +144,16 @@ class SettlementConfirmationService {
 
         if (!settlement) {
           throw new ApiError(404, "Settlement not found.");
+        }
+
+        if (
+          operation.requiredContextRole &&
+          context.role !== operation.requiredContextRole
+        ) {
+          throw new ApiError(
+            403,
+            "Only an authorized admin can approve this payment.",
+          );
         }
 
         const partyRole = resolvePartyRole(settlement, context.userId);
@@ -356,6 +368,34 @@ class SettlementConfirmationService {
       action: "CONFIRMED_RECEIVED",
       status: "CONFIRMED",
       requiredRole: "PAYEE",
+      allowedSettlementStatuses: ["AWAITING_CONFIRMATION"],
+      nextSettlementStatus: "COMPLETED",
+      note: input.note?.trim() || null,
+      auditAction: "SETTLEMENT_CONFIRMED",
+    });
+  }
+
+  async approveManagerPayment(
+    settlementId: string,
+    context: ISettlementConfirmationContext,
+    input: ISettlementConfirmationNoteInput,
+  ) {
+    const settlement = await this.findSettlement(settlementId, context);
+    if (!settlement) {
+      throw new ApiError(404, "Settlement not found.");
+    }
+    if (settlement.memberId !== settlement.payerId) {
+      throw new ApiError(
+        403,
+        "This settlement is not a manager approval request.",
+      );
+    }
+
+    return this.submitAction(settlementId, context, {
+      action: "ADMIN_APPROVED",
+      status: "CONFIRMED",
+      requiredRole: "PAYEE",
+      requiredContextRole: MemberRole.ADMIN,
       allowedSettlementStatuses: ["AWAITING_CONFIRMATION"],
       nextSettlementStatus: "COMPLETED",
       note: input.note?.trim() || null,

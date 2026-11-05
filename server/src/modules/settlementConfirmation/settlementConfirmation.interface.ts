@@ -2,12 +2,12 @@ import type { ISessionScope } from "@/types/scope.interface.js";
 import type { MemberShipRole } from "@/middlewares/role.middleware.js";
 
 export const SETTLEMENT_PARTY_ROLES = ["PAYER", "PAYEE"] as const;
-export type SettlementPartyRole =
-  (typeof SETTLEMENT_PARTY_ROLES)[number];
+export type SettlementPartyRole = (typeof SETTLEMENT_PARTY_ROLES)[number];
 
 export const SETTLEMENT_CONFIRMATION_ACTIONS = [
   "MARKED_PAID",
   "CONFIRMED_RECEIVED",
+  "ADMIN_APPROVED",
   "REJECTED",
   "DISPUTED",
 ] as const;

@@ -1,18 +1,45 @@
-import { Button } from "@/shared/components/ui/Button";
+import { CheckCircle2, Clock } from "lucide-react";
 
+import { Badge } from "@/shared/components/ui/Badge";
+import { Button } from "@/shared/components/ui/Button";
 import type { IMonthlyCalculationMember } from "../../types/monthlyCalculation.types";
-import { SettlementStatusBadge } from "./SettlementStatusBadge";
 
 interface Props {
   member: IMonthlyCalculationMember;
   currentUserId?: number;
+  currentUserRole?: string;
   onPay?: (member: IMonthlyCalculationMember) => void;
   onConfirmReceived?: (member: IMonthlyCalculationMember) => void;
 }
 
+const SettlementStatusBadge = ({
+  status,
+}: {
+  status: "AWAITING_CONFIRMATION" | "COMPLETED";
+}) => {
+  if (status === "AWAITING_CONFIRMATION") {
+    return (
+      <Badge size="sm" variant="soft-warning" leftIcon={<Clock size={13} />}>
+        Pending
+      </Badge>
+    );
+  }
+
+  return (
+    <Badge
+      size="sm"
+      variant="soft-success"
+      leftIcon={<CheckCircle2 size={13} />}
+    >
+      Completed
+    </Badge>
+  );
+};
+
 export const MonthlyCalculationSettlementActions = ({
   member,
   currentUserId,
+  currentUserRole,
   onPay,
   onConfirmReceived,
 }: Props) => {
@@ -20,7 +47,13 @@ export const MonthlyCalculationSettlementActions = ({
   const hasSettlement = member.settlementId !== null;
 
   const canPay =
-    Boolean(onPay) && member.status === "Received" && !hasSettlement;
+    Boolean(onPay) &&
+    ((member.status === "Received" &&
+      Number(member.userId) !== Number(currentUserId)) ||
+      (member.status === "Payable" &&
+        currentUserRole === "manager" &&
+        Number(member.userId) === Number(currentUserId))) &&
+    !hasSettlement;
 
   const canConfirmReceived =
     Boolean(onConfirmReceived) &&
@@ -32,12 +65,14 @@ export const MonthlyCalculationSettlementActions = ({
     Number(member.payeeId) === Number(currentUserId);
 
   const managerPaymentPending =
-    member.status === "Received" &&
+    (member.status === "Received" || member.status === "Payable") &&
     hasSettlement &&
     settlementStatus === "AWAITING_CONFIRMATION" &&
     currentUserId !== undefined &&
     Number(member.payerId) === Number(currentUserId) &&
-    Number(member.payeeId) === Number(member.userId);
+    (Number(member.payeeId) === Number(member.userId) ||
+      (currentUserRole === "manager" &&
+        Number(member.userId) === Number(currentUserId)));
 
   if (settlementStatus === "COMPLETED") {
     return <SettlementStatusBadge status="COMPLETED" />;
@@ -48,11 +83,11 @@ export const MonthlyCalculationSettlementActions = ({
   }
 
   if (!canPay && !canConfirmReceived) {
-    return <span className=" text-theme-text-muted">—</span>;
+    return <span className="text-theme-text-muted">—</span>;
   }
 
   return (
-    <div className="flex items-center justify-center gap-1">
+    <div className="flex items-center gap-1">
       {canPay && (
         <Button
           type="button"

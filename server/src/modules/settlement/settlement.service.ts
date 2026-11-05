@@ -213,6 +213,30 @@ class SettlementService {
   ) {
     if (mode === "manager") {
       this.validateManager(context);
+
+      if (
+        context.role === MemberRole.MANAGER &&
+        input.memberId === context.userId &&
+        input.payerId === context.userId &&
+        input.payeeId === context.userId
+      ) {
+        const admin = await membershipRepository.findActiveAdmin(
+          context.tenantId,
+          context.userId,
+        );
+        if (!admin) {
+          throw new ApiError(
+            400,
+            "An active tenant admin is required for manager payment approval.",
+          );
+        }
+
+        input = {
+          ...input,
+          payeeId: admin.userId,
+          note: `${input.note?.trim() ?? ""} [ADMIN_APPROVAL_REQUIRED]`.trim(),
+        };
+      }
     } else {
       if (
         context.role !== MemberRole.MEMBER ||

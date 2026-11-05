@@ -103,6 +103,7 @@ export class TenantMembershipRepository extends BaseRepository<TenantMembership>
       transaction,
     });
   }
+
   async findActiveManager(
     tenantId: number,
     excludedUserId: number,
@@ -113,6 +114,23 @@ export class TenantMembershipRepository extends BaseRepository<TenantMembership>
         tenantId,
         status: MemberStatus.ACTIVE,
         role: MemberRole.MANAGER,
+        userId: { [Op.ne]: excludedUserId },
+      },
+      order: [["id", "ASC"]],
+      transaction: transaction ?? null,
+    });
+  }
+
+  async findActiveAdmin(
+    tenantId: number,
+    excludedUserId: number,
+    transaction: Transaction | null = null,
+  ) {
+    return this.findOneWithOptions({
+      where: {
+        tenantId,
+        status: MemberStatus.ACTIVE,
+        role: MemberRole.ADMIN,
         userId: { [Op.ne]: excludedUserId },
       },
       order: [["id", "ASC"]],

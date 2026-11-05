@@ -20,8 +20,10 @@ export const MonthlyCalculationTable = ({
 }: Props) => {
   const { data, isPending, isError, refetch } = useMonthlyCalculation();
   const currentUserId = useAuthStore((state) => state.user?.id);
+  const currentUserRole = useAuthStore((state) => state.user?.role);
   const columns = useMonthlyCalculationColumns({
     currentUserId,
+    currentUserRole,
     onPay,
     onConfirmReceived,
   });

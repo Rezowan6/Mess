@@ -1,8 +1,3 @@
-import type { SETTLEMENT_STATUS } from "@/shared/constants/settlement.constants";
-
-type SettlementStatus =
-  (typeof SETTLEMENT_STATUS)[keyof typeof SETTLEMENT_STATUS];
-
 export interface IMealCalculationSummary {
   totalMeal: number;
   deposit: number;
@@ -12,7 +7,7 @@ export interface IMealCalculationSummary {
   partyCost: number;
   balance: number;
   eggCost: number;
-  status: "Received" | "Settled" | "Payable";
+  status: "Received" | "Settled" | "Payable" | "Paid";
 }
 
 export interface mealSummary {
@@ -20,15 +15,6 @@ export interface mealSummary {
   lunch: number;
   dinner: number;
   total: number;
-}
-
-export interface IMyProfileSettlement {
-  id: string;
-  memberId: number;
-  payerId: number;
-  payeeId: number;
-  amount: string;
-  status: SettlementStatus;
 }
 
 export interface IMyProfile {
@@ -40,6 +26,38 @@ export interface IMyProfile {
   };
 
   summary: IMealCalculationSummary;
+
+  settlement: {
+    id: string;
+    memberId: number;
+    payerId: number;
+    payeeId: number;
+    amount: string;
+    status:
+      | "PENDING"
+      | "PAID"
+      | "AWAITING_CONFIRMATION"
+      | "COMPLETED"
+      | "CANCELLED"
+      | "DISPUTED"
+      | "EXPIRED";
+  } | null;
+  settlementRecipientId: number | null;
+
+  managerApprovalSettlement: {
+    id: string;
+    memberId: number;
+    payerId: number;
+    payeeId: number;
+    amount: string;
+    status: "AWAITING_CONFIRMATION";
+    payer?: {
+      id: number;
+      name: string | null;
+      email: string;
+      avatar: string | null;
+    };
+  } | null;
 
   mealSummary: mealSummary;
 
@@ -74,7 +92,4 @@ export interface IMyProfile {
     dinner: string;
     guestMeal: string;
   }[];
-
-  settlement: IMyProfileSettlement | null;
-  settlementRecipientId: number | null;
 }

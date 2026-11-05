@@ -1,4 +1,4 @@
-import { allAccess } from "@/helpers/permission.js";
+import { adminAccess, allAccess } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import express from "express";
 import { settlementConfirmationController } from "./settlementConfirmation.controller.js";
@@ -46,6 +46,16 @@ router.post(
     body: confirmSettlementReceivedSchema,
   }),
   settlementConfirmationController.confirmSettlementReceived,
+);
+
+router.post(
+  "/:settlementId/approve-manager-payment",
+  ...adminAccess,
+  validate({
+    params: settlementIdParamSchema,
+    body: confirmSettlementReceivedSchema,
+  }),
+  settlementConfirmationController.approveManagerPayment,
 );
 
 router.post(

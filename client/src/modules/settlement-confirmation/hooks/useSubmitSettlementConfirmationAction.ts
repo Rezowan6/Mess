@@ -33,6 +33,11 @@ export const useSubmitSettlementConfirmationAction = () => {
             settlementId,
             payload,
           );
+        case "approve-manager-payment":
+          return settlementConfirmationApi.approveManagerPayment(
+            settlementId,
+            payload,
+          );
         case "reject":
           return settlementConfirmationApi.reject(settlementId, payload);
         case "dispute":

@@ -29,9 +29,7 @@ class SettlementConfirmationController {
       role,
       requestId: requestId ? requestId.slice(0, 100) : null,
       ipAddress:
-        typeof clientIp === "string" && clientIp.length <= 45
-          ? clientIp
-          : null,
+        typeof clientIp === "string" && clientIp.length <= 45 ? clientIp : null,
       userAgent: userAgent ? userAgent.slice(0, 65_535) : null,
     };
   }
@@ -81,6 +79,26 @@ class SettlementConfirmationController {
     },
   );
 
+  approveManagerPayment = asyncHandler(async (req: Request, res: Response) => {
+    const { settlementId } = settlementIdParamSchema.parse(req.params);
+    const parsedInput = confirmSettlementReceivedSchema.parse(req.body);
+    const input = {
+      ...(parsedInput.note !== undefined && { note: parsedInput.note }),
+    };
+    const confirmation =
+      await settlementConfirmationService.approveManagerPayment(
+        settlementId,
+        this.getContext(req),
+        input,
+      );
+
+    return sendResponse(res, {
+      statusCode: 201,
+      message: "Manager payment approved successfully.",
+      data: confirmation,
+    });
+  });
+
   rejectSettlementConfirmation = asyncHandler(
     async (req: Request, res: Response) => {
       const { settlementId } = settlementIdParamSchema.parse(req.params);
@@ -103,12 +121,11 @@ class SettlementConfirmationController {
   disputeSettlement = asyncHandler(async (req: Request, res: Response) => {
     const { settlementId } = settlementIdParamSchema.parse(req.params);
     const input = disputeSettlementSchema.parse(req.body);
-    const confirmation =
-      await settlementConfirmationService.disputeSettlement(
-        settlementId,
-        this.getContext(req),
-        input,
-      );
+    const confirmation = await settlementConfirmationService.disputeSettlement(
+      settlementId,
+      this.getContext(req),
+      input,
+    );
 
     return sendResponse(res, {
       statusCode: 201,
@@ -120,9 +137,7 @@ class SettlementConfirmationController {
   getSettlementConfirmations = asyncHandler(
     async (req: Request, res: Response) => {
       const { settlementId } = settlementIdParamSchema.parse(req.params);
-      const pagination = settlementConfirmationListQuerySchema.parse(
-        req.query,
-      );
+      const pagination = settlementConfirmationListQuerySchema.parse(req.query);
       const result =
         await settlementConfirmationService.getSettlementConfirmations(
           settlementId,
@@ -141,9 +156,7 @@ class SettlementConfirmationController {
 
   getMySettlementConfirmations = asyncHandler(
     async (req: Request, res: Response) => {
-      const pagination = settlementConfirmationListQuerySchema.parse(
-        req.query,
-      );
+      const pagination = settlementConfirmationListQuerySchema.parse(req.query);
       const result =
         await settlementConfirmationService.getMySettlementConfirmations(
           this.getContext(req),

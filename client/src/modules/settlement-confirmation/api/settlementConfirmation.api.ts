@@ -44,9 +44,7 @@ export const settlementConfirmationApi = {
     settlementId: string | number,
     payload: ISettlementConfirmationActionPayload,
   ) => {
-    const { data } = await API.post<
-      ApiResponse<ISettlementConfirmationRecord>
-    >(
+    const { data } = await API.post<ApiResponse<ISettlementConfirmationRecord>>(
       API_ENDPOINTS.SETTLEMENT_CONFIRMATION.MARK_PAID(settlementId),
       payload,
     );
@@ -58,10 +56,22 @@ export const settlementConfirmationApi = {
     settlementId: string | number,
     payload: ISettlementConfirmationActionPayload,
   ) => {
-    const { data } = await API.post<
-      ApiResponse<ISettlementConfirmationRecord>
-    >(
+    const { data } = await API.post<ApiResponse<ISettlementConfirmationRecord>>(
       API_ENDPOINTS.SETTLEMENT_CONFIRMATION.CONFIRM_RECEIVED(settlementId),
+      payload,
+    );
+
+    return data;
+  },
+
+  approveManagerPayment: async (
+    settlementId: string | number,
+    payload: ISettlementConfirmationActionPayload,
+  ) => {
+    const { data } = await API.post<ApiResponse<ISettlementConfirmationRecord>>(
+      API_ENDPOINTS.SETTLEMENT_CONFIRMATION.APPROVE_MANAGER_PAYMENT(
+        settlementId,
+      ),
       payload,
     );
 
@@ -72,9 +82,7 @@ export const settlementConfirmationApi = {
     settlementId: string | number,
     payload: ISettlementConfirmationActionPayload,
   ) => {
-    const { data } = await API.post<
-      ApiResponse<ISettlementConfirmationRecord>
-    >(
+    const { data } = await API.post<ApiResponse<ISettlementConfirmationRecord>>(
       API_ENDPOINTS.SETTLEMENT_CONFIRMATION.REJECT(settlementId),
       payload,
     );
@@ -86,9 +94,7 @@ export const settlementConfirmationApi = {
     settlementId: string | number,
     payload: ISettlementConfirmationActionPayload,
   ) => {
-    const { data } = await API.post<
-      ApiResponse<ISettlementConfirmationRecord>
-    >(
+    const { data } = await API.post<ApiResponse<ISettlementConfirmationRecord>>(
       API_ENDPOINTS.SETTLEMENT_CONFIRMATION.DISPUTE(settlementId),
       payload,
     );
