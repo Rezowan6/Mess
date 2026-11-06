@@ -14,6 +14,7 @@ import {
   where as sequelizeWhere,
   type WhereOptions,
 } from "sequelize";
+import { MealSessionStatus } from "../mealSession/mealSession.interface.js";
 
 class SettlementRepository extends BaseRepository<Settlement> {
   constructor() {
@@ -221,7 +222,11 @@ class SettlementRepository extends BaseRepository<Settlement> {
 
   async lockMealSession(scope: ISettlementScope, transaction: Transaction) {
     return MealSession.findOne({
-      where: { id: scope.mealSessionId, tenantId: scope.tenantId },
+      where: {
+        id: scope.mealSessionId,
+        tenantId: scope.tenantId,
+        status: MealSessionStatus.CLOSED,
+      },
       transaction,
       lock: transaction.LOCK.UPDATE,
     });

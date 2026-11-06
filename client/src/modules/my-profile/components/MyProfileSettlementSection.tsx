@@ -27,6 +27,7 @@ import {
 import { SettlementBanner } from "./settlement/SettlementBanner";
 import { formatTaka } from "@/shared/utils/format.utils";
 import { MemberAvatar } from "@/shared/components/ui/MemberAvatar";
+import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
 
 type ProfileSettlementModal =
   "pay" | "mark-paid" | "confirm" | "admin-approval";
@@ -49,6 +50,12 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
   const [activeModal, setActiveModal] = useState<ProfileSettlementModal | null>(
     null,
   );
+
+  const { isClosed, isLoading, isStatusKnown } = useMealSessionStatus();
+
+  if (isLoading || !isStatusKnown || !isClosed) {
+    return null;
+  }
 
   const state = useMemo(
     () => getProfileSettlementState(profile, currentUserId),

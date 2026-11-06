@@ -28,6 +28,7 @@ import type {
 } from "./settlement.interface.js";
 import { settlementRepository } from "./settlement.repository.js";
 import type { Settlement } from "./settlement.model.js";
+import { getAppDate } from "@/utils/date.util.js";
 
 const MAX_SETTLEMENT_CENTS = 9_999_999_999n;
 const SENSITIVE_KEY_PATTERN =
@@ -352,7 +353,7 @@ class SettlementService {
     const amount = formatCents(amountCents);
     const calculationSnapshot = {
       source: "MONTHLY_CALCULATION",
-      calculatedAt: new Date().toISOString(),
+      calculatedAt: getAppDate(),
       period: {
         month: context.session.month,
         year: context.session.year,

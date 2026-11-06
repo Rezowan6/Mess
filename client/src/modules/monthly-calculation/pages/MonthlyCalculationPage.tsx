@@ -14,6 +14,7 @@ import { useRBAC } from "@/shared/hooks/useRBAC";
 import { Calendar, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
 
 export const MonthlyCalculationPage = () => {
   const [isSoldProductModalOpen, setIsSoldProductModalOpen] = useState(false);
@@ -24,6 +25,8 @@ export const MonthlyCalculationPage = () => {
   >(null);
   const navigate = useNavigate();
 
+  const { isClosed, isOpen, isLoading, isStatusKnown } = useMealSessionStatus();
+
   const { can } = useRBAC();
 
   const { data: soldProductData, isPending: isSoldProductPending } =
@@ -32,11 +35,29 @@ export const MonthlyCalculationPage = () => {
   const soldProduct = soldProductData?.data;
 
   useEffect(() => {
-    if (!isSoldProductPending && !soldProduct) {
-      const timer = window.setTimeout(() => setIsSoldProductModalOpen(true), 0);
-      return () => window.clearTimeout(timer);
+    // Wait until meal session status is available.
+    if (isLoading || !isStatusKnown || isSoldProductPending) {
+      return;
     }
-  }, [isSoldProductPending, soldProduct]);
+
+    // Closed session: never show the sold product modal.
+    if (isClosed) {
+      setIsSoldProductModalOpen(false);
+      return;
+    }
+
+    // Open session: show modal only when sold product doesn't exist.
+    if (isOpen && !soldProduct) {
+      setIsSoldProductModalOpen(true);
+    }
+  }, [
+    isLoading,
+    isStatusKnown,
+    isClosed,
+    isOpen,
+    isSoldProductPending,
+    soldProduct,
+  ]);
 
   const menuItems = [
     {
@@ -69,12 +90,12 @@ export const MonthlyCalculationPage = () => {
       >
         <MonthlyCalculationTable
           onPay={
-            can(PERMISSIONS.SETTLEMENT_CREATE)
+            isClosed && can(PERMISSIONS.SETTLEMENT_CREATE)
               ? (member) => setSelectedMember(member)
               : undefined
           }
           onConfirmReceived={
-            can(PERMISSIONS.SETTLEMENT_CREATE)
+            isClosed && can(PERMISSIONS.SETTLEMENT_CREATE)
               ? (member) => setSelectedConfirmationId(member.settlementId)
               : undefined
           }
