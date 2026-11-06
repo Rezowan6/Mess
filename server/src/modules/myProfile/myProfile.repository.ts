@@ -42,7 +42,7 @@ class MyProfileRepository {
     mealSessionId: number;
     adminId: number;
   }) {
-    return Settlement.findOne({
+    const settlements = await Settlement.findAll({
       where: {
         tenantId,
         mealSessionId,
@@ -53,12 +53,21 @@ class MyProfileRepository {
         {
           association: "payer",
           attributes: ["id", "name", "email", "avatar"],
-          where: { role: MemberRole.MANAGER },
+          where: {
+            role: MemberRole.MANAGER,
+          },
           required: true,
         },
       ],
       order: [["id", "DESC"]],
     });
+
+    return (
+      settlements.find(
+        (settlement) =>
+          Number(settlement.memberId) === Number(settlement.payerId),
+      ) ?? null
+    );
   }
 
   async getMyMeals({

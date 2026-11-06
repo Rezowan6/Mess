@@ -61,10 +61,12 @@ export const MyProfileSettlementSection = ({ profile }: Props) => {
     () => getProfileSettlementState(profile, currentUserId),
     [profile, currentUserId],
   );
-
+  const managerApprovalSettlement = profile.managerApprovalSettlement;
+  console.log(managerApprovalSettlement);
   const adminApprovalSettlementId =
-    profile.managerApprovalSettlement?.id ?? null;
-
+    managerApprovalSettlement?.status === "AWAITING_CONFIRMATION"
+      ? managerApprovalSettlement.id
+      : null;
   const allowedModalForCurrentState = MODAL_FOR_STATE[state.kind] ?? null;
 
   const closeModal = () => {

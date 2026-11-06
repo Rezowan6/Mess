@@ -6,7 +6,7 @@ import type { InvalidationContext } from "@/shared/types/invalidation.types";
 /**
  * Invalidates common derived queries affected by financial/session changes.
  */
-export const invalidateDerived = (
+export const invalidateDerived = async (
   queryClient: QueryClient,
   { tenantId, mealSessionId }: InvalidationContext,
 ) => {
@@ -16,5 +16,7 @@ export const invalidateDerived = (
     queryKeys.myProfile.current(tenantId, mealSessionId),
   ];
 
-  keys.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
+  await Promise.all(
+    keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+  );
 };
