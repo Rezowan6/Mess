@@ -36,6 +36,7 @@ export const useMonthlyCalculationColumns = ({
     {
       key: "name",
       title: "Member",
+      align: "left",
       render: (member) => (
         <MemberAvatar name={member.name} avatar={member.avatar} />
       ),
@@ -43,6 +44,7 @@ export const useMonthlyCalculationColumns = ({
     {
       key: "deposit",
       title: "Deposit",
+      align: "right",
       render: (member) => (
         <span className="text-theme-success font-bold">
           {formatTaka(member.deposit ?? 0)}
@@ -52,6 +54,7 @@ export const useMonthlyCalculationColumns = ({
     {
       key: "totalMeal",
       title: "Meal",
+      align: "right",
       render: (member) => (
         <span className="text-theme-text">{member.totalMeal ?? 0}</span>
       ),
@@ -59,6 +62,7 @@ export const useMonthlyCalculationColumns = ({
     {
       key: "totalMealCost",
       title: "Meal Cost",
+      align: "right",
       render: (member) => (
         <span className="font-medium text-theme-warning">
           {formatTaka(member.normalMealCost ?? 0)}
@@ -68,6 +72,7 @@ export const useMonthlyCalculationColumns = ({
     {
       key: "partyCost",
       title: "Party Cost",
+      align: "right",
       render: (member) => (
         <span className="font-medium text-theme-warning">
           {formatTaka(member.partyCost ?? 0)}
@@ -77,6 +82,7 @@ export const useMonthlyCalculationColumns = ({
     {
       key: "eggCost",
       title: "Egg Cost",
+      align: "right",
       render: (member) => (
         <span className="font-medium text-theme-warning">
           {formatTaka(member.eggCost ?? 0)}
@@ -86,6 +92,7 @@ export const useMonthlyCalculationColumns = ({
     {
       key: "memberTotalCost",
       title: "Total Cost",
+      align: "right",
       render: (member) => (
         <span className="font-semibold text-theme-text">
           {formatTaka(member.memberCost ?? 0)}
@@ -95,12 +102,15 @@ export const useMonthlyCalculationColumns = ({
     {
       key: "balance",
       title: "Balance",
+      align: "right",
       render: (member) => {
         const balance = Number(member.balance ?? 0);
 
+        const status = member.settlementStatus === "COMPLETED";
+
         return (
           <span
-            className={`font-semibold ${
+            className={`font-semibold ${status ? "line-through decoration-theme-warning/90 decoration-1" : ""} ${
               balance < 0
                 ? "text-theme-danger"
                 : balance > 0
@@ -116,6 +126,7 @@ export const useMonthlyCalculationColumns = ({
     {
       key: "status",
       title: "Status",
+      align: "center",
       render: (member) => (
         <Badge size="sm" variant={getStatusVariant(member.status)}>
           {member.status}
@@ -127,6 +138,7 @@ export const useMonthlyCalculationColumns = ({
           {
             key: "actions",
             title: "Action",
+            align: "center",
             render: (member: IMonthlyCalculationMember) => (
               <MonthlyCalculationSettlementActions
                 member={member}

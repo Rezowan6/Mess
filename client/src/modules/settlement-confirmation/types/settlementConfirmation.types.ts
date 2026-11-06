@@ -31,7 +31,7 @@ export type SettlementConfirmationActionType =
 
 export interface ISettlementConfirmationUser {
   id: number;
-  name: string | null;
+  name: string;
   email: string;
   avatar: string | null;
 }
