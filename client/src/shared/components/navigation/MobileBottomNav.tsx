@@ -6,6 +6,8 @@ import { useRBAC } from "@/shared/hooks/useRBAC";
 import { sidebarItems } from "../layout/sidebar/sidebar.config";
 import { MobileBottomNavBar } from "./MobileBottomNavBar";
 import { MobileMoreMenu } from "./MobileMoreMenu";
+import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
+import { ROUTES } from "@/shared/constants/routes";
 
 export const MobileBottomNav = () => {
   const { can } = useRBAC();
@@ -13,15 +15,26 @@ export const MobileBottomNav = () => {
   const location = useLocation();
 
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const { isClosed, isStatusKnown } = useMealSessionStatus();
 
   /**
    * Permission filtered menu
    */
   const accessibleMenus = useMemo(() => {
-    return sidebarItems.filter(
-      (item) => !item.permission || can(item.permission),
-    );
-  }, [can]);
+    return sidebarItems.filter((item) => {
+      if (item.permission && !can(item.permission)) return false;
+
+      const isSettlementMenu =
+        item.path === ROUTES.SETTLEMENT ||
+        item.path === ROUTES.SETTLEMENT_CONFIRMATION;
+
+      if (isSettlementMenu) {
+        return isStatusKnown && isClosed;
+      }
+
+      return true;
+    });
+  }, [can, isClosed, isStatusKnown]);
 
   /**
    * Primary bottom navigation

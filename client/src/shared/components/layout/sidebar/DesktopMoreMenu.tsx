@@ -8,11 +8,14 @@ import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useEscapeKey } from "@/shared/hooks/useEscapeKey";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { useSidebarStore } from "@/store/sidebar.store";
+import { ROUTES } from "@/shared/constants/routes";
+import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
 
 export const DesktopMoreMenu = () => {
   const { can } = useRBAC();
   const closeSidebar = useSidebarStore((state) => state.close);
   const location = useLocation();
+  const { isClosed, isStatusKnown } = useMealSessionStatus();
 
   const [isOpen, setIsOpen] = useState(false);
 
@@ -28,10 +31,22 @@ export const DesktopMoreMenu = () => {
 
   useEscapeKey(closeMenu, isOpen);
 
-  const moreMenus = sidebarItems.filter(
-    (item) =>
-      item.desktop === "more" && (!item.permission || can(item.permission)),
-  );
+  const moreMenus = sidebarItems.filter((item) => {
+    if (item.desktop !== "more") return false;
+
+    if (item.permission && !can(item.permission)) return false;
+
+    const isSettlementMenu =
+      item.path === ROUTES.SETTLEMENT ||
+      item.path === ROUTES.SETTLEMENT_CONFIRMATION;
+
+    // Settlement menus only appear when session is CLOSED.
+    if (isSettlementMenu) {
+      return isStatusKnown && isClosed;
+    }
+
+    return true;
+  });
 
   if (!moreMenus.length) return null;
 

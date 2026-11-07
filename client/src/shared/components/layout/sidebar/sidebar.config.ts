@@ -3,19 +3,22 @@ import { ROUTES } from "@/shared/constants/routes";
 import type { LucideIcon } from "lucide-react";
 
 import {
-  BadgeCheck,
   Calculator,
+  ClipboardCheck,
   ClipboardList,
   Crown,
-  Landmark,
+  HandCoins,
+  House,
   LayoutDashboard,
   Puzzle,
   Receipt,
+  ReceiptText,
   Settings,
   ShieldCheck,
   SlidersHorizontal,
   Users,
   Utensils,
+  Wallet,
 } from "lucide-react";
 
 export interface ISidebarItem {
@@ -99,11 +102,10 @@ export const sidebarItems: ISidebarItem[] = [
     mobile: "primary",
     desktop: "primary",
   },
-
   {
     title: "Deposit",
     path: ROUTES.DEPOSIT,
-    icon: Landmark,
+    icon: Wallet,
     permission: PERMISSIONS.DEPOSIT_VIEW,
     mobile: "more",
     desktop: "primary",
@@ -111,7 +113,7 @@ export const sidebarItems: ISidebarItem[] = [
   {
     title: "Current-bill",
     path: ROUTES.CURRENT_BILL,
-    icon: Landmark,
+    icon: ReceiptText,
     permission: PERMISSIONS.CURRENT_BILL_VIEW,
     mobile: "more",
     desktop: "primary",
@@ -119,7 +121,7 @@ export const sidebarItems: ISidebarItem[] = [
   {
     title: "Khala-bill",
     path: ROUTES.KHALA_BILL,
-    icon: Landmark,
+    icon: House,
     permission: PERMISSIONS.KHALA_BILL_VIEW,
     mobile: "more",
     desktop: "primary",
@@ -150,9 +152,17 @@ export const sidebarItems: ISidebarItem[] = [
     desktop: "more",
   },
   {
+    title: "Settlement Confirmation",
+    path: ROUTES.SETTLEMENT_CONFIRMATION,
+    icon: ClipboardCheck,
+    permission: PERMISSIONS.SETTLEMENT_VIEW,
+    mobile: "more",
+    desktop: "more",
+  },
+  {
     title: "Settlement",
     path: ROUTES.SETTLEMENT,
-    icon: BadgeCheck,
+    icon: HandCoins,
     permission: PERMISSIONS.SETTINGS_VIEW,
     mobile: "more",
     desktop: "more",
@@ -176,14 +186,6 @@ export const sidebarItems: ISidebarItem[] = [
   //   desktop: "more",
   // },
 
-  {
-    title: "Settlement Confirmation",
-    path: ROUTES.SETTLEMENT_CONFIRMATION,
-    icon: BadgeCheck,
-    permission: PERMISSIONS.SETTLEMENT_VIEW,
-    mobile: "more",
-    desktop: "more",
-  },
   {
     title: "Audit Log",
     path: ROUTES.AUDIT_LOG,
