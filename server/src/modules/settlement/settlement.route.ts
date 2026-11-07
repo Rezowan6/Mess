@@ -1,4 +1,7 @@
-import { allAccess, managerAccess } from "@/helpers/permission.js";
+import {
+  settlementAllAccess,
+  settlementManagerAccess,
+} from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import express from "express";
 import { settlementController } from "./settlement.controller.js";
@@ -17,49 +20,49 @@ const router = express.Router();
 
 router.post(
   "/self-service/from-calculation",
-  ...allAccess,
+  ...settlementAllAccess,
   validate({ body: createSettlementFromCalculationSchema }),
   settlementController.createSelfService,
 );
 
 router.post(
   "/from-calculation",
-  ...managerAccess,
+  ...settlementManagerAccess,
   validate({ body: createSettlementFromCalculationSchema }),
   settlementController.createFromCalculation,
 );
 
 router.get(
   "/summary",
-  ...managerAccess,
+  ...settlementManagerAccess,
   validate({ query: settlementSummaryQuerySchema }),
   settlementController.getSummary,
 );
 
 router.post(
   "/",
-  ...managerAccess,
+  ...settlementManagerAccess,
   validate({ body: createSettlementSchema }),
   settlementController.create,
 );
 
 router.get(
   "/",
-  ...managerAccess,
+  ...settlementManagerAccess,
   validate({ query: settlementListQuerySchema }),
   settlementController.getAll,
 );
 
 router.post(
   "/:id/cancel",
-  ...managerAccess,
+  ...settlementManagerAccess,
   validate({ params: settlementIdParamSchema, body: cancelSettlementSchema }),
   settlementController.cancel,
 );
 
 router.post(
   "/:id/resolve-dispute",
-  ...managerAccess,
+  ...settlementManagerAccess,
   validate({
     params: settlementIdParamSchema,
     body: resolveSettlementDisputeSchema,
@@ -69,21 +72,21 @@ router.post(
 
 router.get(
   "/:id",
-  ...managerAccess,
+  ...settlementManagerAccess,
   validate({ params: settlementIdParamSchema }),
   settlementController.getById,
 );
 
 router.patch(
   "/:id",
-  ...managerAccess,
+  ...settlementManagerAccess,
   validate({ params: settlementIdParamSchema, body: updateSettlementSchema }),
   settlementController.update,
 );
 
 router.delete(
   "/:id",
-  ...managerAccess,
+  ...settlementManagerAccess,
   validate({ params: settlementIdParamSchema }),
   settlementController.delete,
 );

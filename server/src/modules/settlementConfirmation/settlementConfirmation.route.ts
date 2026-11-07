@@ -1,4 +1,7 @@
-import { adminAccess, allAccess } from "@/helpers/permission.js";
+import {
+  settlementAdminAccess,
+  settlementAllAccess,
+} from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import express from "express";
 import { settlementConfirmationController } from "./settlementConfirmation.controller.js";
@@ -16,21 +19,21 @@ const router = express.Router();
 
 router.get(
   "/my",
-  ...allAccess,
+  ...settlementAllAccess,
   validate({ query: settlementConfirmationListQuerySchema }),
   settlementConfirmationController.getMySettlementConfirmations,
 );
 
 router.get(
   "/confirmation/:id",
-  ...allAccess,
+  ...settlementAllAccess,
   validate({ params: confirmationIdParamSchema }),
   settlementConfirmationController.getSettlementConfirmationById,
 );
 
 router.post(
   "/:settlementId/mark-paid",
-  ...allAccess,
+  ...settlementAllAccess,
   validate({
     params: settlementIdParamSchema,
     body: markSettlementPaidSchema,
@@ -40,7 +43,7 @@ router.post(
 
 router.post(
   "/:settlementId/confirm-received",
-  ...allAccess,
+  ...settlementAllAccess,
   validate({
     params: settlementIdParamSchema,
     body: confirmSettlementReceivedSchema,
@@ -50,7 +53,7 @@ router.post(
 
 router.post(
   "/:settlementId/approve-manager-payment",
-  ...adminAccess,
+  ...settlementAdminAccess,
   validate({
     params: settlementIdParamSchema,
     body: confirmSettlementReceivedSchema,
@@ -60,7 +63,7 @@ router.post(
 
 router.post(
   "/:settlementId/reject",
-  ...allAccess,
+  ...settlementAllAccess,
   validate({
     params: settlementIdParamSchema,
     body: rejectSettlementConfirmationSchema,
@@ -70,7 +73,7 @@ router.post(
 
 router.post(
   "/:settlementId/dispute",
-  ...allAccess,
+  ...settlementAllAccess,
   validate({
     params: settlementIdParamSchema,
     body: disputeSettlementSchema,
@@ -80,7 +83,7 @@ router.post(
 
 router.get(
   "/:settlementId/history",
-  ...allAccess,
+  ...settlementAllAccess,
   validate({
     params: settlementIdParamSchema,
     query: settlementConfirmationListQuerySchema,
@@ -90,7 +93,7 @@ router.get(
 
 router.get(
   "/:settlementId",
-  ...allAccess,
+  ...settlementAllAccess,
   validate({
     params: settlementIdParamSchema,
     query: settlementConfirmationListQuerySchema,

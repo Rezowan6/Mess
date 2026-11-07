@@ -1,6 +1,7 @@
 import { MemberRole } from "@/constans/index.js";
 import { access } from "@/middlewares/access.middleware.js";
 import { auth } from "@/middlewares/auth.middleware.js";
+import { closedMealSession } from "@/middlewares/closedMealSession.middleware.js";
 import { systemOwner } from "@/middlewares/systemOwner.middleware.js";
 
 type MemberRoleType = (typeof MemberRole)[keyof typeof MemberRole];
@@ -38,3 +39,10 @@ export const allTenantAccess = access({
 export const mealSessionAdminAndManagerAccess = adminAndManagerTenantAccess;
 
 export const mealSessionAllAccess = allTenantAccess;
+
+// Settlement-specific access
+export const settlementManagerAccess = [...managerAccess, closedMealSession];
+
+export const settlementAllAccess = [...allAccess, closedMealSession];
+
+export const settlementAdminAccess = [...adminAccess, closedMealSession];
