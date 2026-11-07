@@ -1,4 +1,4 @@
-import { Braces, ChevronDown, Copy } from "lucide-react";
+import { Braces, ChevronDown } from "lucide-react";
 import { useMemo } from "react";
 
 import { CopyBadge } from "@/shared/components/ui/CopyBadge";
@@ -60,11 +60,7 @@ export const SettlementSnapshot = ({ settlement }: Props) => {
         )}
 
         <div className="flex justify-end">
-          <CopyBadge
-            value={json}
-            label="Copy snapshot as JSON"
-            leftIcon={<Copy />}
-          >
+          <CopyBadge value={json} label="Copy snapshot as JSON">
             Copy JSON
           </CopyBadge>
         </div>
