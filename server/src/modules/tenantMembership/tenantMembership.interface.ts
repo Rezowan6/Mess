@@ -6,6 +6,8 @@ export const MEMBER_SHIP_ROLE = [
   "manager",
   "member",
   "messMalik",
+  "khalaBillManager",
+  "currentBillManager",
 ] as const;
 
 export type MemberShipRole = (typeof MEMBER_SHIP_ROLE)[number];
