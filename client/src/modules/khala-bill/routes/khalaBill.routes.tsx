@@ -8,7 +8,7 @@ import { KhalaBillPage } from "../pages/KhalaBillPage";
 
 export const khalaBillRoutes = {
   path: ROUTES.KHALA_BILL,
-  element: <RoleGuard allowedRoles={[ROLES.ADMIN, ROLES.MANAGER]} />,
+  element: <RoleGuard allowedRoles={[ROLES.ADMIN, ROLES.KHALA_BILL_MANAGER]} />,
   children: [
     {
       element: <KhalaBillPage />,

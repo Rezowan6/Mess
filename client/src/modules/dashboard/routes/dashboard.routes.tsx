@@ -6,7 +6,17 @@ import { RoleGuard } from "@/shared/guards/role.guard";
 export const dashboardModuleRoutes = {
   path: ROUTES.DASHBOARD,
   element: (
-    <RoleGuard allowedRoles={[ROLES.MANAGER, ROLES.ADMIN, ROLES.MEMBER, ROLES.SYSTEM_OWNER, ROLES.MESS_MALIK]} />
+    <RoleGuard
+      allowedRoles={[
+        ROLES.MANAGER,
+        ROLES.ADMIN,
+        ROLES.MEMBER,
+        ROLES.SYSTEM_OWNER,
+        ROLES.MESS_MALIK,
+        ROLES.CURRENT_BILL_MANAGER,
+        ROLES.KHALA_BILL_MANAGER,
+      ]}
+    />
   ),
 
   children: [
