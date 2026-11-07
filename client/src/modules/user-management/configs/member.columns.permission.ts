@@ -2,9 +2,9 @@ import { PERMISSIONS } from "@/shared/constants/permissions";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
 export const useMemberTablePermissions = () => {
-  const { can } = useRBAC();
+  const { canAny } = useRBAC();
 
   return {
-    canViewActions: can(PERMISSIONS.USER_DELETE),
+    canViewActions: canAny([PERMISSIONS.USER_UPDATE, PERMISSIONS.USER_DELETE]),
   };
 };
