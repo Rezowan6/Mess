@@ -35,6 +35,7 @@ export const CONFIRMATION_ACTION = {
   CONFIRM_RECEIVED: "confirm-received",
   REJECT: "reject",
   DISPUTE: "dispute",
+  APPROVE_MANAGER_PAYMENT: "approve-manager-payment",
 } as const;
 
 export type ConfirmationActionType =
@@ -46,6 +47,7 @@ export const CONFIRMATION_RECORD_ACTION = {
   CONFIRMED_RECEIVED: "CONFIRMED_RECEIVED",
   REJECTED: "REJECTED",
   DISPUTED: "DISPUTED",
+  APPROVE_MANAGER_PAYMENT: "approve-manager-payment",
 } as const;
 
 export const CONFIRMATION_RECORD_STATUS = {
