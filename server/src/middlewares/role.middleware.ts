@@ -7,7 +7,9 @@ export type MemberShipRole =
   | "admin"
   | "member"
   | "manager"
-  | "messMalik";
+  | "messMalik"
+  | "khalaBillManager"
+  | "currentBillManager";
 
 export const role = (...roles: MemberShipRole[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
