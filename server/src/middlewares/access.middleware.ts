@@ -1,17 +1,18 @@
 import { MemberRole } from "@/constans/index.js";
 
-import { auth, contextMiddleware, role, mealSessionMiddleware } from "@/middlewares/index.js";
+import {
+  auth,
+  contextMiddleware,
+  role,
+  mealSessionMiddleware,
+} from "@/middlewares/index.js";
 
-
-type MemberRoleType = (typeof MemberRole)[keyof typeof MemberRole];
+export type MemberRoleType = (typeof MemberRole)[keyof typeof MemberRole];
 
 interface AccessOptions {
   roles?: MemberRoleType[];
-
   requireTenant?: boolean;
-
   requireMealSession?: boolean;
-
   features?: string[];
 }
 

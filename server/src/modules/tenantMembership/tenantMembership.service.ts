@@ -18,6 +18,7 @@ import {
   MEMBER_MANAGEMENT_MESSAGES,
   MEMBER_MANAGER_ROLES,
   MemberShipRole,
+  ROLE_LIMITS_PER_TENANT,
 } from "./tenantMembership.interface.js";
 import { membershipRepository } from "./tenantMembership.repository.js";
 import sequelize from "@/configs/db.js";
@@ -106,25 +107,31 @@ export class TenantMembershipService {
     }
 
     const result = await sequelize.transaction(async (transaction) => {
-      if (role === MemberRole.MANAGER) {
-        // Lock the tenant row so concurrent promotions are serialized
+      const roleLimit = ROLE_LIMITS_PER_TENANT[role];
+
+      if (roleLimit) {
+        // Serialize role promotions within the same tenant
         await tenantRepository.findByIdForUpdate(tenantId, transaction);
 
-        const managerCount = await membershipRepository.countByTenantAndRole(
+        const roleCount = await membershipRepository.countByTenantAndRole(
           tenantId,
-          MemberRole.MANAGER,
+          role,
           transaction,
         );
 
-        if (managerCount >= MAX_MANAGERS_PER_TENANT) {
+        if (roleCount >= roleLimit.max) {
           throw new ApiError(
             400,
-            `A tenant can have at most ${MAX_MANAGERS_PER_TENANT} managers.`,
+            `A tenant can have at most ${roleLimit.max} ${roleLimit.label}.`,
           );
         }
       }
 
-      return membershipRepository.update({ id, tenantId }, { role }, {transaction});
+      return membershipRepository.update(
+        { id, tenantId },
+        { role },
+        { transaction },
+      );
     });
 
     // Emit only after a successful commit

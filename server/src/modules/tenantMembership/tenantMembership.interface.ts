@@ -64,6 +64,26 @@ export const MEMBER_MANAGER_ROLES: readonly MemberShipRole[] = [
 
 export type MemberManagementAction = "UPDATE_ROLE" | "REMOVE";
 export const MAX_MANAGERS_PER_TENANT = 4;
+export const MAX_KHALA_BILL_MANAGERS_PER_TENANT = 1;
+export const MAX_CURRENT_BILL_MANAGERS_PER_TENANT = 1;
+
+export const ROLE_LIMITS_PER_TENANT: Partial<
+  Record<MemberShipRole, { max: number; label: string }>
+> = {
+  [MemberRole.MANAGER]: {
+    max: MAX_MANAGERS_PER_TENANT,
+    label: "managers",
+  },
+  [MemberRole.KHALA_BILL_MANAGER]: {
+    max: MAX_KHALA_BILL_MANAGERS_PER_TENANT,
+    label: "Khala Bill Managers",
+  },
+  [MemberRole.CURRENT_BILL_MANAGER]: {
+    max: MAX_CURRENT_BILL_MANAGERS_PER_TENANT,
+    label: "Current Bill Managers",
+  },
+};
+
 export const MEMBER_MANAGEMENT_MESSAGES: Record<
   MemberManagementAction,
   { forbidden: string; self: string; admin: string }

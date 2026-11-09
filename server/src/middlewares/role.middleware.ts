@@ -1,15 +1,9 @@
 import { NextFunction, Request, Response } from "express";
 
 import { ApiError } from "@/utils/ApiError.js";
+import { MemberRoleType } from "./access.middleware.js";
 
-export type MemberShipRole =
-  | "systemOwner"
-  | "admin"
-  | "member"
-  | "manager"
-  | "messMalik"
-  | "khalaBillManager"
-  | "currentBillManager";
+export type MemberShipRole = MemberRoleType;
 
 export const role = (...roles: MemberShipRole[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
