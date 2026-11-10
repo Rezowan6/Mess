@@ -96,7 +96,7 @@ export const invalidateRealtimeQueries = (
     }
 
     case "meal-session": {
-      invalidateMealSessionQueries(queryClient, { tenantId, mealSessionId });
+      invalidateMealSessionQueries(queryClient, { tenantId });
       break;
     }
 
