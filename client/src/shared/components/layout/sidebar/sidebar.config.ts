@@ -84,6 +84,14 @@ export const sidebarItems: ISidebarItem[] = [
     mobile: "primary",
     desktop: "primary",
   },
+  {
+    title: "Planning",
+    path: ROUTES.MEAL_PLANNING,
+    icon: ClipboardList,
+    permission: PERMISSIONS.MEAL_PLANNING_VIEW,
+    mobile: "primary",
+    desktop: "primary",
+  },
 
   {
     title: "Expense",
@@ -94,14 +102,6 @@ export const sidebarItems: ISidebarItem[] = [
     desktop: "primary",
   },
 
-  {
-    title: "Planning",
-    path: ROUTES.MEAL_PLANNING,
-    icon: ClipboardList,
-    permission: PERMISSIONS.MEAL_PLANNING_VIEW,
-    mobile: "primary",
-    desktop: "primary",
-  },
   {
     title: "Deposit",
     path: ROUTES.DEPOSIT,
