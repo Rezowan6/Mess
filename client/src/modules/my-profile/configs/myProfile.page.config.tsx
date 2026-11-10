@@ -20,6 +20,14 @@ export const myProfilePageConfig = {
     title: "Egg History",
     description: "View your egg consumption and history.",
   },
+  [`${ROUTES.MY_PROFILE}/current-bill-history`]: {
+    title: "My Current Bill History",
+    description: "View your current bill history and payment details.",
+  },
+  [`${ROUTES.MY_PROFILE}/khala-bill-history`]: {
+    title: "My Khala Bill History",
+    description: "View your monthly Khala bill records and payment details.",
+  },
 } as const;
 
 export const getMyProfilePageConfig = (pathname: string) => {
