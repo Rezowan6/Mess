@@ -9,9 +9,7 @@ import { DeletedCurrentBillsPage } from "../pages/DeletedCurrentBillsPage";
 export const currentBillRoutes = {
   path: ROUTES.CURRENT_BILL,
 
-  element: (
-    <RoleGuard allowedRoles={[ROLES.ADMIN, ROLES.CURRENT_BILL_MANAGER]} />
-  ),
+  element: <RoleGuard allowedRoles={[ROLES.CURRENT_BILL_MANAGER]} />,
 
   children: [
     {

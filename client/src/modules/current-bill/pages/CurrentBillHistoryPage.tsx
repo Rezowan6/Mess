@@ -82,6 +82,7 @@ export const CurrentBillHistoryPage = () => {
         columns={columns}
         data={data.data}
         message={CURRENT_BILL_MESSAGES}
+        loading={isPending}
       />
 
       <CurrentBillFormModal

@@ -158,12 +158,6 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     PERMISSIONS.NOTICE_CREATE,
     PERMISSIONS.NOTICE_UPDATE,
 
-    // current bill
-    // PERMISSIONS.CURRENT_BILL_VIEW,
-
-    // Khala Bill
-    // PERMISSIONS.KHALA_BILL_VIEW,
-
     // settings
     PERMISSIONS.SETTINGS_VIEW,
 

@@ -19,6 +19,8 @@ export const myProfileRoutes = {
         ROLES.MEMBER,
         ROLES.SYSTEM_OWNER,
         ROLES.MESS_MALIK,
+        ROLES.CURRENT_BILL_MANAGER,
+        ROLES.KHALA_BILL_MANAGER,
       ]}
     />
   ),
