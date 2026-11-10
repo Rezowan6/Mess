@@ -163,7 +163,7 @@ export const sidebarItems: ISidebarItem[] = [
     title: "Settlement",
     path: ROUTES.SETTLEMENT,
     icon: HandCoins,
-    permission: PERMISSIONS.SETTINGS_VIEW,
+    permission: PERMISSIONS.SETTLEMENT_VIEW,
     mobile: "more",
     desktop: "more",
   },
