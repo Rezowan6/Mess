@@ -1,4 +1,4 @@
-import { adminAndManagerTenantAccess } from "@/helpers/permission.js";
+import { billManagementAccess } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import express from "express";
 import { monthlyChargeController } from "./monthlyCharge.controller.js";
@@ -10,10 +10,23 @@ import {
 
 const router = express.Router();
 
-router.get("/", ...adminAndManagerTenantAccess, monthlyChargeController.getAll);
+router.get("/", ...billManagementAccess, monthlyChargeController.getAll);
 
-router.post("/", ...adminAndManagerTenantAccess, validate({ body: createMonthlyChargeSchema }), monthlyChargeController.create);
+router.post(
+  "/",
+  ...billManagementAccess,
+  validate({ body: createMonthlyChargeSchema }),
+  monthlyChargeController.create,
+);
 
-router.patch("/:id", ...adminAndManagerTenantAccess, validate({ params: monthlyChargeIdParamSchema, body: updateMonthlyChargeSchema }), monthlyChargeController.update);
+router.patch(
+  "/:id",
+  ...billManagementAccess,
+  validate({
+    params: monthlyChargeIdParamSchema,
+    body: updateMonthlyChargeSchema,
+  }),
+  monthlyChargeController.update,
+);
 
 export default router;

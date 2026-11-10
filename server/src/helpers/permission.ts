@@ -58,3 +58,9 @@ export const currentBillManagementAccess = access({
   roles: [MemberRole.CURRENT_BILL_MANAGER],
   requireMealSession: false,
 });
+
+// Current & Khala Bill management access
+export const billManagementAccess = access({
+  roles: [MemberRole.CURRENT_BILL_MANAGER, MemberRole.KHALA_BILL_MANAGER],
+  requireMealSession: false,
+});
