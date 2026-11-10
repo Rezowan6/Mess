@@ -5,7 +5,7 @@ import {
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { ApiError } from "@/utils/ApiError.js";
-import { getCurrentMonthAndYear } from "@/utils/date.util.js";
+import { getAppDate, getCurrentMonthAndYear } from "@/utils/date.util.js";
 import { UniqueConstraintError } from "sequelize";
 import { mealRequestRepository } from "../mealRequest/mealRequest.repository.js";
 import {
@@ -38,7 +38,7 @@ class MealSessionService {
         sessionNumber,
         status: MealSessionStatus.OPEN,
         openedBy: userId,
-        openedAt: new Date(),
+        openedAt: getAppDate(),
       });
 
       socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
@@ -47,6 +47,8 @@ class MealSessionService {
         tenantId,
         mealSessionId: result.id,
       });
+
+      return result;
     } catch (error) {
       // দুটো request একসাথে এলে DB-র unique index দ্বিতীয়টা আটকায়
       if (error instanceof UniqueConstraintError) {
