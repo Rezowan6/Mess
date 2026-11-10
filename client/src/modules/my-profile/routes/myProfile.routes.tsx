@@ -7,6 +7,8 @@ import { MyEggHistoryPage } from "../pages/MyEggHistoryPage";
 import { MyMealHistoryPage } from "../pages/MyMealHistoryPage";
 import { MyProfileOverviewPage } from "../pages/MyProfileOverviewPage";
 import { MyProfilePage } from "../pages/MyProfilePage";
+import { MyCurrentBillHistoryPage } from "../pages/history/MyCurrentBillHistoryPage";
+import { MyKhalaBillHistoryPage } from "../pages/history/MyKhalaBillHistoryPage";
 
 export const myProfileRoutes = {
   path: ROUTES.MY_PROFILE,
@@ -45,6 +47,14 @@ export const myProfileRoutes = {
         {
           path: "eggs-history",
           element: <MyEggHistoryPage />,
+        },
+        {
+          path: "current-bill-history",
+          element: <MyCurrentBillHistoryPage />,
+        },
+        {
+          path: "khala-bill-history",
+          element: <MyKhalaBillHistoryPage />,
         },
       ],
     },

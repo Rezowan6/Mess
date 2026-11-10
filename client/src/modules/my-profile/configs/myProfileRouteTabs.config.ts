@@ -21,4 +21,14 @@ export const myProfileRouteTabs = [
     label: "Egg",
     path: `${ROUTES.MY_PROFILE}/eggs-history`,
   },
+  {
+    key: "current-bill",
+    label: "Current-bill",
+    path: `${ROUTES.MY_PROFILE}/current-bill-history`,
+  },
+  {
+    key: "khala-bill",
+    label: "Khala-bill",
+    path: `${ROUTES.MY_PROFILE}/khala-bill-history`,
+  },
 ] as const;
