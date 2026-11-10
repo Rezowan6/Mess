@@ -14,7 +14,7 @@ import { PendingMealReqAction } from "./PendingMealReqAction";
 
 interface PendingMealReqRowProps {
   request: IMyPendingMealReq;
-  currentDate: string; // YYYY-MM-DD (use getLocalDate())
+  currentDate: string;
 }
 
 const STATUS_VARIANT: Record<
