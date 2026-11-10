@@ -1,13 +1,14 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/shared/constants/queryKeys";
-import type { InvalidationContext } from "@/shared/types/invalidation.types";
 
 export const invalidateMealSessionQueries = (
   queryClient: QueryClient,
-  { tenantId, mealSessionId }: InvalidationContext,
+  { tenantId }: { tenantId?: number },
 ) => {
-  queryClient.invalidateQueries({
-    queryKey: queryKeys.mealSessions.all({ tenantId, mealSessionId }),
+  if (!tenantId) return;
+
+  return queryClient.invalidateQueries({
+    queryKey: queryKeys.mealSessions.all(tenantId),
   });
 };

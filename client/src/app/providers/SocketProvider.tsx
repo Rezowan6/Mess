@@ -47,13 +47,19 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
 
     const handleDataUpdated = (payload: IDataUpdatedPayload) => {
       if (payload.tenantId !== tenantId) return;
+
+      // Meal session events are tenant-scoped.
+      // Opening a new session must update every active tenant client,
+      // even if they currently selected an older session.
       if (
+        payload.resource !== "meal-session" &&
         payload.mealSessionId !== undefined &&
         payload.mealSessionId !== mealSessionId
       ) {
         return;
       }
-      invalidateRealtimeQueries(queryClient, payload);
+
+      void invalidateRealtimeQueries(queryClient, payload);
     };
 
     const handleNotification = (payload: unknown) => {
