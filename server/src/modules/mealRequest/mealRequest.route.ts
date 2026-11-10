@@ -28,7 +28,11 @@ router.get(
 
 router.patch("/approve/:id", ...managerAccess, mealRequestController.approve);
 
-router.patch("/approve-all", ...allAccess, mealRequestController.approveAll);
+router.patch(
+  "/approve-all",
+  ...managerAccess,
+  mealRequestController.approveAll,
+);
 
 router.patch(
   "/approve-range",

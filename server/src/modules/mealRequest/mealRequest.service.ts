@@ -17,7 +17,6 @@ import { mealSessionRepository } from "../mealSession/mealSession.repository.js"
 import { MealRequest } from "./mealRequest.model.js";
 
 export class MealRequestService {
-  // client site done
   async create({
     payload,
     tenantId,
@@ -171,7 +170,6 @@ export class MealRequestService {
     return request;
   }
 
-  // done
   async myPendingRequest({
     tenantId,
     userId,
@@ -255,7 +253,6 @@ export class MealRequestService {
     });
   }
 
-  // done
   async parmanetDelete({
     id,
     tenantId,
@@ -401,6 +398,11 @@ export class MealRequestService {
     toDate: Date;
   }) {
     return await sequelize.transaction(async (transaction) => {
+      await mealSessionRepository.ensureSessionOpen(
+        tenantId,
+        mealSessionId,
+        transaction,
+      );
       const requests =
         await mealRequestRepository.getPendingRequestsByDateRange({
           tenantId,
@@ -435,13 +437,20 @@ export class MealRequestService {
   async approveAllPending({
     tenantId,
     managerId,
+    mealSessionId,
     date,
   }: {
     tenantId: number;
     managerId: number;
+    mealSessionId: number;
     date: Date;
   }) {
     return sequelize.transaction(async (transaction) => {
+      await mealSessionRepository.ensureSessionOpen(
+        tenantId,
+        mealSessionId,
+        transaction,
+      );
       const requests = await mealRequestRepository.getPendingRequestsByDate({
         tenantId,
         date,

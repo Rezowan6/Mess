@@ -151,10 +151,15 @@ export class MealRequestController {
   });
 
   approveAll = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, userId: managerId } = getTenantContext(req);
+    const {
+      tenantId,
+      userId: managerId,
+      mealSessionId,
+    } = getTenantContext(req);
     const { approvedCount } = await mealRequestService.approveAllPending({
       tenantId,
       managerId,
+      mealSessionId,
       date: new Date(req.query.date as string),
     });
 
