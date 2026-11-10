@@ -17,7 +17,7 @@ export const PendingMealReqGroup: React.FC<PendingMealReqGroupProps> = ({
   currentDate,
 }) => {
   const totalMembers = items.length;
-  const isToday = formatDate(date) === currentDate;
+  const isToday = date === currentDate;
 
   return (
     <>
@@ -35,7 +35,11 @@ export const PendingMealReqGroup: React.FC<PendingMealReqGroupProps> = ({
                 </h3>
 
                 {isToday && (
-                  <Badge size="sm" variant="soft-error" className="border border-theme-danger/20">
+                  <Badge
+                    size="sm"
+                    variant="soft-error"
+                    className="border border-theme-danger/20"
+                  >
                     Current
                   </Badge>
                 )}

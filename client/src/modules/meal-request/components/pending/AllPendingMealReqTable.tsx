@@ -1,4 +1,4 @@
-import { formatDate, getLocalDate } from "@/shared/utils/date.utils";
+import { formatDateForInput, getLocalDate } from "@/shared/utils/date.utils";
 import { groupBy } from "@/shared/utils/group.utils";
 import { sortBy } from "@/shared/utils/sort.utils";
 import React, { useMemo } from "react";
@@ -15,7 +15,7 @@ export const AllPendingMealReqTable: React.FC<AllPendingMealReqTableProps> = ({
   requests,
   isPending,
 }) => {
-  const currentDate = formatDate(getLocalDate());
+  const currentDate = getLocalDate();
 
   if (isPending) {
     return <AllPendingMealReqPageSkeleton />;
@@ -24,7 +24,7 @@ export const AllPendingMealReqTable: React.FC<AllPendingMealReqTableProps> = ({
   const groups = useMemo(
     () =>
       Array.from(
-        groupBy(requests, (request) => formatDate(request.date)),
+        groupBy(requests, (request) => formatDateForInput(request.date)),
         ([date, items]) => ({
           date,
           items: sortBy(items, (request) => request.userId, "asc"),

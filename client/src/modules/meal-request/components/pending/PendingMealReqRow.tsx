@@ -3,7 +3,10 @@ import React from "react";
 import { Avatar } from "@/shared/components/ui/Avatar";
 import { Badge } from "@/shared/components/ui/Badge";
 import { MealBadges } from "@/shared/components/ui/MealBadges";
-import { formatDate, getRecordTimestamp } from "@/shared/utils/date.utils";
+import {
+  formatDateForInput,
+  getRecordTimestamp,
+} from "@/shared/utils/date.utils";
 import { getAvatarInitial } from "@/shared/utils/getAvatarInitial";
 import { formatDateTime } from "@/shared/utils/time";
 import type { IMyPendingMealReq } from "../../types/mealRequest.types";
@@ -27,8 +30,7 @@ export const PendingMealReqRow = React.memo(function PendingMealReqRow({
   request,
   currentDate,
 }: PendingMealReqRowProps) {
-  // YYYY-MM-DD strings compare correctly with <, > and ===
-  const requestDate = formatDate(request.date);
+  const requestDate = formatDateForInput(request.date);
 
   const isCurrentMealReqDate = requestDate === currentDate;
   const isApprovedDisabled = requestDate > currentDate;
