@@ -7,9 +7,14 @@ import { PermissionGuard } from "@/shared/guards/permission.guard";
 
 import { SettlementConfirmationActionModal } from "../components/SettlementConfirmationActionModal";
 import { SettlementConfirmationTable } from "../components/SettlementConfirmationTable";
+import { SettlementConfirmationHistoryModal } from "../components/SettlementConfirmationHistoryModal";
 
 export const SettlementConfirmationPage = () => {
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
+
+  const [selectedSettlementId, setSelectedSettlementId] = useState<
+    string | null
+  >(null);
 
   return (
     <PermissionGuard permission={PERMISSIONS.SETTLEMENT_VIEW}>
@@ -37,7 +42,9 @@ export const SettlementConfirmationPage = () => {
             </p>
           </div>
 
-          <SettlementConfirmationTable />
+          <SettlementConfirmationTable
+            onViewHistory={setSelectedSettlementId}
+          />
         </section>
       </ManagementPage>
 
@@ -47,6 +54,10 @@ export const SettlementConfirmationPage = () => {
         onSuccess={() => {
           setIsActionModalOpen(false);
         }}
+      />
+      <SettlementConfirmationHistoryModal
+        settlementId={selectedSettlementId}
+        onClose={() => setSelectedSettlementId(null)}
       />
     </PermissionGuard>
   );
