@@ -403,6 +403,16 @@ export class MealRequestService {
         mealSessionId,
         transaction,
       );
+
+      const today = formatDate(getAppDate());
+      const requestedToDate = formatDate(getAppDate(toDate));
+
+      if (requestedToDate > today) {
+        throw new ApiError(
+          400,
+          "Future date meal requests cannot be approved.",
+        );
+      }
       const requests =
         await mealRequestRepository.getPendingRequestsByDateRange({
           tenantId,
@@ -453,7 +463,8 @@ export class MealRequestService {
       );
       const requests = await mealRequestRepository.getPendingRequestsByDate({
         tenantId,
-        date,
+        mealSessionId,
+        date: getAppDate(),
       });
       if (!requests.length) {
         throw new ApiError(404, "No pending meal requests found.");
@@ -461,6 +472,50 @@ export class MealRequestService {
 
       await mealRequestRepository.bulkApproveRequests(
         requests.map((request: any) => request.id),
+        managerId,
+        transaction,
+      );
+
+      await mealEntryGenerator.bulkCreateFromMealRequests(
+        requests,
+        transaction,
+      );
+
+      return {
+        approvedCount: requests.length,
+      };
+    });
+  }
+
+  async approveAllEligible({
+    tenantId,
+    managerId,
+    mealSessionId,
+  }: {
+    tenantId: number;
+    managerId: number;
+    mealSessionId: number;
+  }) {
+    return sequelize.transaction(async (transaction) => {
+      await mealSessionRepository.ensureSessionOpen(
+        tenantId,
+        mealSessionId,
+        transaction,
+      );
+
+      const requests = await mealRequestRepository.getPendingRequestsUntilDate({
+        tenantId,
+        mealSessionId,
+        date: getAppDate(),
+        transaction,
+      });
+
+      if (!requests.length) {
+        throw new ApiError(404, "No pending meal requests found.");
+      }
+
+      await mealRequestRepository.bulkApproveRequests(
+        requests.map((request) => request.id),
         managerId,
         transaction,
       );
