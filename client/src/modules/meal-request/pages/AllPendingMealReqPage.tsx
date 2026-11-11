@@ -7,9 +7,11 @@ import { useAllPendingMealReq } from "../hooks/useAllPendingMealReq";
 import { useApproveAllMealReq } from "../hooks/useApproveAllMealReq";
 import { PageActionMenu } from "@/shared/components/navigation/PageActionMenu";
 import type { IPageActionMenuItem } from "@/shared/components/navigation/pageActionMenu.types";
+import { EmptyState } from "@/shared/components/feedback/EmptyState";
+import { ErrorState } from "@/shared/components/feedback/ErrorState";
 
 export const AllPendingMealReqPage = () => {
-  const { data, isPending } = useAllPendingMealReq();
+  const { data, isPending, isError, refetch } = useAllPendingMealReq();
 
   const approveAllMutation = useApproveAllMealReq();
 
@@ -83,9 +85,26 @@ export const AllPendingMealReqPage = () => {
     <ManagementPage
       title="All Pending Meal Requests"
       description="Review, approve, reject, and manage pending meal requests from all members."
-      action={ITEMS.length > 0 ? <PageActionMenu items={ITEMS} /> : undefined}
+      action={
+        !isPending && !isError && ITEMS.length > 0 ? (
+          <PageActionMenu items={ITEMS} />
+        ) : undefined
+      }
     >
-      <AllPendingMealReqTable requests={requests} isPending={isPending} />
+      {isError ? (
+        <ErrorState
+          title="Failed to Load Meal Requests"
+          description="Unable to load pending meal requests. Please try again."
+          onRetry={() => void refetch()}
+        />
+      ) : !isPending && requests.length === 0 ? (
+        <EmptyState
+          title="No Pending Meal Requests"
+          description="There are currently no pending meal requests to review."
+        />
+      ) : (
+        <AllPendingMealReqTable requests={requests} isPending={isPending} />
+      )}
     </ManagementPage>
   );
 };
