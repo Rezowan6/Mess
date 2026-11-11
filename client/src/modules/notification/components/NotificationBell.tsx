@@ -31,29 +31,21 @@ const getDismissedKey = (
 };
 
 const normalizeCount = (value: unknown): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
-    return 0;
-  }
-
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) return 0;
   return Math.max(0, value);
 };
 
 const normalizeNotificationId = (value: unknown): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
-    return 0;
-  }
-
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) return 0;
   return Math.max(0, value);
 };
 
 const readDismissedId = (key: string): number => {
   try {
     const value = window.localStorage.getItem(key);
-
     if (value === null) return 0;
 
     const id = Number(value);
-
     return Number.isSafeInteger(id) && id >= 0 ? id : 0;
   } catch {
     return 0;
@@ -64,7 +56,7 @@ const saveDismissedId = (key: string, notificationId: number): void => {
   try {
     window.localStorage.setItem(key, String(notificationId));
   } catch {
-    // Storage unavailable — current UI state can still update.
+    // Storage unavailable — UI state can still update.
   }
 };
 
@@ -72,11 +64,9 @@ export const NotificationBell = () => {
   const { data, isSuccess } = useUnreadCount();
 
   const userId = useAuthStore((state) => state.user?.id);
-
   const { tenantId, mealSessionId } = useCurrentTenantContext();
 
   const count = normalizeCount(data?.data?.count);
-
   const latestUnreadNotificationId = normalizeNotificationId(
     data?.data?.latestUnreadNotificationId,
   );
@@ -85,7 +75,7 @@ export const NotificationBell = () => {
 
   const [dismissed, setDismissed] = useState<DismissedBadgeState | null>(null);
 
-  // Load the persisted dismissal state for the active scope.
+  // Load persisted dismissal when scope changes
   useEffect(() => {
     if (!dismissedKey) {
       setDismissed(null);
@@ -98,22 +88,12 @@ export const NotificationBell = () => {
     });
   }, [dismissedKey]);
 
-  // Avoid showing a previously dismissed badge during scope changes.
-  const dismissedNotificationId =
-    dismissed?.key === dismissedKey
-      ? dismissed.notificationId
-      : dismissedKey
-        ? readDismissedId(dismissedKey)
-        : 0;
-
-  // Synchronize dismissal changes made in another browser tab.
+  // Sync across browser tabs
   useEffect(() => {
     if (!dismissedKey) return;
 
     const handleStorageChange = (event: StorageEvent) => {
-      if (event.key !== dismissedKey && event.key !== null) {
-        return;
-      }
+      if (event.key !== dismissedKey) return;
 
       setDismissed({
         key: dismissedKey,
@@ -122,15 +102,16 @@ export const NotificationBell = () => {
     };
 
     window.addEventListener("storage", handleStorageChange);
-
-    return () => {
-      window.removeEventListener("storage", handleStorageChange);
-    };
+    return () => window.removeEventListener("storage", handleStorageChange);
   }, [dismissedKey]);
+
+  const dismissedNotificationId =
+    dismissed?.key === dismissedKey ? dismissed.notificationId : 0;
 
   const handleNotificationClick = () => {
     if (!dismissedKey || !isSuccess) return;
 
+    // Save the latest ID we have seen
     saveDismissedId(dismissedKey, latestUnreadNotificationId);
 
     setDismissed({
@@ -139,12 +120,16 @@ export const NotificationBell = () => {
     });
   };
 
+  // Show badge only when:
+  // 1. We have a valid scope
+  // 2. API succeeded
+  // 3. There is at least 1 unread
+  // 4. There is a newer notification than what we last dismissed
   const showBadge =
     Boolean(dismissedKey) &&
     isSuccess &&
     count > 0 &&
-    (latestUnreadNotificationId === 0 ||
-      latestUnreadNotificationId > dismissedNotificationId);
+    latestUnreadNotificationId > dismissedNotificationId;
 
   return (
     <div className="static sm:relative">
