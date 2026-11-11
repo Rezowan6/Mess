@@ -6,6 +6,7 @@ import type { ApiResponse } from "@/shared/types/api.types";
 import type {
   INotification,
   INotificationResponse,
+  IUnreadNotificationSummary,
 } from "../types/notification.types";
 
 const seenNotificationKeys = new Set<string>();
@@ -63,9 +64,7 @@ export const addNotificationToCache = (
   for (const [queryKey, old] of listQueries) {
     if (!old || old.data.some((item) => item.id === notification.id)) continue;
 
-    const params = queryKey[4] as
-      | { page?: number; limit?: number }
-      | undefined;
+    const params = queryKey[4] as { page?: number; limit?: number } | undefined;
     const page = params?.page ?? 1;
     const limit = params?.limit;
     const total = (old.meta?.total ?? 0) + 1;
@@ -92,7 +91,23 @@ export const addNotificationToCache = (
 
   queryClient.setQueryData(
     queryKeys.notifications.count(context),
-    (old: ApiResponse<{ count: number }> | undefined) =>
-      old ? { ...old, data: { count: old.data.count + 1 } } : old,
+    (old: ApiResponse<IUnreadNotificationSummary> | undefined) => {
+      if (!old) return old;
+
+      const previousLatestId = old.data.latestUnreadNotificationId ?? 0;
+
+      // Ignore duplicate or already-accounted notification events.
+      if (notification.id <= previousLatestId) {
+        return old;
+      }
+
+      return {
+        ...old,
+        data: {
+          count: old.data.count + 1,
+          latestUnreadNotificationId: notification.id,
+        },
+      };
+    },
   );
 };
