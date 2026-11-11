@@ -32,6 +32,8 @@ export const SettlementConfirmationHistoryPage = () => {
   const records = query.data?.data ?? [];
   const pagination = query.data?.meta;
 
+  const { empty, error } = SETTLEMENT_CONFIRMATION_MESSAGES.history;
+
   if (!settlementId) {
     return (
       <EmptyState
@@ -52,8 +54,8 @@ export const SettlementConfirmationHistoryPage = () => {
   if (query.isError && !query.data) {
     return (
       <ErrorState
-        title={SETTLEMENT_CONFIRMATION_MESSAGES.history.error.title}
-        description={SETTLEMENT_CONFIRMATION_MESSAGES.history.error.description}
+        title={error.title}
+        description={error.description}
         onRetry={() => void query.refetch()}
       />
     );
@@ -75,12 +77,7 @@ export const SettlementConfirmationHistoryPage = () => {
         </div>
 
         {records.length === 0 ? (
-          <EmptyState
-            title={SETTLEMENT_CONFIRMATION_MESSAGES.history.empty.title}
-            description={
-              SETTLEMENT_CONFIRMATION_MESSAGES.history.empty.description
-            }
-          />
+          <EmptyState title={empty.title} description={empty.description} />
         ) : (
           <>
             <Table
