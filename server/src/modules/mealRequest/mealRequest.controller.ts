@@ -165,7 +165,27 @@ export class MealRequestController {
 
     sendResponse(res, {
       statusCode: 200,
-      message: "All meal request approved successfully",
+      message: "Today's meal requests approved successfully.",
+      data: approvedCount,
+    });
+  });
+
+  approveAllEligible = asyncHandler(async (req: Request, res: Response) => {
+    const {
+      tenantId,
+      userId: managerId,
+      mealSessionId,
+    } = getTenantContext(req);
+
+    const { approvedCount } = await mealRequestService.approveAllEligible({
+      tenantId,
+      managerId,
+      mealSessionId,
+    });
+
+    sendResponse(res, {
+      statusCode: 200,
+      message: "All eligible meal requests approved successfully.",
       data: approvedCount,
     });
   });
