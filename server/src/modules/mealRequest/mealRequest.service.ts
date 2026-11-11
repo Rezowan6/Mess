@@ -564,10 +564,6 @@ export class MealRequestService {
         mealSessionId,
       );
 
-    if (!mealRequest.length) {
-      throw new ApiError(404, "today pending request not found.");
-    }
-
     return mealRequest;
   }
 }
