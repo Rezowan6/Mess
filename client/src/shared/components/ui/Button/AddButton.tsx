@@ -10,25 +10,57 @@ type AddButtonProps = Omit<
   ComponentProps<typeof Button>,
   "variant" | "leftIcon" | "permission" | "children"
 > & {
-  /** Required, so an add button can never be shown without an access check */
+  /** Required — an add button must never be shown without permission check */
   permission: Permission;
   label: string;
+  /** Optional: show a disabled button while loading instead of hiding completely */
+  showWhileLoading?: boolean;
 };
 
 export const AddButton = ({
   permission,
   label,
   type = "button",
+  showWhileLoading = false,
+  disabled,
   ...props
 }: AddButtonProps) => {
-  const { isOpen } = useMealSessionStatus();
+  const { isOpen, isClosed, isStatusKnown, isLoading, isError } =
+    useMealSessionStatus();
+
+  // 1. Explicitly hide when we *know* the session is closed
+  if (isClosed) return null;
+
+  // 2. While status is still unknown / loading:
+  //    - default behavior: hide (safe)
+  //    - optional: show disabled button
+  if (!isStatusKnown) {
+    if (!showWhileLoading || isError) return null;
+
+    return (
+      <Button
+        variant="success"
+        type={type}
+        permission={permission}
+        leftIcon={<Plus size={16} />}
+        disabled
+        {...props}
+      >
+        {label}
+      </Button>
+    );
+  }
+
+  // 3. Status is known and open → show the button
   if (!isOpen) return null;
+
   return (
     <Button
       variant="success"
       type={type}
       permission={permission}
       leftIcon={<Plus size={16} />}
+      disabled={disabled || isLoading}
       {...props}
     >
       {label}
