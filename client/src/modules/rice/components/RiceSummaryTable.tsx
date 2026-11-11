@@ -1,25 +1,36 @@
 import { Pagination } from "@/shared/components/ui/Pagination";
 import { SearchInput } from "@/shared/components/ui/SearchInput";
 import { Table } from "@/shared/components/ui/Table";
+import { Button } from "@/shared/components/ui/Button";
+import { SummaryStat } from "@/shared/components/ui/SummaryStat";
 
 import { AddRicePaymentModal } from "@/modules/rice-payment/components/AddRicePaymentModal";
 import { PayAllRiceDueModal } from "@/modules/rice-payment/components/PayAllRiceDueModal";
-import { Button } from "@/shared/components/ui/Button";
-import { SummaryStat } from "@/shared/components/ui/SummaryStat";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { useRBAC } from "@/shared/hooks/useRBAC";
+import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
 import { Wallet } from "lucide-react";
+
 import { RICE_MESSAGES } from "../configs/rice.message";
 import { useRiceSummaryColumns } from "../configs/rice.summary.columns";
 import { useRiceSummaryTable } from "../hooks/useRiceSummaryTable";
 import { AddRiceModal } from "./AddRiceModal";
 import { RiceTableSkeleton } from "./skeleton/RiceTableSkeleton";
 
-const SEARCH_PLACEHOLDERS  = ["supplier name", "phone number", "status", "type", "date"];
+const SEARCH_PLACEHOLDERS = [
+  "supplier name",
+  "phone number",
+  "status",
+  "type",
+  "date",
+];
 
 export const RiceSummaryTable = () => {
   const { can } = useRBAC();
   const canManage = can(PERMISSIONS.EXPENSE_CREATE);
+
+  // Session status (production-safe)
+  const { isOpen, isStatusKnown } = useMealSessionStatus();
 
   const {
     rice,
@@ -52,18 +63,24 @@ export const RiceSummaryTable = () => {
 
   const hasDue = dueSummary.dueCount > 0;
 
-  // The total is always visible; only the Pay All button is restricted
-  const showPayAll = canManage && search === "" && hasDue;
+  // Pay All only when:
+  // 1. User has permission
+  // 2. No active search
+  // 3. There is due amount
+  // 4. Meal session is OPEN
+  const showPayAll =
+    canManage && search === "" && hasDue && isStatusKnown && isOpen;
 
   return (
     <div className="space-y-4">
-      {/* Always rendered, so typing never loses focus */}
+      {/* Search is always rendered → focus never lost */}
       <SearchInput
         value={search}
         onChange={handleSearch}
         placeholderTexts={SEARCH_PLACEHOLDERS}
       />
 
+      {/* Summary cards – only when data is ready */}
       {!isPending && (
         <div className="flex flex-wrap items-stretch gap-3">
           <SummaryStat
@@ -79,6 +96,7 @@ export const RiceSummaryTable = () => {
             tone="success"
             className="grow sm:grow-0"
           />
+
           <SummaryStat
             label="Total Due"
             amount={dueSummary.totalDue}
@@ -93,7 +111,7 @@ export const RiceSummaryTable = () => {
               )
             }
             action={
-              showPayAll && (
+              showPayAll ? (
                 <Button
                   type="button"
                   variant="pay"
@@ -103,14 +121,13 @@ export const RiceSummaryTable = () => {
                 >
                   Pay All Due
                 </Button>
-              )
+              ) : null
             }
           />
         </div>
       )}
 
-      {/* ...Table, Pagination and modals stay unchanged... */}
-
+      {/* Table + Pagination */}
       {isPending ? (
         <RiceTableSkeleton />
       ) : (
@@ -133,6 +150,7 @@ export const RiceSummaryTable = () => {
         </>
       )}
 
+      {/* Modals */}
       <AddRicePaymentModal
         isOpen={payingRice !== null}
         onClose={closePayModal}
