@@ -2,7 +2,8 @@ import { formatMonthName } from "@/shared/utils/date.utils";
 import { formatCurrency } from "@/shared/utils/currency";
 import { formatStatusLabel } from "@/shared/utils/status.utils";
 
-import type { SettlementTone } from "../configs/settlementDetails.tone";
+import type { ToneName } from "@/shared/constants/tone.constants";
+
 import type { ISettlement } from "../types/settlement.types";
 
 const userName = (name: string | undefined, id: number) =>
@@ -19,7 +20,7 @@ export const getDirectionLabel = (settlement: ISettlement): string =>
 // ---------- What is happening now ----------
 
 interface StatusNotice {
-  tone: SettlementTone;
+  tone: ToneName;
   title: string;
   description: string;
 }
@@ -93,7 +94,7 @@ export interface SettlementEvent {
   at: string;
   by?: string;
   note?: string | null;
-  tone: SettlementTone;
+  tone: ToneName;
 }
 
 // The API sends only user ids for these fields, the names come from the three people we already have

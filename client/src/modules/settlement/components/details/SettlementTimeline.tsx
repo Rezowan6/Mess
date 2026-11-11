@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { cn } from "@/shared/utils/cn";
 import { formatDateTime } from "@/shared/utils/time";
 
-import { TONE_STYLES } from "../../configs/settlementDetails.tone";
+import { TONE_STYLES } from "@/shared/constants/tone.constants";
 import type { ISettlement } from "../../types/settlement.types";
 import { buildSettlementEvents } from "../../utils/settlement.details";
 
