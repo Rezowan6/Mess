@@ -2,21 +2,13 @@ import { IPaginationQuery } from "@/types/pagination.interface.js";
 
 export const Notification = {
   MEMBER_JOINED: "MEMBER_JOINED",
-
   ROLE_UPDATED: "ROLE_UPDATED",
-
   MEAL_REQUEST: "MEAL_REQUEST",
-
   MEAL_REJECTED: "MEAL_REJECTED",
-
   EXPENSE_CREATED: "EXPENSE_CREATED",
-
   PAYMENT_SUCCESS: "PAYMENT_SUCCESS",
-
   SYSTEM: "SYSTEM",
-
   MEAL_REQUEST_CREATED: "MEAL_REQUEST_CREATED",
-
   MEAL_REQUEST_APPROVED: "MEAL_REQUEST_APPROVED",
 
   DEPOSIT_ADDED: "DEPOSIT_ADDED",
@@ -56,4 +48,9 @@ export interface ICreateNotification extends INotificationContext {
   title: string;
   message: string;
   type: string;
+}
+
+export interface IUnreadNotificationSummary {
+  count: number;
+  latestUnreadNotificationId: number | null;
 }
