@@ -35,8 +35,14 @@ router.patch(
 );
 
 router.patch(
+  "/approve-all-eligible",
+  ...managerAccess,
+  mealRequestController.approveAllEligible,
+);
+
+router.patch(
   "/approve-range",
-  ...adminAndManagerAccess,
+  ...managerAccess,
   mealRequestController.approveRange,
 );
 
