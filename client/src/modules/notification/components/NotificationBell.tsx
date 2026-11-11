@@ -9,7 +9,7 @@ import { useUnreadCount } from "../hooks/useUnreadCount";
 
 interface DismissedBadgeState {
   key: string;
-  count: number;
+  notificationId: number;
 }
 
 const getDismissedKey = (
@@ -23,7 +23,7 @@ const getDismissedKey = (
 
   return [
     "notification-badge-dismissed",
-    "v1",
+    "v2",
     userId,
     tenantId,
     mealSessionId,
@@ -38,26 +38,33 @@ const normalizeCount = (value: unknown): number => {
   return Math.max(0, value);
 };
 
-const readDismissedCount = (key: string): number => {
+const normalizeNotificationId = (value: unknown): number => {
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
+    return 0;
+  }
+
+  return Math.max(0, value);
+};
+
+const readDismissedId = (key: string): number => {
   try {
     const value = window.localStorage.getItem(key);
 
     if (value === null) return 0;
 
-    const count = Number(value);
+    const id = Number(value);
 
-    return Number.isSafeInteger(count) && count >= 0 ? count : 0;
+    return Number.isSafeInteger(id) && id >= 0 ? id : 0;
   } catch {
     return 0;
   }
 };
 
-const saveDismissedCount = (key: string, count: number): void => {
+const saveDismissedId = (key: string, notificationId: number): void => {
   try {
-    window.localStorage.setItem(key, String(count));
+    window.localStorage.setItem(key, String(notificationId));
   } catch {
-    // Storage may be unavailable.
-    // The component will still work for the current session.
+    // Storage unavailable — current UI state can still update.
   }
 };
 
@@ -70,11 +77,15 @@ export const NotificationBell = () => {
 
   const count = normalizeCount(data?.data?.count);
 
+  const latestUnreadNotificationId = normalizeNotificationId(
+    data?.data?.latestUnreadNotificationId,
+  );
+
   const dismissedKey = getDismissedKey(userId, tenantId, mealSessionId);
 
   const [dismissed, setDismissed] = useState<DismissedBadgeState | null>(null);
 
-  // Initialize dismissed count whenever the active scope changes.
+  // Load the persisted dismissal state for the active scope.
   useEffect(() => {
     if (!dismissedKey) {
       setDismissed(null);
@@ -83,33 +94,17 @@ export const NotificationBell = () => {
 
     setDismissed({
       key: dismissedKey,
-      count: readDismissedCount(dismissedKey),
+      notificationId: readDismissedId(dismissedKey),
     });
   }, [dismissedKey]);
 
-  // Use persisted state immediately when the scope changes.
-  // This prevents a dismissed badge from briefly reappearing
-  // while the initialization effect is running.
-  const dismissedCount =
+  // Avoid showing a previously dismissed badge during scope changes.
+  const dismissedNotificationId =
     dismissed?.key === dismissedKey
-      ? dismissed.count
+      ? dismissed.notificationId
       : dismissedKey
-        ? readDismissedCount(dismissedKey)
+        ? readDismissedId(dismissedKey)
         : 0;
-
-  // Rebase dismissed count when unread notifications decrease.
-  useEffect(() => {
-    if (!dismissedKey || !isSuccess) return;
-
-    if (count < dismissedCount) {
-      saveDismissedCount(dismissedKey, count);
-
-      setDismissed({
-        key: dismissedKey,
-        count,
-      });
-    }
-  }, [count, dismissedCount, dismissedKey, isSuccess]);
 
   // Synchronize dismissal changes made in another browser tab.
   useEffect(() => {
@@ -122,7 +117,7 @@ export const NotificationBell = () => {
 
       setDismissed({
         key: dismissedKey,
-        count: readDismissedCount(dismissedKey),
+        notificationId: readDismissedId(dismissedKey),
       });
     };
 
@@ -136,16 +131,20 @@ export const NotificationBell = () => {
   const handleNotificationClick = () => {
     if (!dismissedKey || !isSuccess) return;
 
-    saveDismissedCount(dismissedKey, count);
+    saveDismissedId(dismissedKey, latestUnreadNotificationId);
 
     setDismissed({
       key: dismissedKey,
-      count,
+      notificationId: latestUnreadNotificationId,
     });
   };
 
   const showBadge =
-    Boolean(dismissedKey) && isSuccess && count > dismissedCount;
+    Boolean(dismissedKey) &&
+    isSuccess &&
+    count > 0 &&
+    (latestUnreadNotificationId === 0 ||
+      latestUnreadNotificationId > dismissedNotificationId);
 
   return (
     <div className="static sm:relative">
