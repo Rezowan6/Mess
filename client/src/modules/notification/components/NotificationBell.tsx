@@ -5,10 +5,9 @@ import { Link } from "react-router-dom";
 import { ROUTES } from "@/shared/constants/routes";
 import { useAuthStore } from "@/modules/auth/store/auth.store";
 import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
-
 import { useUnreadCount } from "../hooks/useUnreadCount";
 
-interface IDismissedBadgeState {
+interface DismissedBadgeState {
   scope: string;
   count: number;
 }
@@ -19,18 +18,15 @@ const getDismissedKey = (
   mealSessionId?: number,
 ): string | null => {
   if (!userId || !tenantId || !mealSessionId) return null;
-
   return `notification-badge-dismissed:v1:${userId}:${tenantId}:${mealSessionId}`;
 };
 
 const readDismissedCount = (key: string): number => {
   try {
     const value = window.localStorage.getItem(key);
-
     if (value === null) return 0;
 
     const count = Number(value);
-
     return Number.isSafeInteger(count) && count >= 0 ? count : 0;
   } catch {
     return 0;
@@ -41,57 +37,57 @@ const saveDismissedCount = (key: string, count: number): void => {
   try {
     window.localStorage.setItem(key, String(count));
   } catch {
-    // Keep the current UI functional if browser storage is unavailable.
+    // Storage unavailable — UI still works
   }
 };
 
 export const NotificationBell = () => {
   const { data, isSuccess } = useUnreadCount();
-
   const userId = useAuthStore((state) => state.user?.id);
-
   const { tenantId, mealSessionId } = useCurrentTenantContext();
 
   const count = Math.max(0, data?.data?.count ?? 0);
-
   const dismissedKey = getDismissedKey(userId, tenantId, mealSessionId);
 
-  const [dismissedState, setDismissedState] =
-    useState<IDismissedBadgeState | null>(null);
+  const [dismissed, setDismissed] = useState<DismissedBadgeState | null>(null);
 
-  const dismissedCount = dismissedKey
-    ? dismissedState?.scope === dismissedKey
-      ? dismissedState.count
-      : readDismissedCount(dismissedKey)
-    : 0;
-
-  // Rebase the dismissed count when notifications are read elsewhere.
-  // This allows a later increase in unread count to show the badge again.
+  // Sync state when key changes or on first load
   useEffect(() => {
-    if (!dismissedKey || !isSuccess) return;
+    if (!dismissedKey) {
+      setDismissed(null);
+      return;
+    }
 
-    const savedCount = readDismissedCount(dismissedKey);
-
-    if (count < savedCount) {
-      saveDismissedCount(dismissedKey, count);
-
-      setDismissedState({
+    // Only read from storage if scope changed or state is empty
+    if (!dismissed || dismissed.scope !== dismissedKey) {
+      setDismissed({
         scope: dismissedKey,
-        count,
+        count: readDismissedCount(dismissedKey),
       });
     }
-  }, [count, dismissedKey, isSuccess]);
+  }, [dismissedKey]); // intentionally only depend on key
+
+  // Rebase dismissed count when unread count decreases
+  // (notifications were read from another place)
+  useEffect(() => {
+    if (!dismissedKey || !isSuccess || !dismissed) return;
+    if (dismissed.scope !== dismissedKey) return;
+
+    if (count < dismissed.count) {
+      saveDismissedCount(dismissedKey, count);
+      setDismissed({ scope: dismissedKey, count });
+    }
+  }, [count, dismissedKey, isSuccess, dismissed]);
 
   const handleNotificationClick = () => {
     if (!dismissedKey || !isSuccess) return;
 
     saveDismissedCount(dismissedKey, count);
-
-    setDismissedState({
-      scope: dismissedKey,
-      count,
-    });
+    setDismissed({ scope: dismissedKey, count });
   };
+
+  const dismissedCount =
+    dismissed?.scope === dismissedKey ? dismissed.count : 0;
 
   const showBadge = isSuccess && count > dismissedCount;
 
