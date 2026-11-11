@@ -110,6 +110,10 @@ Notification.init(
       {
         fields: ["tenantId", "type"],
       },
+      {
+        name: "notification_unread_latest_index",
+        fields: ["tenantId", "userId", "mealSessionId", "isRead"],
+      },
     ],
   },
 );
