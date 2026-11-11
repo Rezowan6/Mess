@@ -4,6 +4,8 @@ import type { ComponentProps } from "react";
 import { Button } from "@/shared/components/ui/Button";
 import type { Permission } from "@/shared/constants/permissions";
 
+import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
+
 type AddButtonProps = Omit<
   ComponentProps<typeof Button>,
   "variant" | "leftIcon" | "permission" | "children"
@@ -19,6 +21,8 @@ export const AddButton = ({
   type = "button",
   ...props
 }: AddButtonProps) => {
+  const { isOpen } = useMealSessionStatus();
+  if (!isOpen) return null;
   return (
     <Button
       variant="success"
