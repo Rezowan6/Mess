@@ -27,6 +27,19 @@ export const mealRequestApi = {
 
     return res.data;
   },
+  approveAllPendingMealReq: async () => {
+    const res = await API.patch(API_ENDPOINTS.MEAL_REQUEST.APPROVE_ALL);
+
+    return res.data;
+  },
+
+  approveAllEligibleMealReq: async () => {
+    const res = await API.patch(
+      API_ENDPOINTS.MEAL_REQUEST.APPROVE_ALL_ELIGIBLE,
+    );
+
+    return res.data;
+  },
   rejectPendingMealReq: async (id: number) => {
     const res = await API.patch(
       API_ENDPOINTS.MEAL_REQUEST.REJECT_PENDING_REQ(id),
