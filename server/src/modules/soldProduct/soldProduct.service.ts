@@ -53,8 +53,6 @@ class SoldProductService {
     tenantId: number;
     mealSessionId: number;
   }) {
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
     const soldProduct = await soldProductRepository.getSoldProduct(
       tenantId,
       mealSessionId,
