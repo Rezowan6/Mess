@@ -6,7 +6,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type SettlementTone = "info" | "success" | "warning" | "danger";
+export type ToneName = "info" | "success" | "warning" | "danger";
 
 interface ToneStyle {
   box: string;
@@ -16,7 +16,7 @@ interface ToneStyle {
 }
 
 // Full class names, so Tailwind can find them
-export const TONE_STYLES: Record<SettlementTone, ToneStyle> = {
+export const TONE_STYLES: Record<ToneName, ToneStyle> = {
   info: {
     box: "border-theme-info/20 bg-theme-info-soft",
     icon: "text-theme-info",
