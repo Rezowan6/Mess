@@ -21,6 +21,7 @@ import type {
   IMealPlanningSummary,
   IRejectMealPayload,
 } from "./mealPlanning.interface.js";
+import { ISessionScope } from "@/types/scope.interface.js";
 
 class MealPlanningService {
   private buildMealPlanningSummary(
@@ -70,9 +71,13 @@ class MealPlanningService {
       }));
   }
 
-  async getDailyMealPlanning(tenantId: number): Promise<IMealPlanningResponse> {
+  async getDailyMealPlanning({
+    tenantId,
+    mealSessionId,
+  }: ISessionScope): Promise<IMealPlanningResponse> {
     const requests = await mealRequestRepository.getPendingRequestsByDate({
       tenantId,
+      mealSessionId,
       date: getCurrentMealDate(),
     });
 

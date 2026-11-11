@@ -8,9 +8,12 @@ import { mealPlanningService } from "./mealPlanning.service.js";
 
 class MealPlanningController {
   getDailyMealPlanning = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId, mealSessionId } = getTenantContext(req);
 
-    const data = await mealPlanningService.getDailyMealPlanning(tenantId);
+    const data = await mealPlanningService.getDailyMealPlanning({
+      tenantId,
+      mealSessionId,
+    });
 
     return sendResponse(res, {
       statusCode: 200,

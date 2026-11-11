@@ -160,7 +160,6 @@ export class MealRequestController {
       tenantId,
       managerId,
       mealSessionId,
-      date: new Date(req.query.date as string),
     });
 
     sendResponse(res, {

@@ -448,12 +448,10 @@ export class MealRequestService {
     tenantId,
     managerId,
     mealSessionId,
-    date,
   }: {
     tenantId: number;
     managerId: number;
     mealSessionId: number;
-    date: Date;
   }) {
     return sequelize.transaction(async (transaction) => {
       await mealSessionRepository.ensureSessionOpen(
