@@ -6,15 +6,27 @@ import { useSidebarStore } from "@/store/sidebar.store";
 import { NavLink } from "react-router-dom";
 import { DesktopMoreMenu } from "./DesktopMoreMenu";
 
+import { ROUTES } from "@/shared/constants/routes";
+import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
+
 export const SidebarMenu = () => {
   const { can } = useRBAC();
+  const { isClosed } = useMealSessionStatus();
 
   const close = useSidebarStore((state) => state.close);
 
-  const menus = sidebarItems.filter(
-    (item) =>
-      item.desktop === "primary" && (!item.permission || can(item.permission)),
-  );
+  const menus = sidebarItems.filter((item) => {
+    if (item.desktop !== "primary") return false;
+
+    if (item.permission && !can(item.permission)) return false;
+
+    const isSessionRestrictedMenu =
+      item.path === ROUTES.PREFERENCE || item.path === ROUTES.MEAL_PLANNING;
+
+    if (isClosed && isSessionRestrictedMenu) return false;
+
+    return true;
+  });
 
   return (
     <nav className="p-3">
