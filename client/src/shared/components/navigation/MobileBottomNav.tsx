@@ -24,6 +24,13 @@ export const MobileBottomNav = () => {
     return sidebarItems.filter((item) => {
       if (item.permission && !can(item.permission)) return false;
 
+      const isSessionRestrictedMenu =
+        item.path === ROUTES.PREFERENCE || item.path === ROUTES.MEAL_PLANNING;
+
+      if (isClosed && isSessionRestrictedMenu) {
+        return false;
+      }
+
       const isSettlementMenu =
         item.path === ROUTES.SETTLEMENT ||
         item.path === ROUTES.SETTLEMENT_CONFIRMATION;
