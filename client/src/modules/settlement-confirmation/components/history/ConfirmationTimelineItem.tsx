@@ -1,7 +1,6 @@
 import { Badge } from "@/shared/components/ui/Badge";
 import { TONE_STYLES } from "@/shared/constants/tone.constants";
 import { cn } from "@/shared/utils/cn";
-import { getAvatarInitial } from "@/shared/utils/getAvatarInitial";
 import { formatStatusLabel } from "@/shared/utils/status.utils";
 import { formatDateTime } from "@/shared/utils/time";
 
@@ -13,6 +12,7 @@ import {
   getSettlementConfirmationStatusVariant,
   getSettlementConfirmationTone,
 } from "../../utils/settlementConfirmation.utils";
+import { MemberAvatar } from "@/shared/components/ui/MemberAvatar";
 
 interface Props {
   record: ISettlementConfirmationRecord;
@@ -20,7 +20,6 @@ interface Props {
 }
 
 export const ConfirmationTimelineItem = ({ record, isLatest }: Props) => {
-  const name = record.user?.name ?? "Unknown member";
   const tone = getSettlementConfirmationTone(record.action);
 
   return (
@@ -36,24 +35,10 @@ export const ConfirmationTimelineItem = ({ record, isLatest }: Props) => {
       <article className="space-y-3 rounded-theme-lg border border-theme-border bg-theme-surface p-4">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-theme-brand-soft text-sm font-bold text-theme-brand"
-            >
-              {getAvatarInitial(name)}
-            </span>
-
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-theme-text">
-                {name}
-              </p>
-
-              {record.user?.email && (
-                <p className="truncate text-xs text-theme-text-muted">
-                  {record.user.email}
-                </p>
-              )}
-            </div>
+            <MemberAvatar
+              name={record.user?.name}
+              avatar={record.user?.avatar}
+            />
           </div>
 
           <time
