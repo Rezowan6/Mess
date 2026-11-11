@@ -150,20 +150,8 @@ class NotificationService {
     });
   }
 
-  async getUnreadCount({
-    tenantId,
-    userId,
-    mealSessionId,
-  }: INotificationContext) {
-    const count = await notificationRepository.getUnreadCount({
-      tenantId,
-      userId,
-      mealSessionId,
-    });
-
-    return {
-      count,
-    };
+  async getUnreadCount(context: INotificationContext) {
+    return notificationRepository.getUnreadCount(context);
   }
 
   async findById(
