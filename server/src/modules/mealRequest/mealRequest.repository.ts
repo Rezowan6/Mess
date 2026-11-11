@@ -263,7 +263,7 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     return this.findAllWithOptions({
       where: {
         tenantId,
-        id: mealSessionId,
+        mealSessionId,
         date: {
           [Op.between]: [start, end],
         },
