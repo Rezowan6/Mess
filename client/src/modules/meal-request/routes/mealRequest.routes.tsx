@@ -8,7 +8,7 @@ import { MealRequestSection } from "../pages/MealRequestSection";
 export const mealRequestRoutes = {
   path: ROUTES.MEAL_REQUEST,
 
-  element: <RoleGuard allowedRoles={[ROLES.ADMIN, ROLES.MANAGER]} />,
+  element: <RoleGuard allowedRoles={[ROLES.MANAGER]} />,
 
   children: [
     {
