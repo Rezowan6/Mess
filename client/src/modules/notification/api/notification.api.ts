@@ -1,7 +1,11 @@
 import { API } from "@/shared/lib/axios";
 
 import { API_ENDPOINTS } from "@/shared/constants/api";
-import type { INotificationResponse } from "../types/notification.types";
+import type {
+  INotificationResponse,
+  IUnreadNotificationSummary,
+} from "../types/notification.types";
+import type { ApiResponse } from "@/shared/types/api.types";
 
 export const notificationApi = {
   getAll: async (params?: { page?: number; limit?: number }) => {
@@ -16,9 +20,9 @@ export const notificationApi = {
   },
 
   unreadCount: async () => {
-    const res = await API.get<{
-      data: { count: number };
-    }>(API_ENDPOINTS.NOTIFICATION.UNREAD_COUNT);
+    const res = await API.get<ApiResponse<IUnreadNotificationSummary>>(
+      API_ENDPOINTS.NOTIFICATION.UNREAD_COUNT,
+    );
 
     return res.data;
   },
