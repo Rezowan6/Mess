@@ -2,7 +2,7 @@ import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
-import { sidebarItems } from "./sidebar.config";
+import { getSidebarItems } from "./sidebar.config";
 
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useEscapeKey } from "@/shared/hooks/useEscapeKey";
@@ -30,6 +30,7 @@ export const DesktopMoreMenu = () => {
   const menuRef = useClickOutside<HTMLDivElement>(closeMenu);
 
   useEscapeKey(closeMenu, isOpen);
+  const sidebarItems = getSidebarItems(isClosed);
 
   const moreMenus = sidebarItems.filter((item) => {
     if (item.desktop !== "more") return false;

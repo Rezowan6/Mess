@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
-import { sidebarItems } from "../layout/sidebar/sidebar.config";
+import { getSidebarItems } from "../layout/sidebar/sidebar.config";
 import { MobileBottomNavBar } from "./MobileBottomNavBar";
 import { MobileMoreMenu } from "./MobileMoreMenu";
 import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
@@ -16,6 +16,8 @@ export const MobileBottomNav = () => {
 
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const { isClosed, isStatusKnown } = useMealSessionStatus();
+
+  const sidebarItems = getSidebarItems(isClosed);
 
   /**
    * Permission filtered menu

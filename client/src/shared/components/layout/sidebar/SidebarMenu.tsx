@@ -1,4 +1,4 @@
-import { sidebarItems } from "./sidebar.config";
+import { getSidebarItems } from "./sidebar.config";
 
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { useSidebarStore } from "@/store/sidebar.store";
@@ -14,6 +14,8 @@ export const SidebarMenu = () => {
   const { isClosed } = useMealSessionStatus();
 
   const close = useSidebarStore((state) => state.close);
+
+  const sidebarItems = getSidebarItems(isClosed);
 
   const menus = sidebarItems.filter((item) => {
     if (item.desktop !== "primary") return false;

@@ -25,9 +25,7 @@ export interface ISidebarItem {
   title: string;
   path: string;
   icon: LucideIcon;
-
   permission?: Permission;
-
   /**
    * Mobile bottom navigation
    *
@@ -35,171 +33,173 @@ export interface ISidebarItem {
    * more    -> show inside More menu
    */
   mobile?: "primary" | "more";
-
   desktop?: "primary" | "more";
 }
+export const getSidebarItems = (isSessionClosed?: boolean) => {
+  const sidebarItems: ISidebarItem[] = [
+    {
+      title: "Dashboard",
+      path: ROUTES.DASHBOARD,
+      icon: LayoutDashboard,
+      permission: PERMISSIONS.USER_VIEW,
+      mobile: "primary",
+      desktop: "primary",
+    },
 
-export const sidebarItems: ISidebarItem[] = [
-  {
-    title: "Dashboard",
-    path: ROUTES.DASHBOARD,
-    icon: LayoutDashboard,
-    permission: PERMISSIONS.USER_VIEW,
-    mobile: "primary",
-    desktop: "primary",
-  },
+    {
+      title: "Plans",
+      path: ROUTES.PLANS,
+      icon: Crown,
+      permission: PERMISSIONS.PLAN_VIEW,
+      mobile: "more",
+      desktop: "primary",
+    },
 
-  {
-    title: "Plans",
-    path: ROUTES.PLANS,
-    icon: Crown,
-    permission: PERMISSIONS.PLAN_VIEW,
-    mobile: "more",
-    desktop: "primary",
-  },
+    {
+      title: "Features",
+      path: ROUTES.FEATURE,
+      icon: Puzzle,
+      permission: PERMISSIONS.FEATURE_VIEW,
+      mobile: "more",
+      desktop: "primary",
+    },
 
-  {
-    title: "Features",
-    path: ROUTES.FEATURE,
-    icon: Puzzle,
-    permission: PERMISSIONS.FEATURE_VIEW,
-    mobile: "more",
-    desktop: "primary",
-  },
+    {
+      title: "Plan Features",
+      path: ROUTES.PLAN_FEATURE,
+      icon: SlidersHorizontal,
+      permission: PERMISSIONS.PLAN_FEATURE_VIEW,
+      mobile: "more",
+      desktop: "primary",
+    },
 
-  {
-    title: "Plan Features",
-    path: ROUTES.PLAN_FEATURE,
-    icon: SlidersHorizontal,
-    permission: PERMISSIONS.PLAN_FEATURE_VIEW,
-    mobile: "more",
-    desktop: "primary",
-  },
+    {
+      title: "Request",
+      path: ROUTES.PREFERENCE,
+      icon: Utensils,
+      permission: PERMISSIONS.MEAL_PREFERENCE_VIEW,
+      mobile: "primary",
+      desktop: "primary",
+    },
+    {
+      title: "Planning",
+      path: ROUTES.MEAL_PLANNING,
+      icon: ClipboardList,
+      permission: PERMISSIONS.MEAL_PLANNING_VIEW,
+      mobile: "primary",
+      desktop: "primary",
+    },
 
-  {
-    title: "Request",
-    path: ROUTES.PREFERENCE,
-    icon: Utensils,
-    permission: PERMISSIONS.MEAL_PREFERENCE_VIEW,
-    mobile: "primary",
-    desktop: "primary",
-  },
-  {
-    title: "Planning",
-    path: ROUTES.MEAL_PLANNING,
-    icon: ClipboardList,
-    permission: PERMISSIONS.MEAL_PLANNING_VIEW,
-    mobile: "primary",
-    desktop: "primary",
-  },
+    {
+      title: "Expense",
+      path: ROUTES.EXPENSE,
+      icon: Receipt,
+      permission: PERMISSIONS.EXPENSE_VIEW,
+      mobile: "primary",
+      desktop: "primary",
+    },
 
-  {
-    title: "Expense",
-    path: ROUTES.EXPENSE,
-    icon: Receipt,
-    permission: PERMISSIONS.EXPENSE_VIEW,
-    mobile: "primary",
-    desktop: "primary",
-  },
+    {
+      title: "Deposit",
+      path: ROUTES.DEPOSIT,
+      icon: Wallet,
+      permission: PERMISSIONS.DEPOSIT_VIEW,
+      mobile: "more",
+      desktop: "primary",
+    },
+    {
+      title: "Current-bill",
+      path: ROUTES.CURRENT_BILL,
+      icon: ReceiptText,
+      permission: PERMISSIONS.CURRENT_BILL_VIEW,
+      mobile: "more",
+      desktop: "primary",
+    },
+    {
+      title: "Khala-bill",
+      path: ROUTES.KHALA_BILL,
+      icon: House,
+      permission: PERMISSIONS.KHALA_BILL_VIEW,
+      mobile: "more",
+      desktop: "primary",
+    },
+    {
+      title: "Meal Entry",
+      path: ROUTES.MEAL_ENTRY,
+      icon: ClipboardList,
+      permission: PERMISSIONS.MEAL_ENTRY_VIEW,
+      mobile: isSessionClosed ? "primary" : "more",
+      desktop: isSessionClosed ? "primary" : "more",
+    },
+    {
+      title: "Members",
+      path: ROUTES.USERS,
+      icon: Users,
+      permission: PERMISSIONS.USER_VIEW,
+      mobile: "more",
+      desktop: "more",
+    },
 
-  {
-    title: "Deposit",
-    path: ROUTES.DEPOSIT,
-    icon: Wallet,
-    permission: PERMISSIONS.DEPOSIT_VIEW,
-    mobile: "more",
-    desktop: "primary",
-  },
-  {
-    title: "Current-bill",
-    path: ROUTES.CURRENT_BILL,
-    icon: ReceiptText,
-    permission: PERMISSIONS.CURRENT_BILL_VIEW,
-    mobile: "more",
-    desktop: "primary",
-  },
-  {
-    title: "Khala-bill",
-    path: ROUTES.KHALA_BILL,
-    icon: House,
-    permission: PERMISSIONS.KHALA_BILL_VIEW,
-    mobile: "more",
-    desktop: "primary",
-  },
-  {
-    title: "Meal Entry",
-    path: ROUTES.MEAL_ENTRY,
-    icon: ClipboardList,
-    permission: PERMISSIONS.MEAL_ENTRY_VIEW,
-    mobile: "more",
-    desktop: "more",
-  },
-  {
-    title: "Members",
-    path: ROUTES.USERS,
-    icon: Users,
-    permission: PERMISSIONS.USER_VIEW,
-    mobile: "more",
-    desktop: "more",
-  },
+    {
+      title: `${isSessionClosed ? "Calculation" : "Monthly Calculation"}`,
+      path: ROUTES.MONTHLY_CALCULATION,
+      icon: Calculator,
+      permission: PERMISSIONS.MONTHLY_CALCULATION_VIEW,
+      mobile: isSessionClosed ? "primary" : "more",
+      desktop: isSessionClosed ? "primary" : "more",
+    },
+    {
+      title: "Settlement Confirmation",
+      path: ROUTES.SETTLEMENT_CONFIRMATION,
+      icon: ClipboardCheck,
+      permission: PERMISSIONS.SETTLEMENT_VIEW,
+      mobile: "more",
+      desktop: "more",
+    },
+    {
+      title: "Settlement",
+      path: ROUTES.SETTLEMENT,
+      icon: HandCoins,
+      permission: PERMISSIONS.SETTLEMENT_VIEW,
+      mobile: "more",
+      desktop: "more",
+    },
 
-  {
-    title: "Monthly Calculation",
-    path: ROUTES.MONTHLY_CALCULATION,
-    icon: Calculator,
-    permission: PERMISSIONS.MONTHLY_CALCULATION_VIEW,
-    mobile: "more",
-    desktop: "more",
-  },
-  {
-    title: "Settlement Confirmation",
-    path: ROUTES.SETTLEMENT_CONFIRMATION,
-    icon: ClipboardCheck,
-    permission: PERMISSIONS.SETTLEMENT_VIEW,
-    mobile: "more",
-    desktop: "more",
-  },
-  {
-    title: "Settlement",
-    path: ROUTES.SETTLEMENT,
-    icon: HandCoins,
-    permission: PERMISSIONS.SETTLEMENT_VIEW,
-    mobile: "more",
-    desktop: "more",
-  },
+    // {
+    //   title: "Subscription",
+    //   path: ROUTES.SUBSCRIPTION,
+    //   icon: CreditCard,
+    //   permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
+    //   mobile: "more",
+    //   desktop: "more",
+    // },
 
-  // {
-  //   title: "Subscription",
-  //   path: ROUTES.SUBSCRIPTION,
-  //   icon: CreditCard,
-  //   permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
-  //   mobile: "more",
-  //   desktop: "more",
-  // },
+    // {
+    //   title: "Payment",
+    //   path: ROUTES.PAYMENT,
+    //   icon: HandCoins,
+    //   permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
+    //   mobile: "more",
+    //   desktop: "more",
+    // },
 
-  // {
-  //   title: "Payment",
-  //   path: ROUTES.PAYMENT,
-  //   icon: HandCoins,
-  //   permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
-  //   mobile: "more",
-  //   desktop: "more",
-  // },
+    {
+      title: "Audit Log",
+      path: ROUTES.AUDIT_LOG,
+      icon: ShieldCheck,
+      permission: PERMISSIONS.AUDIT_LOG_VIEW,
+      mobile: "more",
+      desktop: "more",
+    },
+    {
+      title: "Settings",
+      path: ROUTES.SETTINGS,
+      icon: Settings,
+      permission: PERMISSIONS.SETTINGS_VIEW,
+      mobile: "more",
+      desktop: "more",
+    },
+  ];
 
-  {
-    title: "Audit Log",
-    path: ROUTES.AUDIT_LOG,
-    icon: ShieldCheck,
-    permission: PERMISSIONS.AUDIT_LOG_VIEW,
-    mobile: "more",
-    desktop: "more",
-  },
-  {
-    title: "Settings",
-    path: ROUTES.SETTINGS,
-    icon: Settings,
-    permission: PERMISSIONS.SETTINGS_VIEW,
-    mobile: "more",
-    desktop: "more",
-  },
-];
+  return sidebarItems;
+};
