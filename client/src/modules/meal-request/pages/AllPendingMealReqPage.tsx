@@ -59,9 +59,10 @@ export const AllPendingMealReqPage = () => {
       title="All Pending Meal Requests"
       description="Review, approve, reject, and manage pending meal requests from all members."
       action={
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-col md:flex-row items-center justify-end gap-2">
           {hasEligiblePending && (
             <Button
+              variant="success"
               leftIcon={<CheckCheck size={16} />}
               disabled={approveAllMutation.isPending}
               onClick={() => handleApproveAll("eligible")}
@@ -72,6 +73,7 @@ export const AllPendingMealReqPage = () => {
 
           {hasTodayPending && (
             <Button
+              variant="success"
               leftIcon={<Check size={16} />}
               disabled={approveAllMutation.isPending}
               onClick={() => handleApproveAll("today")}
