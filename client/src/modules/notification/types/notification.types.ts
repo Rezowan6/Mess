@@ -44,3 +44,8 @@ export interface INotificationResponse {
     total?: number;
   };
 }
+
+export interface IUnreadNotificationSummary {
+  count: number;
+  latestUnreadNotificationId: number | null;
+}
