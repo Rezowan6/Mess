@@ -1,10 +1,11 @@
 import { BaseRepository } from "@/common/repo/base.repository.js";
 import { Notification, User } from "@/models/index.js";
 
-import { Op } from "sequelize";
+import { Op, col, fn } from "sequelize";
 import {
   INotificationContext,
   INotificationPaginationContext,
+  IUnreadNotificationSummary,
 } from "./notification.interface.js";
 
 class NotificationRepository extends BaseRepository<Notification> {
@@ -74,15 +75,33 @@ class NotificationRepository extends BaseRepository<Notification> {
     tenantId,
     userId,
     mealSessionId,
-  }: INotificationContext) {
-    return this.count({
+  }: INotificationContext): Promise<IUnreadNotificationSummary> {
+    const result = await Notification.findOne({
+      attributes: [
+        [fn("COUNT", col("id")), "count"],
+        [fn("MAX", col("id")), "latestUnreadNotificationId"],
+      ],
       where: {
         tenantId,
         userId,
         ...this.getSessionWhere(mealSessionId),
         isRead: false,
       },
+      raw: true,
     });
+
+    const summary = result as unknown as {
+      count: number | string;
+      latestUnreadNotificationId: number | string | null;
+    } | null;
+
+    return {
+      count: Number(summary?.count ?? 0),
+      latestUnreadNotificationId:
+        summary?.latestUnreadNotificationId == null
+          ? null
+          : Number(summary.latestUnreadNotificationId),
+    };
   }
 
   async markAsRead(
