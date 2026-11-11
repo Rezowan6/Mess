@@ -32,7 +32,11 @@ export const ConfirmationHistoryHeader = ({ latest, count }: Props) => (
       </p>
     </div>
 
-    <Badge variant={getSettlementConfirmationActionVariant(latest.action)}>
+    <Badge
+      size="sm"
+      className="self-end sm:self-start"
+      variant={getSettlementConfirmationActionVariant(latest.action)}
+    >
       {formatSettlementConfirmationAction(latest.action)}
     </Badge>
   </header>
