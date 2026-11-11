@@ -5,6 +5,26 @@ import type {
 } from "../types/settlementConfirmation.types";
 import type { IBadgeVariant } from "@/shared/components/ui/Badge";
 
+import type { ToneName } from "@/shared/constants/tone.constants";
+
+// The colour of the dot in the history timeline
+export const getSettlementConfirmationTone = (
+  action: SettlementConfirmationAction,
+): ToneName => {
+  switch (action) {
+    case "MARKED_PAID":
+      return "warning";
+    case "CONFIRMED_RECEIVED":
+    case "ADMIN_APPROVED":
+      return "success";
+    case "REJECTED":
+    case "DISPUTED":
+      return "danger";
+    default:
+      return "info";
+  }
+};
+
 const RECORD_ACTION_LABELS: Record<SettlementConfirmationAction, string> = {
   MARKED_PAID: "Mark Paid",
   CONFIRMED_RECEIVED: "Confirm Received",
