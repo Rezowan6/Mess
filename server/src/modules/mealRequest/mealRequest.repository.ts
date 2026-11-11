@@ -251,16 +251,12 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
       tenantId,
       mealSessionId,
       date,
-    }: {
-      tenantId: number;
-      mealSessionId: number;
-      date: Date;
-    },
+    }: { tenantId: number; mealSessionId: number; date: Date },
     transaction: Transaction | null = null,
-  ): Promise<MealRequest[]> {
+  ): Promise<any> {
     const { start, end } = getRangeTime(date);
 
-    return this.findAllWithOptions({
+    return (await this.findAllWithOptions({
       where: {
         tenantId,
         mealSessionId,
@@ -269,9 +265,16 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
         },
         status: MealRequestStatus.PENDING,
       },
-      transaction,
+      include: [
+        {
+          association: "requester",
+          attributes: ["id", "name", "avatar"],
+          required: true,
+        },
+      ],
+      transaction: transaction ?? null,
       order: [["userId", "ASC"]],
-    });
+    })) as unknown as any[];
   }
 
   async getPendingRequestsUntilDate({
