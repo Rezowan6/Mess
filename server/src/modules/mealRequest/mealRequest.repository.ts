@@ -39,7 +39,7 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
       transaction,
     });
   }
-  // used
+
   async getExistingRequestsInRange(
     {
       tenantId,
@@ -246,34 +246,61 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     });
   }
 
-  // done
   async getPendingRequestsByDate(
-    { tenantId, date }: { tenantId: number; date: Date },
+    {
+      tenantId,
+      mealSessionId,
+      date,
+    }: {
+      tenantId: number;
+      mealSessionId: number;
+      date: Date;
+    },
     transaction: Transaction | null = null,
-  ): Promise<any> {
+  ): Promise<MealRequest[]> {
     const { start, end } = getRangeTime(date);
 
-    return (await this.findAllWithOptions({
+    return this.findAllWithOptions({
       where: {
         tenantId,
+        mealSessionId,
         date: {
           [Op.between]: [start, end],
         },
         status: MealRequestStatus.PENDING,
       },
-      include: [
-        {
-          association: "requester",
-          attributes: ["id", "name", "avatar"],
-          required: true,
-        },
-      ],
-      transaction: transaction ?? null,
+      transaction,
       order: [["userId", "ASC"]],
-    })) as unknown as any[];
+    });
   }
 
-  // done
+  async getPendingRequestsUntilDate({
+    tenantId,
+    mealSessionId,
+    date,
+    transaction = null,
+  }: {
+    tenantId: number;
+    mealSessionId: number;
+    date: Date;
+    transaction?: Transaction | null;
+  }): Promise<MealRequest[]> {
+    const endDate = appTime(date).endOf("day").toDate();
+
+    return this.findAllWithOptions({
+      where: {
+        tenantId,
+        mealSessionId,
+        status: MealRequestStatus.PENDING,
+        date: {
+          [Op.lte]: endDate,
+        },
+      },
+      transaction,
+      order: [["date", "ASC"]],
+    });
+  }
+
   async getRejectMealReq({ tenantId, mealSessionId }: IRejectReq) {
     return await this.findAll({
       where: { tenantId, mealSessionId, status: MealRequestStatus.REJECTED },
