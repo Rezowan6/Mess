@@ -6,6 +6,7 @@ import { AllPendingMealReqTable } from "../components/pending/AllPendingMealReqT
 import { useAllPendingMealReq } from "../hooks/useAllPendingMealReq";
 import { useApproveAllMealReq } from "../hooks/useApproveAllMealReq";
 import { PageActionMenu } from "@/shared/components/navigation/PageActionMenu";
+import type { IPageActionMenuItem } from "@/shared/components/navigation/pageActionMenu.types";
 
 export const AllPendingMealReqPage = () => {
   const { data, isPending } = useAllPendingMealReq();
@@ -54,7 +55,7 @@ export const AllPendingMealReqPage = () => {
     });
   };
 
-  const ITEMS = [
+  const ITEMS: IPageActionMenuItem[] = [
     ...(hasEligiblePending
       ? [
           {
