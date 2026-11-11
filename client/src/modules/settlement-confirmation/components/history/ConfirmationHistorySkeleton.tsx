@@ -1,4 +1,4 @@
-const BLOCK = "animate-pulse rounded-theme-lg bg-theme-surface-hover";
+import { Skeleton } from "@/shared/components/feedback/Skeleton";
 
 export const ConfirmationHistorySkeleton = () => (
   <div
@@ -7,12 +7,13 @@ export const ConfirmationHistorySkeleton = () => (
     aria-label="Loading confirmation history"
     className="space-y-6"
   >
-    <div className={`h-24 ${BLOCK}`} />
-    <div className={`h-16 ${BLOCK}`} />
+    <Skeleton className="h-24 rounded-theme-lg" />
+
+    <Skeleton className="h-16 rounded-theme-lg" />
 
     <div className="space-y-4">
-      <div className={`h-28 ${BLOCK}`} />
-      <div className={`h-28 ${BLOCK}`} />
+      <Skeleton className="h-28 rounded-theme-lg" />
+      <Skeleton className="h-28 rounded-theme-lg" />
     </div>
   </div>
 );
