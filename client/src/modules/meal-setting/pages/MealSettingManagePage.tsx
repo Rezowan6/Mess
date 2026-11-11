@@ -48,7 +48,9 @@ export const MealSettingManagePage = () => {
           {/* Monthly charge defaults are tenant-level, not meal-session based. */}
           {canAny([
             PERMISSIONS.CURRENT_BILL_CREATE,
+            PERMISSIONS.CURRENT_BILL_UPDATE,
             PERMISSIONS.KHALA_BILL_CREATE,
+            PERMISSIONS.KHALA_BILL_UPDATE,
           ]) && <MonthlyChargeSettingsCard />}
           {/* Sold product amount */}
           <div className="rounded-xl border border-theme-border p-6">

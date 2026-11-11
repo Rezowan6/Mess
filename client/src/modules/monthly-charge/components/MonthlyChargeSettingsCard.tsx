@@ -5,7 +5,7 @@ import { SettingsCard } from "@/modules/settings/components/SettingsCard";
 import { EmptyState } from "@/shared/components/feedback/EmptyState";
 import { Skeleton } from "@/shared/components/feedback/Skeleton";
 import { Button } from "@/shared/components/ui/Button";
-import { PERMISSIONS } from "@/shared/constants/permissions";
+import { PERMISSIONS, type Permission } from "@/shared/constants/permissions";
 import { useMonthlyCharges } from "../hooks/useMonthlyCharges";
 import {
   MONTHLY_CHARGE_CODES,
@@ -13,30 +13,42 @@ import {
   type MonthlyChargeCode,
 } from "../types/monthlyCharge.types";
 import { MonthlyChargeFormModal } from "./MonthlyChargeFormModal";
+import { useRBAC } from "@/shared/hooks/useRBAC";
 
 const CHARGE_ITEMS: Array<{
   code: MonthlyChargeCode;
   title: string;
   description: string;
+  permission: Permission;
 }> = [
   {
     code: MONTHLY_CHARGE_CODES.CURRENT_BILL,
     title: "Current Bill",
     description: "Default monthly electricity/current charge per member.",
+    permission: PERMISSIONS.CURRENT_BILL_CREATE,
   },
   {
     code: MONTHLY_CHARGE_CODES.KHALA_BILL,
     title: "Khala Bill",
     description: "Default monthly Khala charge per member.",
+    permission: PERMISSIONS.KHALA_BILL_CREATE,
   },
 ];
 
 export const MonthlyChargeSettingsCard = () => {
+  const { canAny } = useRBAC();
+
   const { data, isPending, isError, refetch, isFetching } = useMonthlyCharges();
   const [activeCode, setActiveCode] = useState<MonthlyChargeCode | null>(null);
 
   const charges = data?.data ?? [];
+
+  const visibleChargeItems = CHARGE_ITEMS.filter((item) =>
+    canAny([item.permission]),
+  );
+
   const selectedItem = CHARGE_ITEMS.find((item) => item.code === activeCode);
+
   const selectedCharge = activeCode
     ? charges.find((charge) => charge.code === activeCode)
     : undefined;
@@ -65,7 +77,7 @@ export const MonthlyChargeSettingsCard = () => {
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
-            {CHARGE_ITEMS.map((item) => {
+            {visibleChargeItems.map((item) => {
               const charge = charges.find((entry) => entry.code === item.code);
 
               return (
@@ -98,7 +110,7 @@ export const MonthlyChargeSettingsCard = () => {
 
                         <Button
                           unstyled
-                          permission={PERMISSIONS.MEAL_SETTING_UPDATE}
+                          permission={item.permission}
                           aria-label={`Edit ${item.title} monthly charge`}
                           onClick={() => setActiveCode(item.code)}
                           leftIcon={<Pencil size={20} />}
@@ -112,7 +124,7 @@ export const MonthlyChargeSettingsCard = () => {
                       action={
                         <Button
                           variant="success"
-                          permission={PERMISSIONS.MEAL_SETTING_CREATE}
+                          permission={item.permission}
                           onClick={() => setActiveCode(item.code)}
                         >
                           Configure

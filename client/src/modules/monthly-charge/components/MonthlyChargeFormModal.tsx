@@ -8,8 +8,15 @@ import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { useCreateMonthlyCharge } from "../hooks/useCreateMonthlyCharge";
 import { useUpdateMonthlyCharge } from "../hooks/useUpdateMonthlyCharge";
-import { monthlyChargeSchema, type MonthlyChargeFormValues } from "../schemas/monthlyCharge.schema";
-import type { IMonthlyCharge, MonthlyChargeCode } from "../types/monthlyCharge.types";
+import {
+  monthlyChargeSchema,
+  type MonthlyChargeFormValues,
+} from "../schemas/monthlyCharge.schema";
+import {
+  MONTHLY_CHARGE_CODES,
+  type IMonthlyCharge,
+  type MonthlyChargeCode,
+} from "../types/monthlyCharge.types";
 
 interface MonthlyChargeFormModalProps {
   isOpen: boolean;
@@ -38,7 +45,14 @@ export const MonthlyChargeFormModal = ({
   const createMutation = useCreateMonthlyCharge();
   const updateMutation = useUpdateMonthlyCharge();
   const isEdit = Boolean(charge);
-  const permission = isEdit ? PERMISSIONS.MEAL_SETTING_UPDATE : PERMISSIONS.MEAL_SETTING_CREATE;
+  const permission =
+    code === MONTHLY_CHARGE_CODES.CURRENT_BILL
+      ? isEdit
+        ? PERMISSIONS.CURRENT_BILL_UPDATE
+        : PERMISSIONS.CURRENT_BILL_CREATE
+      : isEdit
+        ? PERMISSIONS.KHALA_BILL_UPDATE
+        : PERMISSIONS.KHALA_BILL_CREATE;
 
   const {
     register,
@@ -82,17 +96,11 @@ export const MonthlyChargeFormModal = ({
     };
 
     if (charge) {
-      updateMutation.mutate(
-        { id: charge.id, payload },
-        { onSuccess: onClose },
-      );
+      updateMutation.mutate({ id: charge.id, payload }, { onSuccess: onClose });
       return;
     }
 
-    createMutation.mutate(
-      { ...payload, code },
-      { onSuccess: onClose },
-    );
+    createMutation.mutate({ ...payload, code }, { onSuccess: onClose });
   };
 
   const isPending = createMutation.isPending || updateMutation.isPending;
@@ -101,7 +109,11 @@ export const MonthlyChargeFormModal = ({
     <RecordFormModal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEdit ? `Update ${charge?.name ?? "Monthly Charge"}` : `Configure ${DEFAULT_NAMES[code]}`}
+      title={
+        isEdit
+          ? `Update ${charge?.name ?? "Monthly Charge"}`
+          : `Configure ${DEFAULT_NAMES[code]}`
+      }
       isEdit={isEdit}
       isPending={isPending}
       onSubmit={handleSubmit(onSubmit)}
@@ -131,7 +143,8 @@ export const MonthlyChargeFormModal = ({
         {...register("description")}
       />
       <p className="text-xs text-theme-text-muted">
-        This amount is a reusable default for future monthly bills. Updating it does not change bills already created.
+        This amount is a reusable default for future monthly bills. Updating it
+        does not change bills already created.
       </p>
     </RecordFormModal>
   );
