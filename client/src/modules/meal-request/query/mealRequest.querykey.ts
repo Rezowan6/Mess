@@ -15,4 +15,11 @@ export const mealRequests = {
 
   pending: ({ tenantId, mealSessionId }: InvalidationContext) =>
     ["meal-requests", tenantId, mealSessionId, "pending"] as const,
+
+  approvalJob: ({
+    tenantId,
+    mealSessionId,
+    jobId,
+  }: InvalidationContext & { jobId: number | null }) =>
+    ["meal-requests", tenantId, mealSessionId, "approval-job", jobId] as const,
 };

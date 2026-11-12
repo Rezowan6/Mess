@@ -1,0 +1,35 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { queryKeys } from "@/shared/constants/queryKeys";
+import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
+import type { ApiResponse } from "@/shared/types/api.types";
+import { mealRequestApi } from "../api/mealRequest.api";
+import { invalidateMealRequestQueries } from "../query/mealRequest.invalidation";
+import type { IMealRequestApprovalJobProgress } from "../types/mealRequest.types";
+
+export const useRetryMealRequestApprovalJob = () => {
+  const queryClient = useQueryClient();
+  const { tenantId, mealSessionId } = useCurrentTenantContext();
+
+  return useMutation({
+    mutationFn: (jobId: number) => mealRequestApi.retryApprovalJob(jobId),
+    retry: false,
+    onSuccess: (response: ApiResponse<IMealRequestApprovalJobProgress>) => {
+      if (tenantId !== undefined && mealSessionId !== undefined) {
+        queryClient.setQueryData(
+          queryKeys.mealRequests.approvalJob({
+            tenantId,
+            mealSessionId,
+            jobId: response.data.jobId,
+          }),
+          response,
+        );
+      }
+
+      invalidateMealRequestQueries(queryClient, {
+        tenantId,
+        mealSessionId,
+      });
+    },
+  });
+};

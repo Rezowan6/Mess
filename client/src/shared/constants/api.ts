@@ -112,6 +112,11 @@ export const API_ENDPOINTS = {
     ALL_PENDING_REQ: "/meal-requests/pending-all",
     APPROVE_ALL: "/meal-requests/approve-all",
     APPROVE_ALL_ELIGIBLE: "/meal-requests/approve-all-eligible",
+    APPROVE_RANGE: "/meal-requests/approve-range",
+    APPROVAL_JOB_PROGRESS: (jobId: number) =>
+      `/meal-requests/approval-jobs/${jobId}`,
+    RETRY_APPROVAL_JOB: (jobId: number) =>
+      `/meal-requests/approval-jobs/${jobId}/retry`,
 
     APPROVED_PENDING_REQ: (id: number) => `/meal-requests/approve/${id}`,
     REJECT_PENDING_REQ: (id: number) => `/meal-requests/reject/${id}`,

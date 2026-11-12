@@ -115,12 +115,26 @@ export interface IApproveRangeMealRequestPayload {
   toDate: string;
 }
 
-// ===============================
-// Approve Response
-// ===============================
+export type MealRequestApprovalJobStatus =
+  | "pending"
+  | "processing"
+  | "completed"
+  | "failed";
 
-export interface IApproveMealRequestResponse {
+export interface IMealRequestApprovalJobProgress {
+  jobId: number;
+  status: MealRequestApprovalJobStatus;
+  totalCount: number;
+  processedCount: number;
   approvedCount: number;
+  skippedCount: number;
+  failedCount: number;
+  progressPercent: number;
+  startedAt: string | null;
+  completedAt: string | null;
+  lastHeartbeatAt: string | null;
+  retryCount: number;
+  lastError: string | null;
 }
 
 // ===============================
