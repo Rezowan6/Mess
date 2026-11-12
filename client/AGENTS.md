@@ -4,7 +4,7 @@ These instructions apply to the entire `client/` directory. Read and follow them
 
 ## 1. Repository-first workflow
 
-- Work on the currently checked-out branch: `module/monthly-settlement-payments`. Do not switch branches unless explicitly requested.
+- Current implementation branch for this project task: `mealFlowEngine`. Work on the user's currently checked-out branch; do not switch branches unless explicitly requested. If the local branch differs, stop and report the mismatch instead of switching.
 - Treat the checked-out repository as the source of truth. Inspect the relevant module, its routes, API calls, hooks, types, schemas, components, shared utilities, and callers before making changes.
 - Search for an existing component, hook, API helper, query pattern, store, type, constant, or utility before creating another one.
 - Make the smallest additive change that solves the task. Preserve existing behavior and public contracts unless a change is required and explained.
@@ -209,3 +209,89 @@ When finishing a task, provide a concise report containing:
 7. Known limitations, backend gaps, and follow-up work.
 
 Do not claim that a feature is production-ready solely because it compiles. Clearly distinguish implemented behavior from unverified assumptions or remaining work.
+
+
+## 16. Current Project State — MealFlow Engine
+
+The active project initiative on branch `mealFlowEngine` is **MealFlow Engine**: reliable, bounded, tenant-safe processing of meal requests and related meal entries for high-volume tenants.
+
+### Verified backend state
+
+The server Phase 1 implementation introduces durable asynchronous bulk meal-request approval jobs. The source of truth is:
+
+- `server/src/modules/mealRequest/APPROVAL-JOBS.md`
+- `server/src/modules/mealRequest/mealRequest.route.ts`
+- `server/src/modules/mealRequest/mealRequest.controller.ts`
+- `server/src/modules/mealRequest/mealRequest.interface.ts`
+- `server/src/modules/mealRequest/mealRequestApprovalJob.interface.ts`
+- `server/src/modules/mealRequest/mealRequestApprovalJob.progress.ts`
+- The related approval-job service, repository, models, and migration.
+
+Verified manager-only API contract (the API base prefix is supplied by the existing client configuration):
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| PATCH | `/meal-requests/approve-all` | Enqueue approval for today's pending requests |
+| PATCH | `/meal-requests/approve-all-eligible` | Enqueue approval for eligible pending requests through today |
+| PATCH | `/meal-requests/approve-range` | Enqueue approval for the supplied date range |
+| GET | `/meal-requests/approval-jobs/:jobId` | Read job progress |
+| POST | `/meal-requests/approval-jobs/:jobId/retry` | Retry a failed job |
+
+- The three bulk approval endpoints return HTTP `202 Accepted`; acceptance is not completion.
+- The date-range body is `{ fromDate, toDate }`.
+- The optional `Idempotency-Key` header is supported by the three enqueue endpoints. Do not generate/reuse keys without understanding request identity and retry semantics.
+- Job progress fields are `jobId`, `status`, `totalCount`, `processedCount`, `approvedCount`, `skippedCount`, `failedCount`, `progressPercent`, `startedAt`, `completedAt`, `lastHeartbeatAt`, `retryCount`, and `lastError`.
+- Job statuses are `pending`, `processing`, `completed`, and `failed`.
+- Both progress and retry endpoints are scoped by the authenticated tenant and active meal session, and require manager access.
+- Read the server contract file before changing any API types; do not infer response wrappers or field nullability from this summary.
+
+### Verified current client state
+
+The existing Meal Request module is under `client/src/modules/meal-request/` and already has API, hooks, pages, components, query keys, and query invalidation. Relevant current files include:
+
+- `api/mealRequest.api.ts`
+- `hooks/useApproveAllMealReq.ts`
+- `query/mealRequest.querykey.ts`
+- `query/mealRequest.invalidation.ts`
+- `pages/AllPendingMealReqPage.tsx`
+- `components/pending/AllPendingMealReqTable.tsx`
+- `shared/constants/api.ts`
+- `shared/constants/queryKeys.ts`
+- `services/realtime/realtime-invalidation.ts`
+
+The current bulk approval hook only calls the two existing bulk endpoints and invalidates Meal Request/Meal Planning queries after the mutation succeeds. It does **not** yet implement approval-job progress polling, job progress UI, date-range enqueue, or retry. Treat this as the current gap, not as completed functionality.
+
+The existing client already has a shared Axios instance, TanStack Query v5, tenant/session context, tenant/session-aware Meal Request query keys, and a realtime invalidation dispatcher. Reuse them. The realtime dispatcher already handles the `meal-request` and `meal-entry` resources; do not add a second Socket.IO client or duplicate event subscriptions for approval jobs.
+
+### Client implementation rules for approval jobs
+
+When implementing the client side of this feature:
+
+1. First inspect the exact backend API documentation and implementation listed above, plus the current Meal Request API, hooks, page, query keys, invalidation helpers, shared API response types, Axios instance, and realtime dispatcher.
+2. Add the missing endpoint constants in `shared/constants/api.ts` only after confirming exact paths. Keep API functions in the existing Meal Request API module.
+3. Use explicit TypeScript request/response types. Respect the standard `ApiResponse<T>` envelope and actual nullability from the backend. Do not use `any`.
+4. Represent HTTP 202 as an accepted job. Never show a success state that implies all requests have already been approved just because enqueue returned successfully.
+5. Poll the progress endpoint only while the job is `pending` or `processing`; stop polling for `completed` and `failed`. Use a bounded, sensible polling interval and the existing TanStack Query patterns. Avoid overlapping custom timers or duplicate polling mechanisms.
+6. Include tenant ID, meal-session ID, and job ID in the progress query identity. Ensure a tenant/session switch cannot display another context's job progress. Follow the established cache reset/scope behavior.
+7. Treat backend progress counters and status as authoritative. Do not calculate completion from the pending-request list or assume `totalCount` is final before materialization completes.
+8. Expose a retry action only for a failed job and call the verified retry endpoint. Prevent duplicate retry submissions and resume progress observation from the returned job state.
+9. Support the verified date-range approval endpoint only if the user-facing workflow requires it. Validate the date range and send the exact `fromDate`/`toDate` payload; do not invent a different endpoint or request shape.
+10. On accepted jobs and terminal states, use targeted existing invalidation helpers for Meal Requests and Meal Planning. Meal Entry data may also need invalidation after processing; verify the current server realtime emissions and reuse the existing `meal-entry` realtime invalidation path. Polling remains authoritative for job status; socket events are supplementary.
+11. Preserve existing single-request approve/reject/delete behavior, manager-only UI access, confirmation flow, and responsive/accessibility conventions.
+12. Handle initial enqueue errors, progress fetch errors, failed jobs, retry errors, and context changes explicitly. Do not silently convert polling errors into completed jobs.
+13. Add focused tests where the repository's test setup supports them. At minimum verify 202 acceptance, pending/processing polling, terminal polling stop, failed-job retry, date-range payload, and tenant/session query isolation.
+14. Keep changes client-only unless the task explicitly authorizes server changes. Do not rework the worker, migration, or backend processing as part of a client task.
+
+## 17. MealFlow Engine Roadmap and Scope Boundaries
+
+The following are planned backend/client workstreams, not claims that all phases are already implemented:
+
+1. **Phase 1 — Durable bulk approval jobs:** backend implementation exists on `mealFlowEngine`; client progress/polling/retry integration remains outstanding.
+2. **Phase 2 — Meal Entry batch optimization:** remove N+1 existence checks and use bounded batch operations; do not assume this is complete without inspecting the current server implementation.
+3. **Phase 3 — Meal Preference / automatic request generation:** efficiently materialize requests from active preferences with tenant/session/date scoping and idempotency.
+4. **Phase 4 — Scheduler and automation:** distributed-safe Maghrib + 5-minute scheduling, missed-run recovery, and lifecycle handling.
+5. **Phase 5 — Notification and outbox:** durable per-recipient notification persistence/delivery with bounded retries and safe realtime invalidation.
+6. **Phase 6 — Meal Planning scale:** SQL aggregation and paginated member data instead of unbounded in-memory processing.
+7. **Phase 7 — Production validation:** representative load tests, query plans/index verification, worker/database monitoring, failure recovery tests, and measured scaling decisions.
+
+Only implement the phase explicitly requested. Do not pre-implement future phases, claim million-member throughput without measured evidence, or broaden a client task into backend work.
