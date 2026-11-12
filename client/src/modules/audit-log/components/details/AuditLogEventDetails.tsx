@@ -1,24 +1,11 @@
 import { Building2, Fingerprint, Globe, Hash } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Badge } from "@/shared/components/ui/Badge";
 import { CopyBadge } from "@/shared/components/ui/CopyBadge";
-import { formatStatusLabel } from "@/shared/utils/status.utils";
+import { DetailRow } from "@/shared/data-display/DetailRow";
 
 import { formatIpAddress } from "../../configs/auditLog.display";
 import type { IAuditLogRecord } from "../../types/auditLog.types";
-
-interface DetailRowProps {
-  label: string;
-  children: ReactNode;
-}
-
-const DetailRow = ({ label, children }: DetailRowProps) => (
-  <div className="min-w-0 space-y-1.5 rounded-theme-md border border-theme-border bg-theme-surface p-3.5">
-    <dt className="text-xs font-medium text-theme-text-muted">{label}</dt>
-    <dd className="min-w-0 text-sm font-medium text-theme-text">{children}</dd>
-  </div>
-);
 
 interface CopyValueProps {
   label: string;
@@ -46,12 +33,6 @@ interface Props {
 
 export const AuditLogEventDetails = ({ record }: Props) => (
   <dl className="grid gap-3 sm:grid-cols-2">
-    <DetailRow label="Entity Type">
-      <Badge variant="soft-warning" size="sm">
-        {formatStatusLabel(record.entityType)}
-      </Badge>
-    </DetailRow>
-
     <DetailRow label="Entity ID">
       <CopyValue label="Entity ID" value={record.entityId} icon={<Hash />} />
     </DetailRow>
