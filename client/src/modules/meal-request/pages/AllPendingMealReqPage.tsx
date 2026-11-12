@@ -9,6 +9,7 @@ import { PageActionMenu } from "@/shared/components/navigation/PageActionMenu";
 import type { IPageActionMenuItem } from "@/shared/components/navigation/pageActionMenu.types";
 import { EmptyState } from "@/shared/components/feedback/EmptyState";
 import { ErrorState } from "@/shared/components/feedback/ErrorState";
+import { RecordDeleteMessage } from "@/shared/data-display/RecordDeleteMessage";
 
 export const AllPendingMealReqPage = () => {
   const { data, isPending, isError, refetch } = useAllPendingMealReq();
@@ -36,14 +37,65 @@ export const AllPendingMealReqPage = () => {
   const handleApproveAll = (scope: "today" | "eligible") => {
     const isToday = scope === "today";
 
+    const targetRequests = requests.filter((request) => {
+      if (request.status !== "pending") return false;
+
+      const requestDate = formatDateForInput(request.date);
+
+      return isToday ? requestDate === currentDate : requestDate <= currentDate;
+    });
+
+    const totalMembers = new Set(
+      targetRequests.map((request) => request.userId),
+    ).size;
+
+    const totalMeals = targetRequests.reduce(
+      (total, request) =>
+        total +
+        [request.breakfast, request.lunch, request.dinner].reduce(
+          (mealTotal, value) => {
+            const quantity = Number(value);
+
+            return (
+              mealTotal +
+              (Number.isFinite(quantity) && quantity > 0 ? quantity : 0)
+            );
+          },
+          0,
+        ),
+      0,
+    );
+
     openConfirm({
       title: isToday
         ? "Approve Today's Meal Requests"
         : "Approve All Eligible Meal Requests",
 
-      message: isToday
-        ? "Are you sure you want to approve all pending meal requests for today?"
-        : "Are you sure you want to approve all pending meal requests from past dates and today?",
+      message: (
+        <RecordDeleteMessage
+          description={
+            isToday
+              ? "Are you sure you want to approve all pending meal requests for today?"
+              : "Are you sure you want to approve all pending meal requests from past dates and today?"
+          }
+          details={[
+            {
+              label: "Total Members",
+              value: totalMembers,
+              highlight: true,
+            },
+            {
+              label: "Total Meals",
+              value: totalMeals,
+              highlight: true,
+            },
+            {
+              label: "Total Requests",
+              value: targetRequests.length,
+            },
+          ]}
+        />
+      ),
 
       onConfirm: async () => {
         setLoading(true);
