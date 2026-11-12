@@ -1,21 +1,23 @@
 import {
-  Clock3,
+  ArrowLeftRight,
   Fingerprint,
+  History,
   MonitorSmartphone,
-  UserRound,
 } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Modal } from "@/shared/components/ui/Modal";
+import { ToneNotice } from "@/shared/components/ui/ToneNotice";
+import { DetailSection } from "@/shared/data-display/DetailSection";
 
 import type { IAuditLogRecord } from "../types/auditLog.types";
-import { AuditLogActorCard } from "./details/AuditLogActorCard";
+import { getAuditNotice } from "../utils/auditLog.notice";
+import { AuditLogActorFlow } from "./details/AuditLogActorFlow";
 import { AuditLogChanges } from "./details/AuditLogChanges";
 import { AuditLogEventDetails } from "./details/AuditLogEventDetails";
 import { AuditLogHeader } from "./details/AuditLogHeader";
 import { AuditLogRawJson } from "./details/AuditLogRawJson";
 import { AuditLogUserAgent } from "./details/AuditLogUserAgent";
-import { DetailSection } from "@/shared/data-display/DetailSection";
 
 interface AuditLogDetailsModalProps {
   record: IAuditLogRecord | null;
@@ -40,15 +42,13 @@ export const AuditLogDetailsModal = ({
       <div className="space-y-6">
         <AuditLogHeader record={record} />
 
-        <DetailSection title="Performed By" icon={<UserRound />}>
-          <AuditLogActorCard record={record} />
+        <ToneNotice {...getAuditNotice(record)} />
+
+        <DetailSection title="Who did what" icon={<ArrowLeftRight />}>
+          <AuditLogActorFlow record={record} />
         </DetailSection>
 
-        <DetailSection title="Event Details" icon={<Fingerprint />}>
-          <AuditLogEventDetails record={record} />
-        </DetailSection>
-
-        <DetailSection title="Changes" icon={<Clock3 />}>
+        <DetailSection title="Changes" icon={<History />}>
           <div className="space-y-3">
             <AuditLogChanges
               oldValues={record.oldValues}
@@ -62,12 +62,18 @@ export const AuditLogDetailsModal = ({
           </div>
         </DetailSection>
 
+        <DetailSection title="Event details" icon={<Fingerprint />}>
+          <AuditLogEventDetails record={record} />
+        </DetailSection>
+
         <DetailSection title="Device" icon={<MonitorSmartphone />}>
           <AuditLogUserAgent userAgent={record.userAgent} />
         </DetailSection>
 
         <div className="flex justify-end border-t border-theme-border pt-4">
-          <Button onClick={onClose}>Close</Button>
+          <Button variant="error" onClick={onClose}>
+            Close
+          </Button>
         </div>
       </div>
     </Modal>
