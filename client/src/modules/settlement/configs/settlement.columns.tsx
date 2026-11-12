@@ -69,6 +69,7 @@ export const getSettlementColumns = ({
   {
     key: "amount",
     title: "Amount",
+    align: "right",
     render: (settlement) => (
       <span className="font-semibold tabular-nums">
         {formatCurrency(Number(settlement.amount), settlement.currency)}
@@ -78,6 +79,7 @@ export const getSettlementColumns = ({
   {
     key: "paymentMethod",
     title: "Payment Method",
+    align: "center",
     render: (settlement) => (
       <Badge variant="soft-secondary" size="sm">
         {settlement.paymentMethod}
@@ -87,6 +89,7 @@ export const getSettlementColumns = ({
   {
     key: "status",
     title: "Status",
+    align: "center",
     render: (settlement) => (
       <Badge variant={STATUS_VARIANTS[settlement.status]} size="sm">
         {formatStatusLabel(settlement.status)}
@@ -96,6 +99,7 @@ export const getSettlementColumns = ({
   {
     key: "createdAt",
     title: "Created",
+    align: "center",
     render: (settlement) => (
       <span className="text-xs text-theme-text-muted">
         {formatDateTime(settlement.createdAt)}
@@ -106,6 +110,7 @@ export const getSettlementColumns = ({
     key: "actions",
     title: "Actions",
     className: "w-36",
+    align: "center",
     render: (settlement) => (
       <SettlementActions
         settlement={settlement}
