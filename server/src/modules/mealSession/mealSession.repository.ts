@@ -13,6 +13,7 @@ export class MealSessionRepository extends BaseRepository<MealSession> {
     tenantId: number,
     mealSessionId: number,
     transaction?: Transaction | null,
+    options: { lock?: boolean; lockMode?: "share" | "update" } = {},
   ) {
     const mealSession = await this.findOneWithOptions({
       where: {
@@ -21,7 +22,19 @@ export class MealSessionRepository extends BaseRepository<MealSession> {
       },
       attributes: ["id", "tenantId", "status"],
       raw: true,
-      ...(transaction ? { transaction } : {}),
+      ...(transaction
+        ? {
+            transaction,
+            ...(options.lock
+              ? {
+                  lock:
+                    options.lockMode === "share"
+                      ? transaction.LOCK.SHARE
+                      : transaction.LOCK.UPDATE,
+                }
+              : {}),
+          }
+        : {}),
     });
 
     if (!mealSession) {

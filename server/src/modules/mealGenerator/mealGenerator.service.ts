@@ -5,7 +5,6 @@ import { appTime } from "@/configs/time.js";
 
 import { mealEntryGenerator } from "../mealEntry/mealEntry.generator.js";
 import { IGenerateDailyMealRequestPayload } from "../MealPreference/mealPreference.interface.js";
-import { MealRequestStatus } from "../mealRequest/mealRequest.interface.js";
 import { mealRequestRepository } from "../mealRequest/mealRequest.repository.js";
 import { Notification } from "../notification/notification.interface.js";
 import { notificationService } from "../notification/notification.service.js";
@@ -32,11 +31,19 @@ class MealGeneratorService {
     }
 
     const result = await sequelize.transaction(async (transaction) => {
+      await mealSessionRepository.ensureSessionOpen(
+        tenantId,
+        mealSession.id,
+        transaction,
+        { lock: true, lockMode: "share" },
+      );
+
       const pendingRequests = await mealRequestRepository.findPendingByDate({
         tenantId,
         mealSessionId: mealSession.id,
         date,
         transaction,
+        lock: true,
       });
 
       if (!pendingRequests.length) {
@@ -53,35 +60,27 @@ class MealGeneratorService {
         };
       }
 
-      /**
-       * Create Meal Entries from pending requests.
-       *
-       * If this fails, the transaction will rollback.
-       * Meal Requests will remain PENDING.
-       */
+      const approvedAt = appTime().toDate();
+      const [updatedRequestCount] =
+        await mealRequestRepository.approvePendingRequestsByIds(
+          {
+            tenantId,
+            mealSessionId: mealSession.id,
+            requestIds: pendingRequests.map((request) => request.id),
+            approvedAt,
+          },
+          transaction,
+        );
+
+      if (updatedRequestCount !== pendingRequests.length) {
+        throw new Error("Pending meal requests changed during auto-approval.");
+      }
+
       const entries = await mealEntryGenerator.bulkCreateFromMealRequests(
         pendingRequests,
         transaction,
       );
-
       const createdEntries = Array.isArray(entries) ? entries.length : 0;
-
-      /**
-       * Only approve meal requests after Meal Entries
-       * have been successfully created.
-       */
-      if (createdEntries > 0) {
-        const mealRequestIds = pendingRequests.map((request) => request.id);
-
-        await mealRequestRepository.updateByIds(
-          mealRequestIds,
-          {
-            status: MealRequestStatus.APPROVED,
-            approvedAt: appTime().toDate(),
-          },
-          transaction,
-        );
-      }
 
       return {
         createdRequests: pendingRequests.length,

@@ -5,6 +5,7 @@ import "dotenv/config";
 import http from "node:http";
 import app from "./app.js";
 import { startAllJobs } from "./jobs/index.js";
+import { stopMealRequestApprovalWorker } from "./jobs/mealRequest/mealRequestApproval.worker.js";
 import { initSocket } from "./socket/socket.js";
 
 const PORT = env.PORT || 4000;
@@ -53,6 +54,8 @@ const shutdown = async (signal: string): Promise<void> => {
   shutdownTimeout.unref();
 
   try {
+    await stopMealRequestApprovalWorker();
+
     await new Promise<void>((resolve, reject) => {
       httpServer.close((error) => {
         if (error) reject(error);

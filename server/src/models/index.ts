@@ -13,6 +13,8 @@ import { Invite } from "@/modules/invite/invite.model.js";
 import { KhalaBill } from "@/modules/khalaBill/khalaBill.model.js";
 import { MealEntry } from "@/modules/mealEntry/mealEntry.model.js";
 import { MealRequest } from "@/modules/mealRequest/mealRequest.model.js";
+import { MealRequestApprovalJob } from "@/modules/mealRequest/mealRequestApprovalJob.model.js";
+import { MealRequestApprovalJobItem } from "@/modules/mealRequest/mealRequestApprovalJobItem.model.js";
 import { MealSession } from "@/modules/mealSession/mealSession.model.js";
 import { MealSetting } from "@/modules/mealSetting/mealSetting.model.js";
 import { Notice } from "@/modules/notice/notice.model.js";
@@ -49,6 +51,8 @@ export {
   MealPreference,
   MonthlyCharge,
   MealRequest,
+  MealRequestApprovalJob,
+  MealRequestApprovalJobItem,
   MealSession,
   MealSetting,
   Notice,

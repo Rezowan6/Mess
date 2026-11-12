@@ -15,6 +15,8 @@ import { UniqueConstraintError } from "sequelize";
 import { mealEntryGenerator } from "../mealEntry/mealEntry.generator.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { MealRequest } from "./mealRequest.model.js";
+import { mealRequestApprovalJobService } from "./mealRequestApprovalJob.service.js";
+import { MealRequestApprovalScope } from "./mealRequestApprovalJob.interface.js";
 
 export class MealRequestService {
   async create({
@@ -94,6 +96,7 @@ export class MealRequestService {
           userId,
 
           date: requestDate,
+          calendarDate: formatDate(requestDate),
 
           breakfast: breakfast ?? 0,
           lunch: lunch ?? 0,
@@ -139,11 +142,19 @@ export class MealRequestService {
   }
 
   async createByDate(payload: ICreateMealRequestByDateDto) {
-    const { tenantId, userId, date, breakfast, lunch, dinner } = payload;
+    const {
+      tenantId,
+      userId,
+      mealSessionId,
+      breakfast,
+      lunch,
+      dinner,
+    } = payload;
+    const date = appTime(payload.date).startOf("day").toDate();
 
     await mealSessionRepository.ensureSessionOpen(
       tenantId,
-      payload.mealSessionId,
+      mealSessionId,
     );
 
     const today = getAppDate();
@@ -158,6 +169,7 @@ export class MealRequestService {
     const existsRequest = await mealRequestRepository.findOneByDate({
       tenantId,
       userId,
+      mealSessionId,
       date,
     });
 
@@ -165,7 +177,23 @@ export class MealRequestService {
       throw new ApiError(403, `Meal request already exisit for ${date}`);
     }
 
-    const request = await mealRequestRepository.create(payload);
+    let request: MealRequest;
+    try {
+      request = await mealRequestRepository.create({
+        ...payload,
+        date,
+        calendarDate: formatDate(date),
+      });
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        throw new ApiError(
+          409,
+          "A meal request already exists for this calendar date.",
+        );
+      }
+
+      throw error;
+    }
 
     return request;
   }
@@ -208,19 +236,17 @@ export class MealRequestService {
         tenantId,
         mealSessionId,
         transaction,
+        { lock: true, lockMode: "share" },
       );
 
-      const request = await mealRequestRepository.findOne({
+      const request = await mealRequestRepository.findRequestForUpdate({
         id,
+        tenantId,
         mealSessionId,
-      });
+      }, transaction);
 
       if (!request) {
         throw new ApiError(404, "Meal request not found.");
-      }
-
-      if (request.tenantId !== tenantId) {
-        throw new ApiError(403, "You cannot reject this request.");
       }
 
       if (request.status !== MealRequestStatus.PENDING) {
@@ -235,16 +261,23 @@ export class MealRequestService {
       if (isRejectDisabled) {
         throw new ApiError(400, "Today's meal requests cannot be rejected");
       }
-      await mealRequestRepository.updateMealRequest(
-        id,
-        mealSessionId,
+      const [updatedCount] = await mealRequestRepository.rejectPendingRequest(
         {
-          status: MealRequestStatus.REJECTED,
-          rejectedBy: managerId,
+          id,
+          tenantId,
+          mealSessionId,
+          managerId,
           rejectedAt: new Date(),
         },
         transaction,
       );
+
+      if (updatedCount !== 1) {
+        throw new ApiError(409, "Meal request changed before it was rejected.");
+      }
+
+      request.status = MealRequestStatus.REJECTED;
+      request.rejectedBy = managerId;
 
       return {
         ...request,
@@ -273,6 +306,7 @@ export class MealRequestService {
         id,
         tenantId,
         userId,
+        mealSessionId,
         date,
       });
 
@@ -289,7 +323,13 @@ export class MealRequestService {
     }
 
     const deletedCount = await mealRequestRepository.delete(
-      { id, tenantId, userId, status: MealRequestStatus.PENDING },
+      {
+        id,
+        tenantId,
+        mealSessionId,
+        userId,
+        status: MealRequestStatus.PENDING,
+      },
       { force: true },
     );
 
@@ -334,19 +374,17 @@ export class MealRequestService {
         tenantId,
         mealSessionId,
         transaction,
+        { lock: true, lockMode: "share" },
       );
 
-      const request = await mealRequestRepository.findOne({
+      const request = await mealRequestRepository.findRequestForUpdate({
         id,
+        tenantId,
         mealSessionId,
-      });
+      }, transaction);
 
       if (!request) {
         throw new ApiError(404, "Meal request not found.");
-      }
-
-      if (request.tenantId !== tenantId) {
-        throw new ApiError(400, "Unauthorized.");
       }
 
       if (request.status !== MealRequestStatus.PENDING) {
@@ -367,18 +405,28 @@ export class MealRequestService {
         );
       }
 
-      await mealRequestRepository.updateMealRequest(
-        id,
-        mealSessionId,
-        {
-          status: MealRequestStatus.APPROVED,
-          approvedBy: managerId,
-          approvedAt: new Date(),
-        },
-        transaction,
-      );
+      const approvedAt = new Date();
+      const [updatedCount] =
+        await mealRequestRepository.approvePendingRequestsByIds(
+          {
+            tenantId,
+            mealSessionId,
+            requestIds: [id],
+            managerId,
+            approvedAt,
+          },
+          transaction,
+        );
+
+      if (updatedCount !== 1) {
+        throw new ApiError(409, "Meal request changed before it was approved.");
+      }
 
       await mealEntryGenerator.createFromMealRequest(request, transaction);
+
+      request.status = MealRequestStatus.APPROVED;
+      request.approvedBy = managerId;
+      request.approvedAt = approvedAt;
 
       return request;
     });
@@ -390,57 +438,23 @@ export class MealRequestService {
     mealSessionId,
     fromDate,
     toDate,
+    idempotencyKey,
   }: {
     tenantId: number;
     managerId: number;
     mealSessionId: number;
     fromDate: Date;
     toDate: Date;
+    idempotencyKey?: string;
   }) {
-    return await sequelize.transaction(async (transaction) => {
-      await mealSessionRepository.ensureSessionOpen(
-        tenantId,
-        mealSessionId,
-        transaction,
-      );
-
-      const today = formatDate(getAppDate());
-      const requestedToDate = formatDate(getAppDate(toDate));
-
-      if (requestedToDate > today) {
-        throw new ApiError(
-          400,
-          "Future date meal requests cannot be approved.",
-        );
-      }
-      const requests =
-        await mealRequestRepository.getPendingRequestsByDateRange({
-          tenantId,
-          mealSessionId,
-          fromDate,
-          toDate,
-        });
-
-      if (!requests.length) {
-        throw new ApiError(404, "No pending meal requests found.");
-      }
-
-      await mealRequestRepository.bulkApproveRequests(
-        requests.map((request) => request.id),
-
-        managerId,
-
-        transaction,
-      );
-
-      await mealEntryGenerator.bulkCreateFromMealRequests(
-        requests,
-        transaction,
-      );
-
-      return {
-        approvedCount: requests.length,
-      };
+    return mealRequestApprovalJobService.enqueue({
+      tenantId,
+      mealSessionId,
+      initiatedBy: managerId,
+      scope: MealRequestApprovalScope.RANGE,
+      fromDate,
+      toDate,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
     });
   }
 
@@ -448,40 +462,19 @@ export class MealRequestService {
     tenantId,
     managerId,
     mealSessionId,
+    idempotencyKey,
   }: {
     tenantId: number;
     managerId: number;
     mealSessionId: number;
+    idempotencyKey?: string;
   }) {
-    return sequelize.transaction(async (transaction) => {
-      await mealSessionRepository.ensureSessionOpen(
-        tenantId,
-        mealSessionId,
-        transaction,
-      );
-      const requests = await mealRequestRepository.getPendingRequestsByDate({
-        tenantId,
-        mealSessionId,
-        date: getAppDate(),
-      });
-      if (!requests.length) {
-        throw new ApiError(404, "No pending meal requests found.");
-      }
-
-      await mealRequestRepository.bulkApproveRequests(
-        requests.map((request: any) => request.id),
-        managerId,
-        transaction,
-      );
-
-      await mealEntryGenerator.bulkCreateFromMealRequests(
-        requests,
-        transaction,
-      );
-
-      return {
-        approvedCount: requests.length,
-      };
+    return mealRequestApprovalJobService.enqueue({
+      tenantId,
+      mealSessionId,
+      initiatedBy: managerId,
+      scope: MealRequestApprovalScope.TODAY,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
     });
   }
 
@@ -489,43 +482,19 @@ export class MealRequestService {
     tenantId,
     managerId,
     mealSessionId,
+    idempotencyKey,
   }: {
     tenantId: number;
     managerId: number;
     mealSessionId: number;
+    idempotencyKey?: string;
   }) {
-    return sequelize.transaction(async (transaction) => {
-      await mealSessionRepository.ensureSessionOpen(
-        tenantId,
-        mealSessionId,
-        transaction,
-      );
-
-      const requests = await mealRequestRepository.getPendingRequestsUntilDate({
-        tenantId,
-        mealSessionId,
-        date: getAppDate(),
-        transaction,
-      });
-
-      if (!requests.length) {
-        throw new ApiError(404, "No pending meal requests found.");
-      }
-
-      await mealRequestRepository.bulkApproveRequests(
-        requests.map((request) => request.id),
-        managerId,
-        transaction,
-      );
-
-      await mealEntryGenerator.bulkCreateFromMealRequests(
-        requests,
-        transaction,
-      );
-
-      return {
-        approvedCount: requests.length,
-      };
+    return mealRequestApprovalJobService.enqueue({
+      tenantId,
+      mealSessionId,
+      initiatedBy: managerId,
+      scope: MealRequestApprovalScope.ELIGIBLE,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
     });
   }
 

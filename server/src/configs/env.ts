@@ -13,6 +13,7 @@ const envSchema = z
     DB_PASS: z.string(),
     DB_HOST: z.string(),
     DB_PORT: z.string(),
+    DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(5),
 
     DB_CA: z.string(),
 
@@ -63,6 +64,31 @@ const envSchema = z
     VAPID_PUBLIC_KEY: z.string().trim().min(1).optional(),
     VAPID_PRIVATE_KEY: z.string().trim().min(1).optional(),
     VAPID_SUBJECT: z.string().trim().min(1).optional(),
+
+    MEAL_REQUEST_APPROVAL_BATCH_SIZE: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(500)
+      .default(100),
+    MEAL_REQUEST_APPROVAL_WORKER_CONCURRENCY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(16)
+      .default(2),
+    MEAL_REQUEST_APPROVAL_LEASE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(10)
+      .max(3600)
+      .default(120),
+    MEAL_REQUEST_APPROVAL_MAX_ATTEMPTS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10)
+      .default(5),
   })
   .superRefine((env, ctx) => {
     if (!env.PUSH_ENABLED) return;

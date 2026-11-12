@@ -38,13 +38,42 @@ export class MealEntryRepository extends BaseRepository<MealEntry> {
   async existsByRequest({
     tenantId,
     mealRequestId,
+    transaction,
   }: {
     tenantId: number;
     mealRequestId: number;
+    transaction?: Transaction | null;
   }) {
-    return this.findOne({
-      tenantId,
-      mealRequestId,
+    return this.findOneWithOptions({
+      where: {
+        tenantId,
+        mealRequestId,
+      },
+      paranoid: false,
+      ...(transaction ? { transaction } : {}),
+    });
+  }
+
+  async findExistingByRequests({
+    tenantId,
+    mealRequestIds,
+    transaction,
+  }: {
+    tenantId: number;
+    mealRequestIds: number[];
+    transaction: Transaction;
+  }) {
+    if (mealRequestIds.length === 0) return [];
+
+    return MealEntry.findAll({
+      where: {
+        tenantId,
+        mealRequestId: { [Op.in]: mealRequestIds },
+      },
+      attributes: ["mealRequestId"],
+      paranoid: false,
+      transaction,
+      raw: true,
     });
   }
 
@@ -58,7 +87,7 @@ export class MealEntryRepository extends BaseRepository<MealEntry> {
   }
 
   async bulkCreateMealEntries(
-    data: any[],
+    data: ICreateMealEntryDto[],
     transaction: Transaction | null = null,
   ) {
     return this.bulkCreate(data, {

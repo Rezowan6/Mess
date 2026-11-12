@@ -4,7 +4,12 @@ import {
   managerAccess,
 } from "@/helpers/permission.js";
 import express from "express";
+import { validate } from "@/middlewares/validate.middleware.js";
 import { mealRequestController } from "./mealRequest.controller.js";
+import {
+  mealRequestApprovalJobIdSchema,
+  mealRequestApprovalRangeSchema,
+} from "./mealRequest.validation.js";
 
 const router = express.Router();
 
@@ -43,7 +48,22 @@ router.patch(
 router.patch(
   "/approve-range",
   ...managerAccess,
+  validate({ body: mealRequestApprovalRangeSchema }),
   mealRequestController.approveRange,
+);
+
+router.get(
+  "/approval-jobs/:jobId",
+  ...managerAccess,
+  validate({ params: mealRequestApprovalJobIdSchema }),
+  mealRequestController.getApprovalJobProgress,
+);
+
+router.post(
+  "/approval-jobs/:jobId/retry",
+  ...managerAccess,
+  validate({ params: mealRequestApprovalJobIdSchema }),
+  mealRequestController.retryApprovalJob,
 );
 
 router.patch("/reject/:id", ...managerAccess, mealRequestController.reject);

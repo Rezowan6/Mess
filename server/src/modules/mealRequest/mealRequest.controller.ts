@@ -3,6 +3,7 @@ import asyncHandler from "@/middlewares/asyncHandler.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { Request, Response } from "express";
+import { mealRequestApprovalJobService } from "./mealRequestApprovalJob.service.js";
 import { mealRequestService } from "./mealRequest.service.js";
 
 export class MealRequestController {
@@ -109,18 +110,20 @@ export class MealRequestController {
     } = getTenantContext(req);
 
     const { fromDate, toDate } = req.body;
+    const idempotencyKey = req.get("Idempotency-Key");
 
     const result = await mealRequestService.approveRange({
       tenantId,
       managerId,
       mealSessionId,
-      fromDate: new Date(fromDate),
-      toDate: new Date(toDate),
+      fromDate,
+      toDate,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
     });
 
     return sendResponse(res, {
-      statusCode: 200,
-      message: "Meal requests approved successfully.",
+      statusCode: 202,
+      message: "Meal request approval job accepted.",
       data: result,
     });
   });
@@ -156,16 +159,18 @@ export class MealRequestController {
       userId: managerId,
       mealSessionId,
     } = getTenantContext(req);
-    const { approvedCount } = await mealRequestService.approveAllPending({
+    const idempotencyKey = req.get("Idempotency-Key");
+    const result = await mealRequestService.approveAllPending({
       tenantId,
       managerId,
       mealSessionId,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
     });
 
-    sendResponse(res, {
-      statusCode: 200,
-      message: "Today's meal requests approved successfully.",
-      data: approvedCount,
+    return sendResponse(res, {
+      statusCode: 202,
+      message: "Today's meal request approval job accepted.",
+      data: result,
     });
   });
 
@@ -176,16 +181,62 @@ export class MealRequestController {
       mealSessionId,
     } = getTenantContext(req);
 
-    const { approvedCount } = await mealRequestService.approveAllEligible({
+    const idempotencyKey = req.get("Idempotency-Key");
+    const result = await mealRequestService.approveAllEligible({
       tenantId,
       managerId,
       mealSessionId,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
     });
 
-    sendResponse(res, {
-      statusCode: 200,
-      message: "All eligible meal requests approved successfully.",
-      data: approvedCount,
+    return sendResponse(res, {
+      statusCode: 202,
+      message: "Eligible meal request approval job accepted.",
+      data: result,
+    });
+  });
+
+  getApprovalJobProgress = asyncHandler(
+    async (req: Request, res: Response) => {
+      const { tenantId, mealSessionId } = getTenantContext(req);
+      const jobId = Number(req.params.jobId);
+
+      if (!Number.isSafeInteger(jobId) || jobId <= 0) {
+        throw new ApiError(400, "Valid approval job id is required.");
+      }
+
+      const progress = await mealRequestApprovalJobService.getProgress({
+        jobId,
+        tenantId,
+        mealSessionId,
+      });
+
+      return sendResponse(res, {
+        statusCode: 200,
+        message: "Meal request approval job progress fetched successfully.",
+        data: progress,
+      });
+    },
+  );
+
+  retryApprovalJob = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId, mealSessionId } = getTenantContext(req);
+    const jobId = Number(req.params.jobId);
+
+    if (!Number.isSafeInteger(jobId) || jobId <= 0) {
+      throw new ApiError(400, "Valid approval job id is required.");
+    }
+
+    const result = await mealRequestApprovalJobService.retry({
+      jobId,
+      tenantId,
+      mealSessionId,
+    });
+
+    return sendResponse(res, {
+      statusCode: 202,
+      message: "Meal request approval job retry accepted.",
+      data: result,
     });
   });
 

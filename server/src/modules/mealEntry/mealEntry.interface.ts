@@ -7,6 +7,7 @@ export interface ICreateMealEntryDto {
   breakfast: number;
   lunch: number;
   dinner: number;
+  guestMeal?: number;
 }
 export interface IUpdateMealEntryDto {
   id: number;

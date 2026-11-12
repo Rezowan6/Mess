@@ -103,6 +103,11 @@ MealEntry.init(
         fields: ["meal_request_id"],
       },
       {
+        name: "meal_entries_tenant_meal_request_unique",
+        unique: true,
+        fields: ["tenant_id", "meal_request_id"],
+      },
+      {
         fields: ["tenant_id", "date"],
       },
     ],

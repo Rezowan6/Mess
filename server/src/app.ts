@@ -77,6 +77,7 @@ app.use(
       "Authorization",
       "X-Tenant-ID",
       "X-Meal-Session-ID",
+      "Idempotency-Key",
     ],
   }),
 );

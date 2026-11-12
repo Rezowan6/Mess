@@ -7,7 +7,11 @@ import {
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { ApiError } from "@/utils/ApiError.js";
-import { formatDisplayDate, getAppDate } from "@/utils/date.util.js";
+import {
+  formatDate,
+  formatDisplayDate,
+  getAppDate,
+} from "@/utils/date.util.js";
 import { logger } from "@/utils/logger.js";
 import { getCurrentMealDate } from "@/utils/mealDate.js";
 import { Transaction } from "sequelize";
@@ -141,6 +145,7 @@ class MealPreferenceService {
                 {
                   tenantId: tenant.id,
                   userId: preference.userId,
+                  mealSessionId: mealSession.id,
                   date: today,
                   transaction,
                 },
@@ -159,6 +164,7 @@ class MealPreferenceService {
                   userId: preference.userId,
                   mealSessionId: mealSession.id,
                   date: today,
+                  calendarDate: formatDate(today),
 
                   breakfast: preference.breakfast ?? 0,
                   lunch: preference.lunch ?? 0,
@@ -346,6 +352,7 @@ class MealPreferenceService {
     const existingRequest = await mealRequestRepository.findOneByDate({
       tenantId,
       userId,
+      mealSessionId,
       date,
       transaction,
     });
@@ -362,6 +369,7 @@ class MealPreferenceService {
           userId,
           mealSessionId,
           date,
+          calendarDate: formatDate(date),
 
           breakfast: payload.breakfast ?? 0,
           lunch: payload.lunch ?? 0,

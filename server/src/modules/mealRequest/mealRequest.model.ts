@@ -26,6 +26,7 @@ export class MealRequest extends Model<
   declare userId: number;
 
   declare date: Date;
+  declare calendarDate: CreationOptional<string | null>;
 
   declare breakfast: CreationOptional<number>;
   declare lunch: CreationOptional<number>;
@@ -70,6 +71,10 @@ MealRequest.init(
     date: {
       type: DataTypes.DATE,
       allowNull: false,
+    },
+    calendarDate: {
+      type: DataTypes.DATEONLY,
+      allowNull: true,
     },
 
     breakfast: {
@@ -134,6 +139,20 @@ MealRequest.init(
       },
       {
         fields: ["status"],
+      },
+      {
+        name: "meal_requests_approval_scan_index",
+        fields: ["tenant_id", "meal_session_id", "status", "id"],
+      },
+      {
+        name: "meal_requests_calendar_date_unique",
+        unique: true,
+        fields: [
+          "tenant_id",
+          "meal_session_id",
+          "user_id",
+          "calendar_date",
+        ],
       },
     ],
   },

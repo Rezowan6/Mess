@@ -18,6 +18,9 @@ const sequelize = new Sequelize(
         },
       },
     }),
+    pool: {
+      max: env.DB_POOL_MAX,
+    },
   },
 );
 

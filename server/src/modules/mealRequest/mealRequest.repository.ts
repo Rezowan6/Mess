@@ -7,7 +7,6 @@ import { Op, Sequelize, Transaction } from "sequelize";
 import {
   IRejectReq,
   MealRequestStatus,
-  UpdateMealRequestDto,
 } from "./mealRequest.interface.js";
 
 class MealRequestRepository extends BaseRepository<MealRequest> {
@@ -19,11 +18,13 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     mealSessionId,
     date,
     transaction = null,
+    lock = false,
   }: {
     tenantId: number;
     mealSessionId: number;
     date: Date;
     transaction?: Transaction | null;
+    lock?: boolean;
   }) {
     const { start, end } = getRangeTime(date);
 
@@ -37,6 +38,7 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
         status: MealRequestStatus.PENDING,
       },
       transaction,
+      ...(lock && transaction ? { lock: transaction.LOCK.UPDATE } : {}),
     });
   }
 
@@ -212,40 +214,6 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     });
   }
 
-  async getPendingRequestsByDateRange({
-    tenantId,
-    mealSessionId,
-    fromDate,
-    toDate,
-  }: {
-    tenantId: number;
-    mealSessionId: number;
-    fromDate: Date;
-    toDate: Date;
-  }): Promise<MealRequest[]> {
-    const startDate = new Date(fromDate);
-
-    startDate.setHours(0, 0, 0, 0);
-
-    const endDate = new Date(toDate);
-
-    endDate.setHours(23, 59, 59, 999);
-    return this.findAll({
-      where: {
-        tenantId,
-        mealSessionId,
-
-        status: MealRequestStatus.PENDING,
-
-        date: {
-          [Op.between]: [startDate, endDate],
-        },
-      },
-
-      order: [["date", "ASC"]],
-    });
-  }
-
   async getPendingRequestsByDate(
     {
       tenantId,
@@ -277,59 +245,124 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     })) as unknown as any[];
   }
 
-  async getPendingRequestsUntilDate({
-    tenantId,
-    mealSessionId,
-    date,
-    transaction = null,
-  }: {
-    tenantId: number;
-    mealSessionId: number;
-    date: Date;
-    transaction?: Transaction | null;
-  }): Promise<MealRequest[]> {
-    const endDate = appTime(date).endOf("day").toDate();
-
-    return this.findAllWithOptions({
-      where: {
-        tenantId,
-        mealSessionId,
-        status: MealRequestStatus.PENDING,
-        date: {
-          [Op.lte]: endDate,
-        },
-      },
-      transaction,
-      order: [["date", "ASC"]],
-    });
-  }
-
   async getRejectMealReq({ tenantId, mealSessionId }: IRejectReq) {
     return await this.findAll({
       where: { tenantId, mealSessionId, status: MealRequestStatus.REJECTED },
     });
   }
 
-  async updateMealRequest(
-    id: number,
-    mealSessionId: number,
-    updateData: UpdateMealRequestDto,
-    transaction: Transaction | null = null,
-  ): Promise<[affectedCount: number]> {
-    return await this.update({ id, mealSessionId }, updateData, {
-      transaction: transaction ?? null,
+  async findPendingRequestForUpdate(
+    {
+      id,
+      tenantId,
+      mealSessionId,
+    }: { id: number; tenantId: number; mealSessionId: number },
+    transaction: Transaction,
+  ): Promise<MealRequest | null> {
+    return this.findOneWithOptions({
+      where: {
+        id,
+        tenantId,
+        mealSessionId,
+        status: MealRequestStatus.PENDING,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
     });
+  }
+
+  async findRequestForUpdate(
+    {
+      id,
+      tenantId,
+      mealSessionId,
+    }: { id: number; tenantId: number; mealSessionId: number },
+    transaction: Transaction,
+  ): Promise<MealRequest | null> {
+    return this.findOneWithOptions({
+      where: { id, tenantId, mealSessionId },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+  }
+
+  async approvePendingRequestsByIds(
+    {
+      tenantId,
+      mealSessionId,
+      requestIds,
+      managerId,
+      approvedAt,
+    }: {
+      tenantId: number;
+      mealSessionId: number;
+      requestIds: number[];
+      managerId?: number;
+      approvedAt: Date;
+    },
+    transaction: Transaction,
+  ): Promise<[affectedCount: number]> {
+    if (requestIds.length === 0) return [0];
+
+    return this.update(
+      {
+        tenantId,
+        mealSessionId,
+        id: { [Op.in]: requestIds },
+        status: MealRequestStatus.PENDING,
+      },
+      {
+        status: MealRequestStatus.APPROVED,
+        ...(managerId !== undefined ? { approvedBy: managerId } : {}),
+        approvedAt,
+      },
+      { transaction },
+    );
+  }
+
+  async rejectPendingRequest(
+    {
+      id,
+      tenantId,
+      mealSessionId,
+      managerId,
+      rejectedAt,
+    }: {
+      id: number;
+      tenantId: number;
+      mealSessionId: number;
+      managerId: number;
+      rejectedAt: Date;
+    },
+    transaction: Transaction,
+  ): Promise<[affectedCount: number]> {
+    return this.update(
+      {
+        id,
+        tenantId,
+        mealSessionId,
+        status: MealRequestStatus.PENDING,
+      },
+      {
+        status: MealRequestStatus.REJECTED,
+        rejectedBy: managerId,
+        rejectedAt,
+      },
+      { transaction },
+    );
   }
 
   async findOneByDate({
     tenantId,
     userId,
     date,
+    mealSessionId,
     transaction = null,
   }: {
     tenantId: number;
     userId: number;
     date: Date;
+    mealSessionId: number;
     transaction?: Transaction | null;
   }) {
     const { start, end } = getRangeTime(date);
@@ -338,6 +371,7 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
       where: {
         tenantId,
         userId,
+        mealSessionId,
         date: {
           [Op.between]: [start, end],
         },
@@ -351,11 +385,13 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     tenantId,
     userId,
     date,
+    mealSessionId,
   }: {
     id: number;
     tenantId: number;
     userId: number;
     date: Date;
+    mealSessionId: number;
     transaction?: Transaction | null;
   }) {
     const { start, end } = getRangeTime(date);
@@ -365,6 +401,7 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
         id,
         tenantId,
         userId,
+        mealSessionId,
         date: {
           [Op.between]: [start, end],
         },
@@ -386,60 +423,6 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     }
 
     return await this.findByIdWithOptions(id, { transaction });
-  }
-  async updateByIds(
-    ids: number[],
-    data: any,
-    transaction: Transaction | null = null,
-  ) {
-    if (!ids.length) {
-      return [];
-    }
-
-    const [affectedRows] = await this.update(
-      {
-        id: {
-          [Op.in]: ids,
-        },
-      },
-      data,
-      {
-        transaction: transaction ?? null,
-      },
-    );
-
-    if (!affectedRows) {
-      throw new ApiError(404, "Meal requests not found.");
-    }
-
-    return await this.findAllWithOptions({
-      where: {
-        id: {
-          [Op.in]: ids,
-        },
-      },
-      transaction,
-    });
-  }
-
-  async bulkApproveRequests(
-    requestIds: number[],
-    managerId: number,
-    transaction: Transaction | null = null,
-  ) {
-    return this.update(
-      {
-        id: {
-          [Op.in]: requestIds,
-        },
-      },
-      {
-        status: MealRequestStatus.APPROVED,
-        approvedBy: managerId,
-        approvedAt: new Date(),
-      },
-      { transaction },
-    );
   }
 }
 

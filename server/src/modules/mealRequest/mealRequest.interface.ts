@@ -20,6 +20,7 @@ export interface ICreateMealRequestDbDto extends MealRequest {
   userId: number;
 
   date: Date;
+  calendarDate: string;
   status?: MealRequestStatus;
 }
 
