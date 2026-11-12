@@ -8,6 +8,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import { PartyExpenseActions } from "../components/action/PartyExpenseActions";
 import type { IPartyExpense } from "../types/partyExpense.types";
 import { usePartyExpenseTablePermissions } from "./partyExpense.columns.permission";
+import { formatTaka } from "@/shared/utils/format.utils";
 
 export const usePartyExpenseColumns = (
   onEdit: (expense: IPartyExpense) => void,
@@ -22,11 +23,13 @@ export const usePartyExpenseColumns = (
     {
       key: "amount",
       title: "Total Amount",
-      render: (expense) => expense.amount,
+      align: "right",
+      render: (expense) => formatTaka(expense.amount),
     },
     {
       key: "description",
       title: "Description",
+      align: "center",
       render: (expense) => (
         <>
           <Badge size="sm" variant="soft-success">
@@ -50,7 +53,7 @@ export const usePartyExpenseColumns = (
     columns.push({
       key: "actions",
       title: "Actions",
-      className: "w-24",
+      align: "center",
       render: (expense) => (
         <PartyExpenseActions partyExpense={expense} onEdit={onEdit} />
       ),
