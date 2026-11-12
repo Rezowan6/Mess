@@ -5,7 +5,7 @@ import type { IExpense } from "../types/expense.types";
 import { ExpenseActions } from "../components/ExpenseActions";
 
 import { Badge } from "@/shared/components/ui/Badge";
-import { DateCell } from "@/shared/components/ui/DateCell";
+import { DateTimeCell } from "@/shared/components/ui/DateCell";
 import { formatTaka } from "@/shared/utils/format.utils";
 import { useExpenseTablePermissions } from "./expense.columns.permission";
 
@@ -29,11 +29,13 @@ export const useExpenseColumns = (
     {
       key: "amount",
       title: "Amount",
+      align: "right",
       render: (expense) => formatTaka(expense.amount),
     },
     {
       key: "category",
       title: "Category",
+      align: "center",
       render: (expense) => (
         <>
           <Badge size="sm" variant="soft-info">
@@ -45,7 +47,8 @@ export const useExpenseColumns = (
     {
       key: "expenseDate",
       title: "Date",
-      render: (expense) => <DateCell date={expense.expenseDate} />,
+      align: "center",
+      render: (expense) => <DateTimeCell date={expense.expenseDate} />,
     },
   ];
 
@@ -53,7 +56,7 @@ export const useExpenseColumns = (
     columns.push({
       key: "actions",
       title: "Actions",
-      className: "w-24",
+      align: "center",
       render: (expense) => <ExpenseActions expense={expense} onEdit={onEdit} />,
     });
   }
