@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 
 import { Avatar } from "@/shared/components/ui/Avatar";
 import { Badge } from "@/shared/components/ui/Badge";
@@ -44,27 +44,30 @@ interface Props {
 }
 
 export const SettlementPartiesFlow = ({ settlement }: Props) => (
-  <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-3">
-    <PartyCard
-      role="Payer"
-      party={settlement.payer}
-      fallbackId={settlement.payerId}
-      isMember={settlement.payerId === settlement.memberId}
-    />
+  <div className="grid min-w-0 grid-cols-1 items-center gap-2">
+    <div className="min-w-0">
+      <PartyCard
+        role="Payer"
+        party={settlement.payer}
+        fallbackId={settlement.payerId}
+        isMember={settlement.payerId === settlement.memberId}
+      />
+    </div>
 
     <span
       aria-hidden="true"
       className="flex justify-center text-theme-text-muted"
     >
-      <ArrowDown size={18} className="sm:hidden" />
-      <ArrowRight size={18} className="hidden sm:block" />
+      <ArrowDown size={18} />
     </span>
 
-    <PartyCard
-      role="Payee"
-      party={settlement.payee}
-      fallbackId={settlement.payeeId}
-      isMember={settlement.payeeId === settlement.memberId}
-    />
+    <div className="min-w-0">
+      <PartyCard
+        role="Payee"
+        party={settlement.payee}
+        fallbackId={settlement.payeeId}
+        isMember={settlement.payeeId === settlement.memberId}
+      />
+    </div>
   </div>
 );
