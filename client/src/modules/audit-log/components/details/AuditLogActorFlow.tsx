@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, Bot, Hash, Layers } from "lucide-react";
+import { ArrowDown, Bot, Hash, Layers } from "lucide-react";
 
 import { Avatar } from "@/shared/components/ui/Avatar";
 import { CopyBadge } from "@/shared/components/ui/CopyBadge";
@@ -11,7 +11,7 @@ const CARD =
   "flex min-w-0 items-center gap-3 rounded-theme-lg border border-theme-border bg-theme-surface p-3.5";
 
 const ICON_CIRCLE =
-  "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-theme-brand-soft text-theme-brand";
+  "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-theme-brand/10 text-theme-brand";
 
 interface Props {
   record: IAuditLogRecord;
@@ -88,17 +88,20 @@ const EntityCard = ({ record }: Props) => (
 );
 
 export const AuditLogActorFlow = ({ record }: Props) => (
-  <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-3">
-    <ActorCard record={record} />
+  <div className="grid min-w-0 grid-cols-1 items-center gap-2">
+    <div className="min-w-0">
+      <ActorCard record={record} />
+    </div>
 
     <span
       aria-hidden="true"
       className="flex justify-center text-theme-text-muted"
     >
-      <ArrowDown size={18} className="sm:hidden" />
-      <ArrowRight size={18} className="hidden sm:block" />
+      <ArrowDown size={18} />
     </span>
 
-    <EntityCard record={record} />
+    <div className="min-w-0">
+      <EntityCard record={record} />
+    </div>
   </div>
 );
