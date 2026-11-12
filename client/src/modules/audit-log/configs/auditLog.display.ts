@@ -1,4 +1,5 @@
 import type { IBadgeVariant } from "@/shared/components/ui/Badge";
+import type { ToneName } from "@/shared/constants/tone.constants";
 
 // ---------- Action ----------
 
@@ -86,3 +87,28 @@ const LOCAL_ADDRESSES = new Set(["::1", "127.0.0.1", "::ffff:127.0.0.1"]);
 
 export const formatIpAddress = (ip: string): string =>
   LOCAL_ADDRESSES.has(ip) ? `${ip} (localhost)` : ip;
+
+const ACTION_VERB_TONE: Record<string, ToneName> = {
+  CREATED: "success",
+  ADDED: "success",
+  COMPLETED: "success",
+  CONFIRMED: "success",
+  APPROVED: "success",
+  PAID: "success",
+  UPDATED: "info",
+  CHANGED: "info",
+  RESTORED: "info",
+  DISPUTED: "warning",
+  EXPIRED: "warning",
+  DELETED: "danger",
+  REMOVED: "danger",
+  CANCELLED: "danger",
+  REJECTED: "danger",
+};
+
+// Does the last word of the action ("CREATED" in "SETTLEMENT_CREATED") say what was done?
+export const hasKnownAuditVerb = (action: string): boolean =>
+  getAuditActionVerb(action).toUpperCase() in ACTION_VERB_TONE;
+
+export const getAuditActionTone = (action: string): ToneName =>
+  ACTION_VERB_TONE[getAuditActionVerb(action).toUpperCase()] ?? "info";
