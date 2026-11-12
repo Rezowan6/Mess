@@ -40,6 +40,7 @@ export const useDepositAddColumns = (): TableColumn<ITenantMember>[] => {
     columns.push({
       key: "deposit",
       title: "Add Deposit",
+      align: "center",
       render: (member, _, actions) => (
         <QuickDepositButtons
           member={member}
