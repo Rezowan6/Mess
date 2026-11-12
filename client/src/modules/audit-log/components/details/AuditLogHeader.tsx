@@ -36,7 +36,11 @@ export const AuditLogHeader = ({ record }: Props) => (
       </code>
     </div>
 
-    <Badge variant={getAuditActionVariant(record.action)}>
+    <Badge
+      className="self-end sm:self-start"
+      size="sm"
+      variant={getAuditActionVariant(record.action)}
+    >
       {formatStatusLabel(getAuditActionVerb(record.action))}
     </Badge>
   </header>
