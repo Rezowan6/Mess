@@ -32,12 +32,14 @@ export const useMemberColumns = (): TableColumn<ITenantMember>[] => {
     {
       key: "role",
       title: "Role",
+      align: "center",
       render: (member) => <MemberRole role={member.role} />,
     },
 
     {
       key: "status",
       title: "Status",
+      align: "center",
       render: (member) => <MemberStatus status={member.status} />,
     },
   ];
@@ -46,6 +48,7 @@ export const useMemberColumns = (): TableColumn<ITenantMember>[] => {
     columns.push({
       key: "actions",
       title: "Actions",
+      align: "center",
       className: "w-20 md:w-auto",
       render: (member) => <MemberActions member={member} />,
     });
