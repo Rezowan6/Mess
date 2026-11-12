@@ -1,5 +1,3 @@
-import { Activity } from "lucide-react";
-
 import { Badge } from "@/shared/components/ui/Badge";
 import { formatStatusLabel } from "@/shared/utils/status.utils";
 import { formatDateTime } from "@/shared/utils/time";
@@ -15,31 +13,30 @@ interface Props {
 }
 
 export const AuditLogHeader = ({ record }: Props) => (
-  <header className="flex flex-col gap-4 rounded-theme-lg border border-theme-border bg-theme-surface-hover p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-    <div className="flex min-w-0 items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-theme-lg bg-theme-info-soft text-theme-brand animate-pulse"
-      >
-        <Activity size={22} />
-      </span>
+  <header className="flex flex-col gap-4 rounded-theme-lg border border-theme-border bg-theme-surface-hover p-5 sm:flex-row sm:items-start sm:justify-between">
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-theme-text-muted">Audit event</p>
 
-      <div className="min-w-0">
-        <h3 className="wrap-break-word text-base font-bold text-theme-text sm:text-lg">
-          {formatStatusLabel(record.action)}
-        </h3>
+      <p className="mt-1 wrap-break-word text-2xl font-bold tracking-tight text-theme-text">
+        {formatStatusLabel(record.action)}
+      </p>
 
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-theme-text-muted">
-          <code className="font-mono">{record.action}</code>
-          <span aria-hidden="true">·</span>
-          <time dateTime={record.createdAt}>
-            {formatDateTime(record.createdAt)}
-          </time>
-        </p>
-      </div>
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-theme-text-muted">
+        <span>
+          {formatStatusLabel(record.entityType)} #{record.entityId}
+        </span>
+        <span aria-hidden="true">·</span>
+        <time dateTime={record.createdAt}>
+          {formatDateTime(record.createdAt)}
+        </time>
+      </p>
+
+      <code className="mt-1 block break-all font-mono text-xs text-theme-text-muted">
+        {record.action}
+      </code>
     </div>
 
-    <Badge size="sm" variant={getAuditActionVariant(record.action)}>
+    <Badge variant={getAuditActionVariant(record.action)}>
       {formatStatusLabel(getAuditActionVerb(record.action))}
     </Badge>
   </header>
