@@ -56,7 +56,6 @@ export const useExpenseColumns = (
     columns.push({
       key: "actions",
       title: "Actions",
-      align: "center",
       render: (expense) => <ExpenseActions expense={expense} onEdit={onEdit} />,
     });
   }

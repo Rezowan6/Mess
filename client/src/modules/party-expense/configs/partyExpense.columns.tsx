@@ -53,7 +53,6 @@ export const usePartyExpenseColumns = (
     columns.push({
       key: "actions",
       title: "Actions",
-      align: "center",
       render: (expense) => (
         <PartyExpenseActions partyExpense={expense} onEdit={onEdit} />
       ),
