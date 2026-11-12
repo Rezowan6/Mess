@@ -110,7 +110,6 @@ export const getSettlementColumns = ({
     key: "actions",
     title: "Actions",
     className: "w-36",
-    align: "center",
     render: (settlement) => (
       <SettlementActions
         settlement={settlement}
