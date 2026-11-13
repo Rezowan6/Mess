@@ -785,6 +785,7 @@ class MealRequestApprovalJobService {
         await mealEntryGenerator.bulkCreateFromMealRequests(
           requests,
           transaction,
+          { batchSize: env.MEAL_REQUEST_APPROVAL_BATCH_SIZE },
         );
 
         const approvedItems = items.filter((item) =>

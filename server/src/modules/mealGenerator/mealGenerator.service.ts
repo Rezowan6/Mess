@@ -1,6 +1,6 @@
-import { mealSessionRepository } from "@/modules/mealSession/mealSession.repository.js";
-
+import { env } from "@/configs/env.js";
 import sequelize from "@/configs/db.js";
+import { mealSessionRepository } from "@/modules/mealSession/mealSession.repository.js";
 import { appTime } from "@/configs/time.js";
 
 import { mealEntryGenerator } from "../mealEntry/mealEntry.generator.js";
@@ -27,78 +27,73 @@ class MealGeneratorService {
       return {
         createdRequests: 0,
         createdEntries: 0,
+        skippedEntries: 0,
       };
     }
 
-    const result = await sequelize.transaction(async (transaction) => {
-      await mealSessionRepository.ensureSessionOpen(
-        tenantId,
-        mealSession.id,
-        transaction,
-        { lock: true, lockMode: "share" },
-      );
+    const totals = {
+      createdRequests: 0,
+      createdEntries: 0,
+      skippedEntries: 0,
+    };
+    let foundPendingRequests = false;
 
-      const pendingRequests = await mealRequestRepository.findPendingByDate({
-        tenantId,
-        mealSessionId: mealSession.id,
-        date,
-        transaction,
-        lock: true,
-      });
-
-      if (!pendingRequests.length) {
-        console.log(
-          `[MealGenerator] No pending meal requests found for tenant ${tenantId}, date ${appTime(
-            date,
-          ).format("YYYY-MM-DD")}`,
+    while (true) {
+      const batch = await sequelize.transaction(async (transaction) => {
+        await mealSessionRepository.ensureSessionOpen(
+          tenantId,
+          mealSession.id,
+          transaction,
+          { lock: true, lockMode: "share" },
         );
+
+        const pendingRequests = await mealRequestRepository.findPendingByDate({
+          tenantId,
+          mealSessionId: mealSession.id,
+          date,
+          transaction,
+          lock: true,
+          limit: env.MEAL_REQUEST_APPROVAL_BATCH_SIZE,
+        });
+
+        if (!pendingRequests.length) return null;
+
+        const [updatedRequestCount] =
+          await mealRequestRepository.approvePendingRequestsByIds(
+            {
+              tenantId,
+              mealSessionId: mealSession.id,
+              requestIds: pendingRequests.map((request) => request.id),
+              approvedAt: appTime().toDate(),
+            },
+            transaction,
+          );
+
+        if (updatedRequestCount !== pendingRequests.length) {
+          throw new Error("Pending meal requests changed during auto-approval.");
+        }
+
+        const entryResult =
+          await mealEntryGenerator.bulkCreateFromMealRequests(
+            pendingRequests,
+            transaction,
+            { batchSize: env.MEAL_REQUEST_APPROVAL_BATCH_SIZE },
+          );
 
         return {
-          createdRequests: 0,
-          createdEntries: 0,
-          requests: [],
+          requests: pendingRequests,
+          createdRequests: pendingRequests.length,
+          ...entryResult,
         };
-      }
+      });
 
-      const approvedAt = appTime().toDate();
-      const [updatedRequestCount] =
-        await mealRequestRepository.approvePendingRequestsByIds(
-          {
-            tenantId,
-            mealSessionId: mealSession.id,
-            requestIds: pendingRequests.map((request) => request.id),
-            approvedAt,
-          },
-          transaction,
-        );
+      if (!batch) break;
 
-      if (updatedRequestCount !== pendingRequests.length) {
-        throw new Error("Pending meal requests changed during auto-approval.");
-      }
+      foundPendingRequests = true;
+      totals.createdRequests += batch.createdRequests;
+      totals.createdEntries += batch.createdCount;
+      totals.skippedEntries += batch.skippedCount;
 
-      const entries = await mealEntryGenerator.bulkCreateFromMealRequests(
-        pendingRequests,
-        transaction,
-      );
-      const createdEntries = Array.isArray(entries) ? entries.length : 0;
-
-      return {
-        createdRequests: pendingRequests.length,
-        createdEntries,
-        requests: pendingRequests,
-      };
-    });
-
-    /**
-     * Transaction successfully committed.
-     *
-     * Notifications are intentionally created outside
-     * the transaction so notification failure cannot
-     * rollback Meal Entry or Meal Request changes.
-     */
-    if (result.createdEntries > 0) {
-
-         // Realtime: signal only, the frontend refetches fresh data
       socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
         resource: RealtimeResource.MEAL_REQUEST,
         action: RealtimeAction.UPDATED,
@@ -106,18 +101,21 @@ class MealGeneratorService {
         mealSessionId: mealSession.id,
       });
 
-      socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
-        resource: RealtimeResource.MEAL_ENTRY,
-        action: RealtimeAction.CREATED,
-        tenantId,
-        mealSessionId: mealSession.id,
-      });
-      for (const request of result.requests) {
+      if (batch.createdCount > 0) {
+        socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
+          resource: RealtimeResource.MEAL_ENTRY,
+          action: RealtimeAction.CREATED,
+          tenantId,
+          mealSessionId: mealSession.id,
+        });
+      }
+
+      for (const request of batch.requests) {
         try {
           await notificationService.create({
             tenantId,
             userId: request.userId,
-            createdBy: request.userId, // system-generated
+            createdBy: request.userId,
             mealSessionId: mealSession.id,
             title: "Meal Approved",
             message: `Your meal request for ${appTime(date).format(
@@ -134,10 +132,15 @@ class MealGeneratorService {
       }
     }
 
-    return {
-      createdRequests: result.createdRequests,
-      createdEntries: result.createdEntries,
-    };
+    if (!foundPendingRequests) {
+      console.log(
+        `[MealGenerator] No pending meal requests found for tenant ${tenantId}, date ${appTime(
+          date,
+        ).format("YYYY-MM-DD")}`,
+      );
+    }
+
+    return totals;
   }
 }
 

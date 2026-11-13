@@ -110,6 +110,10 @@ MealEntry.init(
       {
         fields: ["tenant_id", "date"],
       },
+      {
+        name: "meal_entries_tenant_session_date_index",
+        fields: ["tenant_id", "meal_session_id", "date"],
+      },
     ],
   },
 );
