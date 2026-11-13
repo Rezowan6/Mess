@@ -8,6 +8,14 @@ export const MealRequestGenerationJobStatus = {
 export type MealRequestGenerationJobStatus =
   (typeof MealRequestGenerationJobStatus)[keyof typeof MealRequestGenerationJobStatus];
 
+export const MealRequestGenerationJobStage = {
+  GENERATING: "generating",
+  APPROVING: "approving",
+} as const;
+
+export type MealRequestGenerationJobStage =
+  (typeof MealRequestGenerationJobStage)[keyof typeof MealRequestGenerationJobStage];
+
 export interface IAutoMealPreference {
   id: number;
   userId: number;

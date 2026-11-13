@@ -103,11 +103,24 @@ class NotificationService {
       type,
     });
 
+    this.dispatchPersisted(notification);
+
+    return notification;
+  }
+
+  dispatchPersisted(notification: {
+    tenantId: number;
+    userId: number;
+    mealSessionId: number | null;
+    title: string;
+    message: string;
+    type: string;
+  }): void {
     // Keep Socket.IO delivery isolated from push delivery.
     try {
       socketService.emitToTenantUser(
-        tenantId,
-        userId,
+        notification.tenantId,
+        notification.userId,
         SocketEvent.NOTIFICATION,
         notification,
       );
@@ -115,9 +128,9 @@ class NotificationService {
       logger.error(
         {
           error,
-          tenantId,
-          userId,
-          notificationType: type,
+          tenantId: notification.tenantId,
+          userId: notification.userId,
+          notificationType: notification.type,
         },
         "Failed to emit real-time notification",
       );
@@ -125,15 +138,31 @@ class NotificationService {
 
     // Best-effort push: do not block the returned notification.
     void this.dispatchPush({
-      tenantId,
-      userId,
-      mealSessionId,
-      title,
-      message,
-      type,
+      tenantId: notification.tenantId,
+      userId: notification.userId,
+      mealSessionId: notification.mealSessionId,
+      title: notification.title,
+      message: notification.message,
+      type: notification.type,
     });
+  }
 
-    return notification;
+  async dispatchPushPersisted(notification: {
+    tenantId: number;
+    userId: number;
+    mealSessionId: number | null;
+    title: string;
+    message: string;
+    type: string;
+  }): Promise<void> {
+    await this.dispatchPush({
+      tenantId: notification.tenantId,
+      userId: notification.userId,
+      mealSessionId: notification.mealSessionId,
+      title: notification.title,
+      message: notification.message,
+      type: notification.type,
+    });
   }
 
   async getAll({

@@ -6,7 +6,10 @@ import {
   InferCreationAttributes,
   Model,
 } from "sequelize";
-import { MealRequestGenerationJobStatus } from "./mealRequestGenerationJob.interface.js";
+import {
+  MealRequestGenerationJobStage,
+  MealRequestGenerationJobStatus,
+} from "./mealRequestGenerationJob.interface.js";
 
 export class MealRequestGenerationJob extends Model<
   InferAttributes<MealRequestGenerationJob>,
@@ -17,10 +20,12 @@ export class MealRequestGenerationJob extends Model<
   declare mealSessionId: number;
   declare targetDate: string;
   declare status: CreationOptional<MealRequestGenerationJobStatus>;
+  declare stage: CreationOptional<MealRequestGenerationJobStage>;
 
   declare totalEligiblePreferences: number;
   declare processedCount: CreationOptional<number>;
   declare createdCount: CreationOptional<number>;
+  declare approvedCount: CreationOptional<number>;
   declare existingCount: CreationOptional<number>;
   declare skippedCount: CreationOptional<number>;
   declare failedCount: CreationOptional<number>;
@@ -66,6 +71,11 @@ MealRequestGenerationJob.init(
       allowNull: false,
       defaultValue: MealRequestGenerationJobStatus.PENDING,
     },
+    stage: {
+      type: DataTypes.ENUM(...Object.values(MealRequestGenerationJobStage)),
+      allowNull: false,
+      defaultValue: MealRequestGenerationJobStage.GENERATING,
+    },
     totalEligiblePreferences: {
       type: DataTypes.INTEGER.UNSIGNED,
       allowNull: false,
@@ -82,6 +92,12 @@ MealRequestGenerationJob.init(
       allowNull: false,
       defaultValue: 0,
       field: "created_count",
+    },
+    approvedCount: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: false,
+      defaultValue: 0,
+      field: "approved_count",
     },
     existingCount: {
       type: DataTypes.INTEGER.UNSIGNED,

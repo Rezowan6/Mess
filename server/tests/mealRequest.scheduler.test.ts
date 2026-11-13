@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { APP_TIMEZONE, appTime } from "../src/configs/time.js";
+import {
+  getMaghribTimeForDate,
+  getMealAutomationRunAt,
+  isMealAutomationDue,
+} from "../src/jobs/mealRequest/mealRequest.time.js";
+import {
+  canAcquireSchedulerLease,
+  canApproveMealDate,
+} from "../src/jobs/mealRequest/mealRequest.scheduler.logic.js";
+import { getAppDate } from "../src/utils/date.util.js";
+
+test("Maghrib calculation and five-minute delay use the application calendar date", () => {
+  const date = "2026-11-13";
+  const maghrib = getMaghribTimeForDate(date);
+  const runAt = getMealAutomationRunAt(date);
+
+  assert.equal(Number.isFinite(maghrib.getTime()), true);
+  assert.equal(appTime(maghrib).format("YYYY-MM-DD"), date);
+  assert.equal(appTime(runAt).diff(appTime(maghrib), "minute", true), 5);
+  assert.equal(appTime(getAppDate(date)).format("YYYY-MM-DD"), date);
+  assert.equal(APP_TIMEZONE.length > 0, true);
+});
+
+test("scheduler catches a missed run after restart and waits before Maghrib + five", () => {
+  const date = "2026-11-13";
+  const runAt = getMealAutomationRunAt(date);
+
+  assert.equal(
+    isMealAutomationDue(new Date(runAt.getTime() - 1), date),
+    false,
+  );
+  assert.equal(isMealAutomationDue(runAt, date), true);
+  assert.equal(
+    isMealAutomationDue(new Date(runAt.getTime() + 60_000), date),
+    true,
+  );
+});
+
+test("database lease logic admits one leader and recovers expired scheduler leases", () => {
+  const now = new Date("2026-11-13T12:00:00.000Z");
+  const leaseExpiresAt = new Date(now.getTime() + 45_000);
+
+  assert.equal(
+    canAcquireSchedulerLease({
+      lockedBy: "replica-a",
+      leaseExpiresAt,
+      owner: "replica-b",
+      now,
+    }),
+    false,
+  );
+  assert.equal(
+    canAcquireSchedulerLease({
+      lockedBy: "replica-a",
+      leaseExpiresAt,
+      owner: "replica-a",
+      now,
+    }),
+    true,
+  );
+  assert.equal(
+    canAcquireSchedulerLease({
+      lockedBy: "replica-a",
+      leaseExpiresAt,
+      owner: "replica-b",
+      now: leaseExpiresAt,
+    }),
+    true,
+  );
+});
+
+test("automatic approval rejects tomorrow while allowing today's and past dates", () => {
+  assert.equal(canApproveMealDate("2026-11-12", "2026-11-13"), true);
+  assert.equal(canApproveMealDate("2026-11-13", "2026-11-13"), true);
+  assert.equal(canApproveMealDate("2026-11-14", "2026-11-13"), false);
+});

@@ -3,8 +3,12 @@ import { currentBillService } from "@/modules/currentBill/currentBill.service.js
 import { logger } from "@/utils/logger.js";
 import cron from "node-cron";
 
+let job: ReturnType<typeof cron.schedule> | null = null;
+
 export const deleteExpiredCurrentBillsJob = (): void => {
-  cron.schedule(
+  if (job) return;
+
+  job = cron.schedule(
     "0 22 * * *",
     async () => {
       try {
@@ -31,4 +35,9 @@ export const deleteExpiredCurrentBillsJob = (): void => {
       noOverlap: true,
     },
   );
+};
+
+export const stopDeleteExpiredCurrentBillsJob = (): void => {
+  job?.stop();
+  job = null;
 };

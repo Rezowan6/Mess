@@ -1,28 +1,40 @@
+import { env } from "@/configs/env.js";
 import { userService } from "@/modules/user/user.service.js";
+import { logger } from "@/utils/logger.js";
 import cron from "node-cron";
 
-// "*/30 * * * * *"
-// এটা দিলে প্রতি 30 সেকেন্ডে cron job run করবে।
+let job: ReturnType<typeof cron.schedule> | null = null;
 
-export const deleteUnverifiedUsersJob = () => {
-  cron.schedule(
-    "*/5 * * * *", //প্রতি ৫ মিনিটে একবার run করবে।
+export const deleteUnverifiedUsersJob = (): void => {
+  if (job) return;
+
+  job = cron.schedule(
+    "*/5 * * * *",
     async () => {
       try {
         const deletedCount =
           await userService.deleteUnverifiedInactiveUsers();
 
-        console.log(
-          `[CRON] Deleted ${deletedCount} unverified inactive users.`,
+        logger.info(
+          { deletedCount },
+          "Unverified inactive user cleanup completed",
         );
       } catch (error) {
-        console.error("[CRON] Failed to delete unverified users:", error);
+        logger.error(
+          { error },
+          "Failed to clean up unverified inactive users",
+        );
       }
     },
     {
       name: "delete-unverified-inactive-users",
-      timezone: "Asia/Dhaka",
+      timezone: env.APP_TIMEZONE,
       noOverlap: true,
     },
   );
+};
+
+export const stopDeleteUnverifiedUsersJob = (): void => {
+  job?.stop();
+  job = null;
 };

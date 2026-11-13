@@ -2,13 +2,15 @@ import { env } from "@/configs/env.js";
 import { logger } from "@/utils/logger.js";
 import cron from "node-cron";
 import { hostname } from "node:os";
+import { randomUUID } from "node:crypto";
 import { mealRequestApprovalJobService } from "@/modules/mealRequest/mealRequestApprovalJob.service.js";
 
 let workerTask: ReturnType<typeof cron.schedule> | null = null;
 let activeCycle: Promise<void> | null = null;
+const workerInstanceId = randomUUID();
 
 const runWorkerCycle = async (): Promise<void> => {
-  const workerId = `${hostname()}:${process.pid}`;
+  const workerId = `${hostname().slice(0, 32)}:${process.pid}:${workerInstanceId}`;
   const workers = Array.from(
     { length: env.MEAL_REQUEST_APPROVAL_WORKER_CONCURRENCY },
     async () => {

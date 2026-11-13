@@ -22,52 +22,28 @@ export class MealRequestGenerationJobRepository {
           updated_at
         )
         SELECT
-          eligible.tenant_id,
-          eligible.meal_session_id,
+          t.id,
+          s.id,
           :targetDate,
           'pending',
-          eligible.total_eligible_preferences,
+          0,
           NOW(),
           NOW(),
           NOW()
-        FROM (
-          SELECT
-            t.id AS tenant_id,
-            s.id AS meal_session_id,
-            COUNT(p.id) AS total_eligible_preferences
-          FROM tenants t
-          INNER JOIN meal_sessions s
-            ON s.tenant_id = t.id
-            AND s.status = 'open'
-            AND s.deleted_at IS NULL
-            AND s.id = (
-              SELECT MIN(open_session.id)
-              FROM meal_sessions open_session
-              WHERE open_session.tenant_id = t.id
-                AND open_session.status = 'open'
-                AND open_session.deleted_at IS NULL
-            )
-          INNER JOIN meal_preferences p
-            ON p.tenant_id = t.id
-            AND p.is_active = 1
-            AND p.deleted_at IS NULL
-            AND p.breakfast >= 0
-            AND p.lunch >= 0
-            AND p.dinner >= 0
-            AND p.guest_meal >= 0
-          INNER JOIN users u
-            ON u.id = p.user_id
-            AND u.deleted_at IS NULL
-            AND u.status = 'active'
-          INNER JOIN tenant_memberships m
-            ON m.tenant_id = p.tenant_id
-            AND m.user_id = p.user_id
-            AND m.status = 'active'
-            AND m.deleted_at IS NULL
-          WHERE t.status = 'active'
-            AND t.deleted_at IS NULL
-          GROUP BY t.id, s.id
-        ) eligible
+        FROM tenants t
+        INNER JOIN meal_sessions s
+          ON s.tenant_id = t.id
+          AND s.status = 'open'
+          AND s.deleted_at IS NULL
+          AND s.id = (
+            SELECT MIN(open_session.id)
+            FROM meal_sessions open_session
+            WHERE open_session.tenant_id = t.id
+              AND open_session.status = 'open'
+              AND open_session.deleted_at IS NULL
+          )
+        WHERE t.status = 'active'
+          AND t.deleted_at IS NULL
         ON DUPLICATE KEY UPDATE id = id
       `,
       {

@@ -4,10 +4,12 @@ import { logger } from "@/utils/logger.js";
 import "dotenv/config";
 import http from "node:http";
 import app from "./app.js";
-import { startAllJobs } from "./jobs/index.js";
-import { stopMealRequestApprovalWorker } from "./jobs/mealRequest/mealRequestApproval.worker.js";
-import { stopMealRequestGenerationWorker } from "./jobs/mealRequest/mealRequestGeneration.worker.js";
+import { startAllJobs, stopAllJobs } from "./jobs/index.js";
 import { initSocket } from "./socket/socket.js";
+import {
+  startMealRequestRealtimeRelay,
+  stopMealRequestRealtimeRelay,
+} from "./jobs/mealRequest/mealRequestRealtimeRelay.worker.js";
 
 const PORT = env.PORT || 4000;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -21,12 +23,25 @@ const startServer = async (): Promise<void> => {
     await sequelize.authenticate();
     setupAssociations();
 
-    initSocket(httpServer);
-    startAllJobs();
+    if (env.PROCESS_ROLE !== "worker") {
+      initSocket(httpServer);
+      await startMealRequestRealtimeRelay();
+    }
 
-    httpServer.listen(PORT, () => {
-      logger.info({ port: PORT }, "Server started successfully");
-    });
+    if (env.PROCESS_ROLE !== "api") {
+      startAllJobs();
+    }
+
+    if (env.PROCESS_ROLE !== "worker") {
+      httpServer.listen(PORT, () => {
+        logger.info(
+          { port: PORT, processRole: env.PROCESS_ROLE },
+          "Server started successfully",
+        );
+      });
+    } else {
+      logger.info({ processRole: env.PROCESS_ROLE }, "Worker process started");
+    }
   } catch (error) {
     logger.error({ error }, "Server startup failed");
 
@@ -55,20 +70,18 @@ const shutdown = async (signal: string): Promise<void> => {
   shutdownTimeout.unref();
 
   try {
-    await Promise.all([
-      stopMealRequestApprovalWorker(),
-      stopMealRequestGenerationWorker(),
-    ]);
+    await Promise.all([stopAllJobs(), stopMealRequestRealtimeRelay()]);
 
-    await new Promise<void>((resolve, reject) => {
-      httpServer.close((error) => {
-        if (error) reject(error);
-        else resolve();
+    if (httpServer.listening) {
+      await new Promise<void>((resolve, reject) => {
+        httpServer.close((error) => {
+          if (error) reject(error);
+          else resolve();
+        });
+
+        httpServer.closeIdleConnections();
       });
-
-      // Close idle keep-alive connections when supported by the Node.js version.
-      httpServer.closeIdleConnections();
-    });
+    }
 
     await sequelize.close();
 

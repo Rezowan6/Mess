@@ -7,6 +7,24 @@ const envSchema = z
     APP_URL: z.string(),
 
     APP_TIMEZONE: z.string(),
+    PROCESS_ROLE: z.enum(["all", "api", "worker"]).default("all"),
+    APP_LOCATION_LATITUDE: z.coerce.number().min(-90).max(90).default(23.8103),
+    APP_LOCATION_LONGITUDE: z.coerce.number().min(-180).max(180).default(90.4125),
+    MAGHRIB_CALCULATION_METHOD: z
+      .enum([
+        "MuslimWorldLeague",
+        "Egyptian",
+        "Karachi",
+        "UmmAlQura",
+        "Dubai",
+        "MoonsightingCommittee",
+        "NorthAmerica",
+        "Kuwait",
+        "Qatar",
+        "Singapore",
+        "Turkey",
+      ])
+      .default("MuslimWorldLeague"),
 
     DB_NAME: z.string(),
     DB_USER: z.string(),

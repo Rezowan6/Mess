@@ -3,8 +3,12 @@ import { pushService } from "@/modules/pushSubscription/push.service.js";
 import { logger } from "@/utils/logger.js";
 import cron from "node-cron";
 
+let job: ReturnType<typeof cron.schedule> | null = null;
+
 export const deleteExpiredPushSubscriptionsJob = (): void => {
-  cron.schedule(
+  if (job) return;
+
+  job = cron.schedule(
     "20 3 * * *",
     async () => {
       try {
@@ -27,4 +31,9 @@ export const deleteExpiredPushSubscriptionsJob = (): void => {
       noOverlap: true,
     },
   );
+};
+
+export const stopDeleteExpiredPushSubscriptionsJob = (): void => {
+  job?.stop();
+  job = null;
 };

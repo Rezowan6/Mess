@@ -101,13 +101,13 @@ class MealPreferenceService {
     return result;
   }
 
-  async createAutoMealReq() {
-    const today = getAppDate();
+  async createAutoMealReq(date: Date = getAppDate()) {
+    const targetDate = getAppDate(date);
     const jobsAffectedCount =
-      await mealRequestGenerationJobService.enqueueForDate(today);
+      await mealRequestGenerationJobService.enqueueForDate(targetDate);
 
     return {
-      date: today,
+      date: targetDate,
       jobsAffectedCount,
     };
   }

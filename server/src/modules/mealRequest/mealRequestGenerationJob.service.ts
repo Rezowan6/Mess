@@ -1,17 +1,15 @@
 import sequelize from "@/configs/db.js";
 import { env } from "@/configs/env.js";
-import {
-  RealtimeAction,
-  RealtimeResource,
-} from "@/socket/realtime.constant.js";
-import { SocketEvent } from "@/socket/socket-event.js";
-import { socketService } from "@/socket/socket.service.js";
 import { logger } from "@/utils/logger.js";
 import { appTime } from "@/configs/time.js";
 import { getAppDate } from "@/utils/date.util.js";
 import { Transaction, UniqueConstraintError } from "sequelize";
+import { mealEntryGenerator } from "@/modules/mealEntry/mealEntry.generator.js";
 import { mealRequestRepository } from "./mealRequest.repository.js";
-import { MealRequestGenerationJobStatus } from "./mealRequestGenerationJob.interface.js";
+import {
+  MealRequestGenerationJobStage,
+  MealRequestGenerationJobStatus,
+} from "./mealRequestGenerationJob.interface.js";
 import {
   buildAutoMealRequestBatch,
   filterExistingAutoMealRequests,
@@ -21,12 +19,16 @@ import {
 import { MealRequestGenerationJob } from "./mealRequestGenerationJob.model.js";
 import { mealRequestGenerationJobRepository } from "./mealRequestGenerationJob.repository.js";
 import { mealRequestGenerationOutboxRepository } from "./mealRequestGenerationOutbox.repository.js";
+import { MealRequestAutomationOutbox } from "./mealRequestAutomationOutbox.model.js";
+import { canApproveMealDate } from "@/jobs/mealRequest/mealRequest.scheduler.logic.js";
 
 interface ProcessedGenerationBatch {
   tenantId: number;
   mealSessionId: number;
   targetDate: string;
   createdCount: number;
+  approvedCount: number;
+  completed: boolean;
 }
 
 class MealRequestGenerationJobService {
@@ -63,10 +65,138 @@ class MealRequestGenerationJobService {
             leaseExpiresAt,
             lastHeartbeatAt: now,
             lastError: null,
-            attempts: 0,
           },
           { transaction },
         );
+
+        if (job.stage === MealRequestGenerationJobStage.APPROVING) {
+          const today = appTime().format("YYYY-MM-DD");
+          if (!canApproveMealDate(job.targetDate, today)) {
+            const nextMealDay = appTime(today)
+              .add(1, "day")
+              .startOf("day")
+              .toDate();
+            await job.update(
+              {
+                status: MealRequestGenerationJobStatus.PENDING,
+                availableAt: nextMealDay,
+                lockedBy: null,
+                lockedAt: null,
+                leaseExpiresAt: null,
+                lastHeartbeatAt: now,
+              },
+              { transaction },
+            );
+            return null;
+          }
+
+          const date = getAppDate(job.targetDate);
+          const pendingRequests =
+            await mealRequestRepository.findPendingByDate({
+              tenantId: job.tenantId,
+              mealSessionId: job.mealSessionId,
+              date,
+              transaction,
+              lock: true,
+              limit: env.MEAL_REQUEST_APPROVAL_BATCH_SIZE,
+            });
+
+          if (pendingRequests.length === 0) {
+            await job.update(
+              {
+                status: MealRequestGenerationJobStatus.COMPLETED,
+                lockedBy: null,
+                lockedAt: null,
+                leaseExpiresAt: null,
+                lastHeartbeatAt: now,
+                completedAt: now,
+                attempts: 0,
+              },
+              { transaction },
+            );
+
+            return {
+              tenantId: job.tenantId,
+              mealSessionId: job.mealSessionId,
+              targetDate: job.targetDate,
+              createdCount: 0,
+              approvedCount: 0,
+              completed: true,
+            } satisfies ProcessedGenerationBatch;
+          }
+
+          await mealEntryGenerator.bulkCreateFromMealRequests(
+            pendingRequests,
+            transaction,
+            { batchSize: env.MEAL_REQUEST_APPROVAL_BATCH_SIZE },
+          );
+          const approvedAt = new Date();
+          const [approvedCount] =
+            await mealRequestRepository.approvePendingRequestsByIds(
+              {
+                tenantId: job.tenantId,
+                mealSessionId: job.mealSessionId,
+                requestIds: pendingRequests.map((request) => request.id),
+                approvedAt,
+              },
+              transaction,
+            );
+
+          if (approvedCount !== pendingRequests.length) {
+            throw new Error(
+              "Pending meal requests changed before automatic approval.",
+            );
+          }
+
+          await MealRequestAutomationOutbox.bulkCreate(
+            pendingRequests.map((request) => ({
+              eventKey: `meal-request-approved:${request.id}`,
+              generationJobId: job.id,
+              mealRequestId: request.id,
+              tenantId: request.tenantId,
+              mealSessionId: request.mealSessionId,
+              userId: request.userId,
+              targetDate: job.targetDate,
+              status: "pending" as const,
+              attempts: 0,
+              availableAt: now,
+              lockedBy: null,
+              lockedAt: null,
+              leaseExpiresAt: null,
+              notificationId: null,
+              lastError: null,
+              completedAt: null,
+            })),
+            { transaction, validate: true, ignoreDuplicates: true },
+          );
+
+          const completed =
+            pendingRequests.length < env.MEAL_REQUEST_APPROVAL_BATCH_SIZE;
+          await job.update(
+            {
+              status: completed
+                ? MealRequestGenerationJobStatus.COMPLETED
+                : MealRequestGenerationJobStatus.PROCESSING,
+              approvedCount: job.approvedCount + approvedCount,
+              lockedBy: completed ? null : workerId,
+              lockedAt: completed ? null : now,
+              leaseExpiresAt: completed ? null : leaseExpiresAt,
+              lastHeartbeatAt: now,
+              completedAt: completed ? now : null,
+              attempts: 0,
+            },
+            { transaction },
+          );
+
+          return {
+            tenantId: job.tenantId,
+            mealSessionId: job.mealSessionId,
+            targetDate: job.targetDate,
+            createdCount: 0,
+            approvedCount,
+            completed,
+          } satisfies ProcessedGenerationBatch;
+        }
 
         const preferences =
           await mealRequestGenerationJobRepository.findEligiblePreferences({
@@ -169,13 +299,13 @@ class MealRequestGenerationJobService {
         const processedCount = job.processedCount + preferences.length;
         const isComplete =
           preferences.length < env.MEAL_REQUEST_GENERATION_BATCH_SIZE;
-        const totalEligiblePreferences = isComplete
-          ? Math.max(job.totalEligiblePreferences, processedCount)
-          : job.totalEligiblePreferences;
+        const totalEligiblePreferences = Math.max(
+          job.totalEligiblePreferences,
+          processedCount,
+        );
         const unprocessedSkippedCount = isComplete
           ? Math.max(totalEligiblePreferences - processedCount, 0)
           : 0;
-        const completedAt = isComplete ? new Date() : null;
         const lastPreference = preferences[preferences.length - 1];
 
         await job.update(
@@ -183,6 +313,9 @@ class MealRequestGenerationJobService {
             totalEligiblePreferences,
             processedCount: processedCount + unprocessedSkippedCount,
             createdCount: job.createdCount + createdRequests.length,
+            stage: isComplete
+              ? MealRequestGenerationJobStage.APPROVING
+              : MealRequestGenerationJobStage.GENERATING,
             existingCount: job.existingCount + existingCount,
             skippedCount:
               job.skippedCount +
@@ -191,16 +324,15 @@ class MealRequestGenerationJobService {
             failedCount:
               job.failedCount + batch.invalidPreferenceCount,
             lastPreferenceId: lastPreference?.id ?? job.lastPreferenceId,
-            status: isComplete
-              ? MealRequestGenerationJobStatus.COMPLETED
-              : MealRequestGenerationJobStatus.PROCESSING,
-            lockedBy: isComplete ? null : workerId,
-            lockedAt: isComplete ? null : now,
-            leaseExpiresAt: isComplete ? null : leaseExpiresAt,
+            status: MealRequestGenerationJobStatus.PROCESSING,
+            lockedBy: workerId,
+            lockedAt: now,
+            leaseExpiresAt,
             lastHeartbeatAt: new Date(),
-            completedAt,
+            completedAt: null,
             availableAt: now,
             lastError: null,
+            attempts: 0,
           },
           { transaction },
         );
@@ -210,37 +342,25 @@ class MealRequestGenerationJobService {
           mealSessionId: job.mealSessionId,
           targetDate: job.targetDate,
           createdCount: createdRequests.length,
+          approvedCount: 0,
+          completed: false,
         } satisfies ProcessedGenerationBatch;
       });
 
       if (!result) return false;
 
-      if (result.createdCount > 0) {
-        try {
-          socketService.emitToMealSession(
-            result.tenantId,
-            result.mealSessionId,
-            SocketEvent.DATA_UPDATED,
-            {
-              resource: RealtimeResource.MEAL_PLANNING,
-              action: RealtimeAction.UPDATED,
-              tenantId: result.tenantId,
-              mealSessionId: result.mealSessionId,
-              date: result.targetDate,
-            },
-          );
-        } catch (error) {
-          logger.error(
-            {
-              error,
-              tenantId: result.tenantId,
-              mealSessionId: result.mealSessionId,
-              date: result.targetDate,
-            },
-            "Meal request generation realtime invalidation failed",
-          );
-        }
-      }
+      logger.info(
+        {
+          jobId: claimedJobId,
+          tenantId: result.tenantId,
+          mealSessionId: result.mealSessionId,
+          targetDate: result.targetDate,
+          createdCount: result.createdCount,
+          approvedCount: result.approvedCount,
+          completed: result.completed,
+        },
+        "Meal automation batch committed",
+      );
 
       return true;
     } catch (error) {

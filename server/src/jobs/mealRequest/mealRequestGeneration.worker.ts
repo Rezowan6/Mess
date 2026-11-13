@@ -2,16 +2,18 @@ import { env } from "@/configs/env.js";
 import { logger } from "@/utils/logger.js";
 import cron from "node-cron";
 import { hostname } from "node:os";
+import { randomUUID } from "node:crypto";
 import { mealRequestGenerationJobService } from "@/modules/mealRequest/mealRequestGenerationJob.service.js";
 
 let workerTask: ReturnType<typeof cron.schedule> | null = null;
 let activeCycle: Promise<void> | null = null;
+const workerInstanceId = randomUUID();
 
 const runWorkerCycle = async (): Promise<void> => {
   const workers = Array.from(
     { length: env.MEAL_REQUEST_GENERATION_WORKER_CONCURRENCY },
     async (_, index) => {
-      const workerId = `${hostname()}:${process.pid}:meal-generation:${index}`;
+      const workerId = `${hostname().slice(0, 32)}:${process.pid}:${workerInstanceId}:meal-generation:${index}`;
 
       try {
         await mealRequestGenerationJobService.processOneBatch(workerId);
