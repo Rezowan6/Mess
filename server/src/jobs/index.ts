@@ -4,11 +4,13 @@ import { deleteExpiredCurrentBillsJob } from "./currentBill/deleteExpiredCurrent
 import { deleteExpiredKhalaBillsJob } from "./khalaBill/deleteExpiredKhalaBills.job.js";
 import { startMealRequestJob } from "./mealRequest/mealRequest.job.js";
 import { startMealRequestApprovalWorker } from "./mealRequest/mealRequestApproval.worker.js";
+import { startMealRequestGenerationWorker } from "./mealRequest/mealRequestGeneration.worker.js";
 import { deleteExpiredPushSubscriptionsJob } from "./pushSubscription/deleteExpiredPushSubscriptions.job.js";
 
 export const startAllJobs = (): void => {
   startMealRequestJob();
   startMealRequestApprovalWorker();
+  startMealRequestGenerationWorker();
   deleteExpiredCurrentBillsJob();
   deleteExpiredKhalaBillsJob();
   deleteExpiredPushSubscriptionsJob();

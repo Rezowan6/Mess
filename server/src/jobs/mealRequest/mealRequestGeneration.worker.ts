@@ -1,0 +1,58 @@
+import { env } from "@/configs/env.js";
+import { logger } from "@/utils/logger.js";
+import cron from "node-cron";
+import { hostname } from "node:os";
+import { mealRequestGenerationJobService } from "@/modules/mealRequest/mealRequestGenerationJob.service.js";
+
+let workerTask: ReturnType<typeof cron.schedule> | null = null;
+let activeCycle: Promise<void> | null = null;
+
+const runWorkerCycle = async (): Promise<void> => {
+  const workers = Array.from(
+    { length: env.MEAL_REQUEST_GENERATION_WORKER_CONCURRENCY },
+    async (_, index) => {
+      const workerId = `${hostname()}:${process.pid}:meal-generation:${index}`;
+
+      try {
+        await mealRequestGenerationJobService.processOneBatch(workerId);
+      } catch (error) {
+        logger.error(
+          { error, workerId },
+          "Meal request generation worker failed",
+        );
+      }
+    },
+  );
+
+  await Promise.all(workers);
+};
+
+export const startMealRequestGenerationWorker = (): void => {
+  if (workerTask) return;
+
+  workerTask = cron.schedule(
+    "*/2 * * * * *",
+    async () => {
+      if (activeCycle) return;
+
+      activeCycle = runWorkerCycle().finally(() => {
+        activeCycle = null;
+      });
+
+      await activeCycle;
+    },
+    {
+      name: "meal-request-generation-worker",
+      noOverlap: true,
+    },
+  );
+};
+
+export const stopMealRequestGenerationWorker = async (): Promise<void> => {
+  workerTask?.stop();
+  workerTask = null;
+
+  if (activeCycle) {
+    await activeCycle;
+  }
+};

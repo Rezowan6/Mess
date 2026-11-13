@@ -9,19 +9,15 @@ import { socketService } from "@/socket/socket.service.js";
 import { ApiError } from "@/utils/ApiError.js";
 import {
   formatDate,
-  formatDisplayDate,
   getAppDate,
 } from "@/utils/date.util.js";
-import { logger } from "@/utils/logger.js";
 import { getCurrentMealDate } from "@/utils/mealDate.js";
 import { Transaction } from "sequelize";
 import { MealRequestStatus } from "../mealRequest/mealRequest.interface.js";
+import { mealRequestGenerationJobService } from "../mealRequest/mealRequestGenerationJob.service.js";
 import { mealRequestRepository } from "../mealRequest/mealRequest.repository.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { mealSettingRepository } from "../mealSetting/mealSetting.repository.js";
-import { Notification } from "../notification/notification.interface.js";
-import { notificationService } from "../notification/notification.service.js";
-import { tenantRepository } from "../tenant/tenant.repository.js";
 import {
   ICopyMealPreferencePayload,
   IUpsertPayload,
@@ -107,140 +103,12 @@ class MealPreferenceService {
 
   async createAutoMealReq() {
     const today = getAppDate();
-
-    const tenants = await tenantRepository.getActiveTenants();
-
-    let createdCount = 0;
-    let existingCount = 0;
-    let failedCount = 0;
-    let noSessionCount = 0;
-
-    for (const tenant of tenants) {
-      try {
-        const mealSession = await mealSessionRepository.getOpenSession(
-          tenant.id,
-        );
-
-        if (!mealSession) {
-          noSessionCount++;
-
-          logger.warn(
-            { tenantId: tenant.id },
-            "Auto meal request skipped: no active meal session",
-          );
-
-          continue;
-        }
-
-        const preferences = await mealPreferenceRepository.getActivePreferences(
-          {
-            tenantId: tenant.id,
-          },
-        );
-
-        for (const preference of preferences) {
-          try {
-            const result = await sequelize.transaction(async (transaction) => {
-              const existingRequest = await mealRequestRepository.findOneByDate(
-                {
-                  tenantId: tenant.id,
-                  userId: preference.userId,
-                  mealSessionId: mealSession.id,
-                  date: today,
-                  transaction,
-                },
-              );
-
-              if (existingRequest) {
-                return {
-                  created: false,
-                  request: existingRequest,
-                };
-              }
-
-              const mealRequest = await mealRequestRepository.createWithOptions(
-                {
-                  tenantId: tenant.id,
-                  userId: preference.userId,
-                  mealSessionId: mealSession.id,
-                  date: today,
-                  calendarDate: formatDate(today),
-
-                  breakfast: preference.breakfast ?? 0,
-                  lunch: preference.lunch ?? 0,
-                  dinner: preference.dinner ?? 0,
-                  guestMeal: preference.guestMeal ?? 0,
-
-                  status: MealRequestStatus.PENDING,
-                },
-                { transaction },
-              );
-
-              return {
-                created: true,
-                request: mealRequest,
-              };
-            });
-
-            if (!result.created) {
-              existingCount++;
-              continue;
-            }
-
-            createdCount++;
-
-            const request = result.request;
-
-            // System-generated notification
-            await notificationService.create({
-              tenantId: tenant.id,
-              userId: preference.userId,
-              createdBy: preference.userId, // system-generated
-              mealSessionId: mealSession.id,
-              title: "Meal Request Created",
-              message: `Your meal request for ${formatDisplayDate(
-                getAppDate(),
-              )} has been automatically created based on your meal preferences.`,
-              type: Notification.MEAL_REQUEST_CREATED,
-            });
-
-            // Realtime meal planning update
-            this.emitMealPlanningUpdated({
-              tenantId: tenant.id,
-              mealSessionId: mealSession.id,
-            });
-          } catch (error) {
-            failedCount++;
-
-            logger.error(
-              {
-                tenantId: tenant.id,
-                userId: preference.userId,
-                error,
-              },
-              "Auto meal request generation failed for user",
-            );
-          }
-        }
-      } catch (error) {
-        failedCount++;
-
-        logger.error(
-          {
-            tenantId: tenant.id,
-            error,
-          },
-          "Auto meal request generation failed for tenant",
-        );
-      }
-    }
+    const jobsAffectedCount =
+      await mealRequestGenerationJobService.enqueueForDate(today);
 
     return {
       date: today,
-      createdCount,
-      existingCount,
-      failedCount,
-      noSessionCount,
+      jobsAffectedCount,
     };
   }
 

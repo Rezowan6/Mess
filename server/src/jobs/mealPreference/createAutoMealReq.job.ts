@@ -22,12 +22,9 @@ export const createAutoMealReqJob = () => {
         logger.info(
           {
             date: result.date,
-            createdCount: result.createdCount,
-            existingCount: result.existingCount,
-            failedCount: result.failedCount,
-            noSessionCount: result.noSessionCount,
+            jobsAffectedCount: result.jobsAffectedCount,
           },
-          "Auto meal request generation completed",
+          "Auto meal request generation job dispatch completed",
         );
       } catch (error) {
         logger.error({ error }, "Daily meal request generation failed");

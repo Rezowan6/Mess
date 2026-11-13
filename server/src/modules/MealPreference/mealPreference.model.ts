@@ -102,6 +102,10 @@ MealPreference.init(
       {
         fields: ["is_active"],
       },
+      {
+        name: "meal_preferences_tenant_active_id_index",
+        fields: ["tenant_id", "is_active", "id"],
+      },
     ],
   },
 );
