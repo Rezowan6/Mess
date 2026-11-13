@@ -9,6 +9,7 @@ import { IPaginationQuery } from "@/types/pagination.interface.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { mealRequestRepository } from "../mealRequest/mealRequest.repository.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
+import { mealEntryGenerator } from "./mealEntry.generator.js";
 import {
   ICreateMealEntryDto,
   IUpdateMealEntryDto,
@@ -35,20 +36,34 @@ class MealEntryService {
   async getAllMembersMeal({
     mealSessionId,
     tenantId,
+    userId,
+    query,
   }: {
     mealSessionId: number;
     tenantId: number;
+    userId?: number;
+    query: IPaginationQuery;
   }) {
     return await mealEntryRepository.getAllMembersMeals({
       tenantId,
       mealSessionId,
+      ...(userId !== undefined ? { userId } : {}),
+      query,
     });
   }
 
-  async todayMealEntries({ date, tenantId }: { date: Date; tenantId: number }) {
+  async todayMealEntries({
+    date,
+    tenantId,
+    query,
+  }: {
+    date: Date;
+    tenantId: number;
+    query: IPaginationQuery;
+  }) {
     return await sequelize.transaction(async (transaction) => {
       return await mealEntryRepository.todayMealEntries(
-        { tenantId, date },
+        { tenantId, date, query },
         transaction,
       );
     });
@@ -57,11 +72,17 @@ class MealEntryService {
   async memberSummary({
     tenantId,
     mealSessionId,
+    query,
   }: {
     tenantId: number;
     mealSessionId: number;
+    query: IPaginationQuery;
   }) {
-    return mealEntryRepository.getMemberSummary(tenantId, mealSessionId);
+    return mealEntryRepository.getMemberSummary(
+      tenantId,
+      mealSessionId,
+      query,
+    );
   }
 
   async getMemberMealSummary({
@@ -84,9 +105,14 @@ class MealEntryService {
   async create(data: ICreateMealEntryDto) {
     const { tenantId, mealSessionId } = data;
 
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
-    await mealEntryRepository.create({ ...data });
+    await sequelize.transaction(async (transaction) => {
+      await mealSessionRepository.ensureSessionOpen(
+        tenantId,
+        mealSessionId,
+        transaction,
+      );
+      await mealEntryGenerator.createIfMissing(data, transaction);
+    });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
       resource: RealtimeResource.MEAL_ENTRY,

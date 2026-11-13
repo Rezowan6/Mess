@@ -7,6 +7,8 @@ export interface IMealEntryQuery {
   search?: string;
 
   date?: string;
+
+  userId?: number;
 }
 
 export interface IMyMealResponse {
@@ -109,6 +111,18 @@ export interface IMealEntryListResponse {
   data: IMealEntry[];
 
   meta: IPaginationMeta;
+
+  totalMeal?: string | number;
+
+  summary?: {
+    breakfast: number;
+    lunch: number;
+    dinner: number;
+    guest: number;
+    totalMeal: number;
+  };
+
+  memberCount?: number;
 }
 
 

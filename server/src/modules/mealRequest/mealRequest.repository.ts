@@ -19,12 +19,14 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     date,
     transaction = null,
     lock = false,
+    limit,
   }: {
     tenantId: number;
     mealSessionId: number;
     date: Date;
     transaction?: Transaction | null;
     lock?: boolean;
+    limit: number;
   }) {
     const { start, end } = getRangeTime(date);
 
@@ -37,6 +39,8 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
         },
         status: MealRequestStatus.PENDING,
       },
+      order: [["id", "ASC"]],
+      limit,
       transaction,
       ...(lock && transaction ? { lock: transaction.LOCK.UPDATE } : {}),
     });

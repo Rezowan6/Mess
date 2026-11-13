@@ -11,13 +11,22 @@ import { useAllMembersMeal } from "../hooks/useAllMembersMeal";
 import { useState } from "react";
 import type { IMealEntry } from "../types/mealEntry.types";
 import { AddMealEntryModal } from "../components/AddMealEntryModal";
+import { Pagination } from "@/shared/components/ui/Pagination";
 
 export const MealHistoryPage = () => {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedMeal, setSelectedMeal] = useState<IMealEntry | null>(null);
+  const [page, setPage] = useState(1);
   const location = useLocation();
 
-  const { data, isPending } = useAllMembersMeal();
+  const rawUserId = Number(location.state?.userId);
+  const userId =
+    Number.isSafeInteger(rawUserId) && rawUserId > 0 ? rawUserId : undefined;
+  const { data, isPending } = useAllMembersMeal({
+    page,
+    limit: 25,
+    ...(userId !== undefined ? { userId } : {}),
+  });
 
   const handleEdit = (meal: IMealEntry) => {
     setSelectedMeal(meal);
@@ -25,8 +34,6 @@ export const MealHistoryPage = () => {
   };
 
   const columns = useMealHistoryColumns(handleEdit);
-
-  const userId = location.state?.userId;
 
   if (isPending) {
     return <MealEntryHistorySkeleton />;
@@ -42,20 +49,12 @@ export const MealHistoryPage = () => {
     );
   }
 
-  const memberMeals = data.data.filter((item) => item.userId === userId);
+  const memberMeals = data.data;
 
   const name = memberMeals[0]?.user?.name;
   const avatar = memberMeals[0]?.user?.avatar;
 
-  const totalMeals = memberMeals.reduce(
-    (sum, item) =>
-      sum +
-      Number(item.breakfast) +
-      Number(item.lunch) +
-      Number(item.dinner) +
-      Number(item.guestMeal),
-    0,
-  );
+  const totalMeals = Number(data.totalMeal ?? 0);
 
   return (
     <>
@@ -78,6 +77,13 @@ export const MealHistoryPage = () => {
         message={MEAL_ENTRY_MESSAGES}
       />
 
+      {data.meta.totalPages > 1 && (
+        <Pagination
+          page={data.meta.page}
+          totalPages={data.meta.totalPages}
+          onChange={setPage}
+        />
+      )}
 
       <AddMealEntryModal isOpen={isEditOpen} onClose={()=> {
         setIsEditOpen(false);

@@ -15,34 +15,63 @@ export class MealEntryRepository extends BaseRepository<MealEntry> {
   async getAllMembersMeals({
     tenantId,
     mealSessionId,
+    userId,
+    query,
   }: {
     tenantId: number;
     mealSessionId: number;
+    userId?: number;
+    query: IPaginationQuery;
   }) {
-    return await this.findAll({
-      where: {
-        tenantId,
-        mealSessionId,
-      },
-      include: [
+    const where = {
+      tenantId,
+      mealSessionId,
+      ...(userId !== undefined ? { userId } : {}),
+    };
+    const [page, total] = await Promise.all([
+      this.paginate(
         {
-          association: "user",
-          attributes: ["id", "name", "email", "avatar"],
+          where,
+          attributes: [
+            "id",
+            "mealSessionId",
+            "mealRequestId",
+            "userId",
+            "date",
+            "breakfast",
+            "lunch",
+            "dinner",
+            "guestMeal",
+          ],
+          include: [
+            {
+              association: "user",
+              attributes: ["id", "name", "email", "avatar"],
+            },
+          ],
+          order: [
+            ["date", "DESC"],
+            ["id", "DESC"],
+          ],
         },
-      ],
+        query,
+      ),
+      this.sumMealQuantity(where, true),
+    ]);
 
-      order: [["date", "DESC"]],
-    });
+    return { ...page, totalMeal: total };
   }
 
   async existsByRequest({
     tenantId,
     mealRequestId,
     transaction,
+    lock = false,
   }: {
     tenantId: number;
     mealRequestId: number;
     transaction?: Transaction | null;
+    lock?: boolean;
   }) {
     return this.findOneWithOptions({
       where: {
@@ -51,6 +80,7 @@ export class MealEntryRepository extends BaseRepository<MealEntry> {
       },
       paranoid: false,
       ...(transaction ? { transaction } : {}),
+      ...(lock && transaction ? { lock: transaction.LOCK.UPDATE } : {}),
     });
   }
 
@@ -58,10 +88,12 @@ export class MealEntryRepository extends BaseRepository<MealEntry> {
     tenantId,
     mealRequestIds,
     transaction,
+    lock = false,
   }: {
     tenantId: number;
     mealRequestIds: number[];
-    transaction: Transaction;
+    transaction?: Transaction | null;
+    lock?: boolean;
   }) {
     if (mealRequestIds.length === 0) return [];
 
@@ -72,7 +104,8 @@ export class MealEntryRepository extends BaseRepository<MealEntry> {
       },
       attributes: ["mealRequestId"],
       paranoid: false,
-      transaction,
+      ...(transaction ? { transaction } : {}),
+      ...(lock && transaction ? { lock: transaction.LOCK.UPDATE } : {}),
       raw: true,
     });
   }
@@ -119,7 +152,7 @@ export class MealEntryRepository extends BaseRepository<MealEntry> {
         "breakfast",
         "lunch",
         "dinner",
-        "guest_meal",
+        "guestMeal",
         "createdAt",
       ],
       include: [
@@ -131,14 +164,10 @@ export class MealEntryRepository extends BaseRepository<MealEntry> {
       order: [["date", "DESC"]],
     });
 
-    const totalMeal = meals.reduce((total, meal) => {
-      return (
-        total +
-        Number(meal.breakfast || 0) +
-        Number(meal.lunch || 0) +
-        Number(meal.dinner || 0)
-      );
-    }, 0);
+    const totalMeal = await this.sumMealQuantity(
+      { userId, mealSessionId, tenantId },
+      false,
+    );
 
     return {
       meals,
@@ -172,13 +201,32 @@ export class MealEntryRepository extends BaseRepository<MealEntry> {
         },
         attributes: [
           "userId",
-          [fn("SUM", col("breakfast")), "totalBreakfast"],
-          [fn("SUM", col("lunch")), "totalLunch"],
-          [fn("SUM", col("dinner")), "totalDinner"],
-          [fn("SUM", col("guest_meal")), "totalGuestMeal"],
-          [fn("SUM", literal("breakfast + lunch + dinner")), "totalMeals"],
           [
-            fn("SUM", literal("breakfast + lunch + dinner + guest_meal")),
+            fn("COALESCE", fn("SUM", col("breakfast")), 0),
+            "totalBreakfast",
+          ],
+          [fn("COALESCE", fn("SUM", col("lunch")), 0), "totalLunch"],
+          [fn("COALESCE", fn("SUM", col("dinner")), 0), "totalDinner"],
+          [
+            fn("COALESCE", fn("SUM", col("guest_meal")), 0),
+            "totalGuestMeal",
+          ],
+          [
+            fn(
+              "SUM",
+              literal(
+                "COALESCE(breakfast, 0) + COALESCE(lunch, 0) + COALESCE(dinner, 0)",
+              ),
+            ),
+            "totalMeals",
+          ],
+          [
+            fn(
+              "SUM",
+              literal(
+                "COALESCE(breakfast, 0) + COALESCE(lunch, 0) + COALESCE(dinner, 0) + COALESCE(guest_meal, 0)",
+              ),
+            ),
             "grandTotalMeals",
           ],
         ],
@@ -191,64 +239,145 @@ export class MealEntryRepository extends BaseRepository<MealEntry> {
   }
 
   async todayMealEntries(
-    { tenantId, date }: { tenantId: number; date: Date },
+    {
+      tenantId,
+      date,
+      query,
+    }: { tenantId: number; date: Date; query: IPaginationQuery },
     transaction: Transaction | null = null,
   ) {
     const { start, end } = getRangeTime(date);
-    return await this.findAll({
-      where: {
-        tenantId,
-        date: {
-          [Op.between]: [start, end],
-        },
+    const where = {
+      tenantId,
+      date: {
+        [Op.between]: [start, end],
       },
-      attributes: [
-        "id",
-        "date",
-        "breakfast",
-        "lunch",
-        "dinner",
-        "guestMeal",
-        "createdAt",
-      ],
-      include: [
+    };
+    const [page, summary] = await Promise.all([
+      this.paginate(
         {
-          association: "user",
-          attributes: ["id", "name", "avatar", "email"],
+          where,
+          attributes: [
+            "id",
+            "date",
+            "breakfast",
+            "lunch",
+            "dinner",
+            "guestMeal",
+            "createdAt",
+          ],
+          include: [
+            {
+              association: "user",
+              attributes: ["id", "name", "avatar", "email"],
+            },
+            {
+              association: "mealSession",
+              attributes: ["id", "month", "year", "status"],
+            },
+            {
+              association: "mealRequest",
+              attributes: ["id", "status"],
+            },
+          ],
+          order: [["createdAt", "ASC"]],
+          ...(transaction ? { transaction } : {}),
         },
-        {
-          association: "mealSession",
-          attributes: ["id", "month", "year", "status"],
-        },
-        {
-          association: "mealRequest",
-          attributes: ["id", "status"],
-        },
-      ],
-      order: [["createdAt", "ASC"]],
-      transaction: transaction ?? null,
-    });
+        query,
+      ),
+      MealEntry.findOne({
+        where,
+        attributes: [
+          [fn("COALESCE", fn("SUM", col("breakfast")), 0), "breakfast"],
+          [fn("COALESCE", fn("SUM", col("lunch")), 0), "lunch"],
+          [fn("COALESCE", fn("SUM", col("dinner")), 0), "dinner"],
+          [fn("COALESCE", fn("SUM", col("guest_meal")), 0), "guestMeal"],
+          [fn("COUNT", col("id")), "memberCount"],
+        ],
+        ...(transaction ? { transaction } : {}),
+      }),
+    ]);
+
+    const breakfast = Number(summary?.get("breakfast") ?? 0);
+    const lunch = Number(summary?.get("lunch") ?? 0);
+    const dinner = Number(summary?.get("dinner") ?? 0);
+    const guest = Number(summary?.get("guestMeal") ?? 0);
+
+    return {
+      ...page,
+      summary: {
+        breakfast,
+        lunch,
+        dinner,
+        guest,
+        totalMeal: breakfast + lunch + dinner + guest,
+      },
+      memberCount: Number(summary?.get("memberCount") ?? 0),
+    };
   }
 
-  async getMemberSummary(tenantId: number, mealSessionId: number) {
-    return await this.findAll({
-      where: { tenantId, mealSessionId },
-      attributes: [
-        "userId",
-        [fn("SUM", col("breakfast")), "totalBreakfast"],
-        [fn("SUM", col("lunch")), "totalLunch"],
-        [fn("SUM", col("dinner")), "totalDinner"],
-        [fn("SUM", col("guest_meal")), "totalGuestMeal"],
-        [
-          fn("SUM", literal("breakfast + lunch + dinner + guest_meal")),
-          "totalMeal",
+  async getMemberSummary(
+    tenantId: number,
+    mealSessionId: number,
+    query: IPaginationQuery,
+  ) {
+    return this.paginateGrouped(
+      {
+        where: { tenantId, mealSessionId },
+        attributes: [
+          "userId",
+          [
+            fn("COALESCE", fn("SUM", col("breakfast")), 0),
+            "totalBreakfast",
+          ],
+          [fn("COALESCE", fn("SUM", col("lunch")), 0), "totalLunch"],
+          [fn("COALESCE", fn("SUM", col("dinner")), 0), "totalDinner"],
+          [
+            fn("COALESCE", fn("SUM", col("guest_meal")), 0),
+            "totalGuestMeal",
+          ],
+          [
+            fn(
+              "SUM",
+              literal(
+                "COALESCE(breakfast, 0) + COALESCE(lunch, 0) + COALESCE(dinner, 0) + COALESCE(guest_meal, 0)",
+              ),
+            ),
+            "totalMeal",
+          ],
         ],
-      ],
-      include: [
-        { association: "user", attributes: ["id", "name", "email", "avatar"] },
-      ],
-      group: ["userId", "user.id"],
+        include: [
+          {
+            association: "user",
+            attributes: ["id", "name", "email", "avatar"],
+          },
+        ],
+        group: [
+          "userId",
+          "user.id",
+          "user.name",
+          "user.email",
+          "user.avatar",
+        ],
+        order: [["userId", "ASC"]],
+      },
+      query,
+    );
+  }
+
+  private async sumMealQuantity(
+    where: { tenantId: number; mealSessionId: number; userId?: number },
+    includeGuestMeal: boolean,
+  ) {
+    const expression = includeGuestMeal
+      ? "COALESCE(breakfast, 0) + COALESCE(lunch, 0) + COALESCE(dinner, 0) + COALESCE(guest_meal, 0)"
+      : "COALESCE(breakfast, 0) + COALESCE(lunch, 0) + COALESCE(dinner, 0)";
+    const summary = await MealEntry.findOne({
+      where,
+      attributes: [[fn("SUM", literal(expression)), "totalMeal"]],
     });
+
+    return Number(summary?.get("totalMeal") ?? 0);
   }
 }
 
