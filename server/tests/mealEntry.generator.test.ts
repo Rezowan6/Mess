@@ -43,9 +43,8 @@ for (const [key, value] of Object.entries(testEnvironment)) {
   process.env[key] = value;
 }
 
-const { MealEntryGenerator } = await import(
-  "../src/modules/mealEntry/mealEntry.generator.js"
-);
+const { MealEntryGenerator } =
+  await import("../src/modules/mealEntry/mealEntry.generator.js");
 
 interface FakeEntry {
   mealRequestId: number;
@@ -189,11 +188,9 @@ test("bulk creation bounds writes and preserves requested meal quantities", asyn
     }),
   );
 
-  const result = await generator.bulkCreateFromMealRequests(
-    requests,
-    null,
-    { batchSize: 100 },
-  );
+  const result = await generator.bulkCreateFromMealRequests(requests, null, {
+    batchSize: 100,
+  });
 
   assert.deepEqual(result, { createdCount: 1_050, skippedCount: 0 });
   assert.equal(repository.entries.size, 1_050);
@@ -275,28 +272,27 @@ test("request-key unique conflicts are skipped but other errors propagate", asyn
 test("failed writes leave no partial entries, preserve the transaction, and allow retry", async () => {
   const repository = new FakeMealEntryRepository();
   const generator = new MealEntryGenerator(repository);
-  const transaction = { id: "caller-transaction" };
+  const transaction = { id: "caller-transaction" } as unknown as Transaction;
   const request = createRequest(12);
   const writeError = new Error("insert failed");
   repository.failNextBulk = writeError;
 
   await assert.rejects(
-    generator.bulkCreateFromMealRequests(
-      [request],
-      transaction as Transaction,
-    ),
+    generator.bulkCreateFromMealRequests([request], transaction as Transaction),
     (error) => error === writeError,
   );
   assert.equal(repository.entries.size, 0);
-  assert.ok(repository.transactionReferences.every((ref) => ref === transaction));
+  assert.ok(
+    repository.transactionReferences.every((ref) => ref === transaction),
+  );
 
   const retried = await generator.bulkCreateFromMealRequests(
     [request],
-    transaction as Transaction,
+    transaction,
   );
   const repeated = await generator.bulkCreateFromMealRequests(
     [request],
-    transaction as Transaction,
+    transaction,
   );
 
   assert.deepEqual(retried, { createdCount: 1, skippedCount: 0 });

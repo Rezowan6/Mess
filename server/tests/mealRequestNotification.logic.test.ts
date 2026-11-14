@@ -32,10 +32,10 @@ test("builds stable, recipient-scoped request notification events", () => {
 
 test("groups room invalidations by tenant and session without recipient data", () => {
   const grouped = groupMealNotificationInvalidations([
-    { tenantId: 1, mealSessionId: 2, userId: 11 },
-    { tenantId: 1, mealSessionId: 2, userId: 12 },
-    { tenantId: 1, mealSessionId: 3, userId: 13 },
-    { tenantId: 2, mealSessionId: 2, userId: 14 },
+    { tenantId: 1, mealSessionId: 2 },
+    { tenantId: 1, mealSessionId: 2 },
+    { tenantId: 1, mealSessionId: 3 },
+    { tenantId: 2, mealSessionId: 2 },
   ]);
 
   assert.deepEqual(grouped, [
@@ -49,18 +49,19 @@ test("emits only the minimal room payload and propagates socket failures", () =>
   const payloads: unknown[] = [];
   emitMealNotificationInvalidations(
     [
-      { tenantId: 1, mealSessionId: 2, userId: 11 },
-      { tenantId: 1, mealSessionId: 2, userId: 12 },
+      { tenantId: 1, mealSessionId: 2 },
+      { tenantId: 1, mealSessionId: 2 },
     ],
     (payload) => payloads.push(payload),
   );
-  assert.deepEqual(payloads, [
-    buildMealNotificationInvalidationPayload(1, 2),
-  ]);
+  assert.deepEqual(payloads, [buildMealNotificationInvalidationPayload(1, 2)]);
   assert.throws(() =>
-    emitMealNotificationInvalidations([{ tenantId: 1, mealSessionId: 2 }], () => {
-      throw new Error("socket unavailable");
-    }),
+    emitMealNotificationInvalidations(
+      [{ tenantId: 1, mealSessionId: 2 }],
+      () => {
+        throw new Error("socket unavailable");
+      },
+    ),
   );
 });
 
@@ -70,7 +71,16 @@ test("push failures are retryable while disabled or empty delivery is complete",
 });
 
 test("notification retries use capped exponential backoff with jitter", () => {
-  assert.equal(getMealNotificationRetryDelayMs(3, () => 0), 2_000);
-  assert.equal(getMealNotificationRetryDelayMs(3, () => 0.999), 5_996);
-  assert.equal(getMealNotificationRetryDelayMs(20, () => 0.5), 900_000);
+  assert.equal(
+    getMealNotificationRetryDelayMs(3, () => 0),
+    2_000,
+  );
+  assert.equal(
+    getMealNotificationRetryDelayMs(3, () => 0.999),
+    5_996,
+  );
+  assert.equal(
+    getMealNotificationRetryDelayMs(20, () => 0.5),
+    900_000,
+  );
 });
