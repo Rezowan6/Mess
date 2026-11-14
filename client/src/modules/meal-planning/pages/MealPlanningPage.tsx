@@ -1,27 +1,44 @@
-import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
 import { useState } from "react";
 
+import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
 import { PageActionMenu } from "@/shared/components/navigation/PageActionMenu";
+import { useDebounce } from "@/shared/hooks/useDebounce";
+
 import { MealPlanningSummaryCards } from "../components/MealPlanningSummaryCards";
 import { MealPlanningTable } from "../components/MealPlanningTable";
+
 import { pageActionMenu } from "../configs/pageActionMenu";
 import { useMealPlanning } from "../hooks/useMealPlanning";
+
 import type { IMealType } from "../types/mealPlanning.types";
 
 export const MealPlanningPage = () => {
   const [meal, setMeal] = useState<IMealType>("breakfast");
+
   const [cursor, setCursor] = useState<number | undefined>();
-  const [previousCursors, setPreviousCursors] = useState<number[]>([]);
+
+  const [previousCursors, setPreviousCursors] = useState<
+    (number | undefined)[]
+  >([]);
+
   const [search, setSearch] = useState("");
+
+  const debouncedSearch = useDebounce(search, 300);
+
   const { data, isPending, isError, refetch, isFetching } = useMealPlanning({
     meal,
     limit: 50,
+
     ...(cursor !== undefined ? { cursor } : {}),
-    ...(search.trim() ? { search } : {}),
+
+    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
   });
-  const menuItems = pageActionMenu(refetch, isFetching);
 
   const planning = data?.data;
+
+  const isUpdating = isFetching || search !== debouncedSearch;
+
+  const menuItems = pageActionMenu(refetch, isFetching);
 
   const resetPage = () => {
     setCursor(undefined);
@@ -29,6 +46,8 @@ export const MealPlanningPage = () => {
   };
 
   const handleMealChange = (nextMeal: IMealType) => {
+    if (nextMeal === meal) return;
+
     setMeal(nextMeal);
     resetPage();
   };
@@ -39,26 +58,25 @@ export const MealPlanningPage = () => {
   };
 
   const handleNext = () => {
-    if (planning?.nextCursor === null || planning?.nextCursor === undefined) {
+    if (isUpdating || planning?.nextCursor == null) {
       return;
     }
 
-    setPreviousCursors((items) => [...items, cursor ?? 0]);
+    setPreviousCursors((items) => [...items, cursor]);
+
     setCursor(planning.nextCursor);
   };
 
   const handlePrevious = () => {
-    if (previousCursors.length === 0) {
+    if (isUpdating || previousCursors.length === 0) {
       return;
     }
 
-    setPreviousCursors((items) => {
-      const previous = items.at(-1);
-      setCursor(
-        previous === 0 || previous === undefined ? undefined : previous,
-      );
-      return items.slice(0, -1);
-    });
+    const previous = previousCursors.at(-1);
+
+    setPreviousCursors((items) => items.slice(0, -1));
+
+    setCursor(previous);
   };
 
   return (
@@ -83,7 +101,7 @@ export const MealPlanningPage = () => {
           onPrevious={handlePrevious}
           onNext={handleNext}
           loading={isPending}
-          fetching={isFetching}
+          fetching={isUpdating}
           error={isError}
           refetch={refetch}
         />
