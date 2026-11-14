@@ -32,6 +32,8 @@ import {
   deleteUnverifiedUsersJob,
   stopDeleteUnverifiedUsersJob,
 } from "./users/deleteUnverifiedUsers.job.js";
+import { startCurrentBillBulkWorker } from "./currentBill/currentBillBulk.worker.js";
+import { startCurrentBillBulkNotificationWorker } from "./currentBill/currentBillBulkNotification.worker.js";
 
 export const startAllJobs = (): void => {
   startMealRequestJob();
@@ -46,8 +48,9 @@ export const startAllJobs = (): void => {
   deleteExpiredKhalaBillsJob();
 
   deleteExpiredPushSubscriptionsJob();
-  // startCurrentBillBulkWorker();
-  // startCurrentBillBulkNotificationWorker();
+
+  startCurrentBillBulkWorker();
+  startCurrentBillBulkNotificationWorker();
 };
 
 export const stopAllJobs = async (): Promise<void> => {
