@@ -8,6 +8,7 @@ const envSchema = z
 
     APP_TIMEZONE: z.string(),
     PROCESS_ROLE: z.enum(["all", "api", "worker"]).default("all"),
+    SOCKET_REDIS_URL: z.string().url().optional(),
     APP_LOCATION_LATITUDE: z.coerce.number().min(-90).max(90).default(23.8103),
     APP_LOCATION_LONGITUDE: z.coerce.number().min(-180).max(180).default(90.4125),
     MAGHRIB_CALCULATION_METHOD: z
@@ -131,6 +132,48 @@ const envSchema = z
       .min(1)
       .max(10)
       .default(5),
+    MEAL_NOTIFICATION_BATCH_SIZE: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(500)
+      .default(100),
+    MEAL_NOTIFICATION_WORKER_CONCURRENCY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(16)
+      .default(2),
+    MEAL_NOTIFICATION_PUSH_CONCURRENCY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(32)
+      .default(4),
+    MEAL_NOTIFICATION_PUSH_RATE_PER_SECOND: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(200)
+      .default(20),
+    MEAL_NOTIFICATION_MAX_ATTEMPTS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10)
+      .default(5),
+    MEAL_NOTIFICATION_LOCK_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(10)
+      .max(3600)
+      .default(120),
+    MEAL_NOTIFICATION_POLL_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .min(1_000)
+      .max(59_000)
+      .default(2_000),
   })
   .superRefine((env, ctx) => {
     if (!env.PUSH_ENABLED) return;

@@ -23,6 +23,7 @@ import { invalidateSoldProductQueries } from "@/modules/sold-product/query/soldP
 import { invalidatePaymentMethodQueries } from "@/modules/payment-method/query/paymentMethod.invalidation";
 
 import { invalidateCurrentBillQueries } from "@/modules/current-bill/query/currentBill.invalidation";
+import { invalidateNotificationQueries } from "@/modules/notification/query/notification.invalidation";
 import {
   invalidateMembershipQueries,
   invalidateTenantQueries,
@@ -125,6 +126,10 @@ export const invalidateRealtimeQueries = (
     }
     case "current-bill": {
       invalidateCurrentBillQueries(queryClient, { tenantId });
+      break;
+    }
+    case "notification": {
+      invalidateNotificationQueries(queryClient, { tenantId, mealSessionId });
       break;
     }
     default:

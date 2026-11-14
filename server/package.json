@@ -11,7 +11,7 @@
     "migrate:undo": "sequelize-cli db:migrate:undo --config src/database/config/config.cjs --migrations-path src/database/migrations",
     "migrate:undo:all": "sequelize-cli db:migrate:undo:all --config src/database/config/config.cjs --migrations-path src/database/migrations",
     "seed": "node dist/database/seeder.js",
-    "test": "node --import tsx --test tests/mealRequestApprovalJob.progress.test.ts tests/mealEntry.generator.test.ts tests/mealRequestGenerationJob.logic.test.ts tests/mealRequest.scheduler.test.ts"
+    "test": "node --import tsx --test tests/mealRequestApprovalJob.progress.test.ts tests/mealEntry.generator.test.ts tests/mealRequestGenerationJob.logic.test.ts tests/mealRequest.scheduler.test.ts tests/mealRequestNotification.logic.test.ts"
   },
   "keywords": [],
   "author": "",
@@ -41,6 +41,7 @@
   },
   "dependencies": {
     "@clerk/express": "^2.1.22",
+    "@socket.io/redis-adapter": "^8.3.0",
     "adhan": "^4.4.4",
     "axios": "^1.18.1",
     "bcrypt": "^6.0.0",
@@ -63,6 +64,7 @@
     "nodemailer": "^8.0.10",
     "nodemon": "^3.1.14",
     "pino": "^10.3.1",
+    "redis": "^4.7.1",
     "resend": "^6.25.0",
     "sequelize": "^6.37.8",
     "sequelize-cli": "^6.6.5",

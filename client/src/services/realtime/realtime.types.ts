@@ -15,6 +15,7 @@ export type RealtimeResource =
   | "party-expense"
   | "sold-product"
   | "meal-entry"
+  | "notification"
 
   | "payment-method"
   | "my-profile"

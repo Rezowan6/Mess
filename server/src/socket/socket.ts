@@ -1,6 +1,8 @@
 import { Server as HttpServer } from "http";
 import { Server } from "socket.io";
 import { SocketEvent } from "./socket-event.js";
+import { createAdapter } from "@socket.io/redis-adapter";
+import { createClient } from "redis";
 
 import { env } from "@/configs/env.js";
 import { SocketRoom } from "@/helpers/socket-room.js";
@@ -14,15 +16,45 @@ import { User } from "@/models/index.js";
 import { verifyToken } from "@/utils/index.js";
 import { logger } from "@/utils/logger.js";
 
-let io: Server;
+let io: Server | null = null;
+let redisClients:
+  | {
+      pubClient: ReturnType<typeof createClient>;
+      subClient: ReturnType<typeof createClient>;
+    }
+  | null = null;
 
-export const initSocket = (server: HttpServer) => {
+export const initSocket = async (server: HttpServer): Promise<Server> => {
   io = new Server(server, {
     cors: {
       origin: env.FRONTEND_URL,
       credentials: true,
     },
   });
+
+  if (env.SOCKET_REDIS_URL) {
+    const pubClient = createClient({ url: env.SOCKET_REDIS_URL });
+    const subClient = pubClient.duplicate();
+    pubClient.on("error", (error) =>
+      logger.error({ error }, "Socket.IO Redis publisher error"),
+    );
+    subClient.on("error", (error) =>
+      logger.error({ error }, "Socket.IO Redis subscriber error"),
+    );
+
+    try {
+      await Promise.all([pubClient.connect(), subClient.connect()]);
+      io.adapter(createAdapter(pubClient, subClient));
+      redisClients = { pubClient, subClient };
+    } catch (error) {
+      await Promise.allSettled([pubClient.quit(), subClient.quit()]);
+      throw error;
+    }
+  } else {
+    logger.warn(
+      "Socket.IO is using its in-memory adapter; configure SOCKET_REDIS_URL for multi-instance delivery",
+    );
+  }
 
   io.use(async (socket, next) => {
     try {
@@ -120,6 +152,19 @@ export const initSocket = (server: HttpServer) => {
   });
 
   return io;
+};
+
+export const closeSocket = async (): Promise<void> => {
+  const socketServer = io;
+  io = null;
+  if (socketServer) {
+    await new Promise<void>((resolve) => socketServer.close(() => resolve()));
+  }
+
+  const clients = redisClients;
+  redisClients = null;
+  if (!clients) return;
+  await Promise.all([clients.pubClient.quit(), clients.subClient.quit()]);
 };
 
 export const getIO = () => {

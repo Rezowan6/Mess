@@ -19,9 +19,12 @@ self.addEventListener("push", (event) => {
     icon: "/pwa-192x192.png",
     badge: "/pwa-192x192.png",
     tag:
-      typeof payload.type === "string" && payload.type
-        ? `mess-${payload.type}`
-        : "mess-notification",
+      Number.isSafeInteger(payload.data?.notificationId) &&
+      payload.data.notificationId > 0
+        ? `mess-notification-${payload.data.notificationId}`
+        : typeof payload.type === "string" && payload.type
+          ? `mess-${payload.type}`
+          : "mess-notification",
     data: payload.data && typeof payload.data === "object" ? payload.data : {},
     renotify: false,
   };

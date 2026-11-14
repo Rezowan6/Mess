@@ -9,6 +9,7 @@ export const RealtimeResource = {
   MEAL_PLANNING: "meal-planning",
   MEAL_PREFERENCE: "meal-preference",
   MEAL_REQUEST: "meal-request",
+  NOTIFICATION: "notification",
 
   EXPENSE: "expense",
   DEPOSIT: "deposit",

@@ -17,6 +17,9 @@ import { mealSessionRepository } from "../mealSession/mealSession.repository.js"
 import { MealRequest } from "./mealRequest.model.js";
 import { mealRequestApprovalJobService } from "./mealRequestApprovalJob.service.js";
 import { MealRequestApprovalScope } from "./mealRequestApprovalJob.interface.js";
+import { mealRequestNotificationOutboxRepository } from "./mealRequestNotificationOutbox.repository.js";
+import { buildMealRequestNotificationEvent } from "./mealRequestNotification.logic.js";
+import { MealRequestNotificationEventType } from "./mealRequestNotification.constants.js";
 
 export class MealRequestService {
   async create({
@@ -117,9 +120,25 @@ export class MealRequestService {
 
       if (createdRequests.length) {
         try {
-          await mealRequestRepository.bulkCreate(createdRequests, {
+          const insertedRequests = await mealRequestRepository.bulkCreate(
+            createdRequests,
+            { transaction },
+          );
+          await mealRequestNotificationOutboxRepository.enqueue(
+            insertedRequests.map((request) =>
+              buildMealRequestNotificationEvent({
+                eventType: MealRequestNotificationEventType.REQUEST_CREATED,
+                mealRequestId: request.id,
+                tenantId: request.tenantId,
+                mealSessionId: request.mealSessionId,
+                userId: request.userId,
+                targetDate: appTime(request.date).format("YYYY-MM-DD"),
+                actorId: userId,
+                actorType: "user",
+              }),
+            ),
             transaction,
-          });
+          );
         } catch (error) {
           if (error instanceof UniqueConstraintError) {
             throw new ApiError(
@@ -152,10 +171,7 @@ export class MealRequestService {
     } = payload;
     const date = appTime(payload.date).startOf("day").toDate();
 
-    await mealSessionRepository.ensureSessionOpen(
-      tenantId,
-      mealSessionId,
-    );
+    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
 
     const today = getAppDate();
 
@@ -166,23 +182,46 @@ export class MealRequestService {
     if (!breakfast && !lunch && !dinner) {
       throw new ApiError(400, "Please select at least one meal");
     }
-    const existsRequest = await mealRequestRepository.findOneByDate({
-      tenantId,
-      userId,
-      mealSessionId,
-      date,
-    });
-
-    if (existsRequest) {
-      throw new ApiError(403, `Meal request already exisit for ${date}`);
-    }
-
-    let request: MealRequest;
     try {
-      request = await mealRequestRepository.create({
-        ...payload,
-        date,
-        calendarDate: formatDate(date),
+      return await sequelize.transaction(async (transaction) => {
+        const existsRequest = await mealRequestRepository.findOneByDate({
+          tenantId,
+          userId,
+          mealSessionId,
+          date,
+          transaction,
+        });
+
+        if (existsRequest) {
+          throw new ApiError(403, `Meal request already exisit for ${date}`);
+        }
+
+        const request = await mealRequestRepository.createWithOptions(
+          {
+            ...payload,
+            date,
+            calendarDate: formatDate(date),
+          },
+          { transaction },
+        );
+
+        await mealRequestNotificationOutboxRepository.enqueue(
+          [
+            buildMealRequestNotificationEvent({
+              eventType: MealRequestNotificationEventType.REQUEST_CREATED,
+              mealRequestId: request.id,
+              tenantId,
+              mealSessionId,
+              userId,
+              targetDate: appTime(request.date).format("YYYY-MM-DD"),
+              actorId: userId,
+              actorType: "user",
+            }),
+          ],
+          transaction,
+        );
+
+        return request;
       });
     } catch (error) {
       if (error instanceof UniqueConstraintError) {
@@ -194,8 +233,6 @@ export class MealRequestService {
 
       throw error;
     }
-
-    return request;
   }
 
   async myPendingRequest({
@@ -423,6 +460,21 @@ export class MealRequestService {
       }
 
       await mealEntryGenerator.createFromMealRequest(request, transaction);
+      await mealRequestNotificationOutboxRepository.enqueue(
+        [
+          buildMealRequestNotificationEvent({
+            eventType: MealRequestNotificationEventType.REQUEST_APPROVED,
+            mealRequestId: request.id,
+            tenantId,
+            mealSessionId,
+            userId: request.userId,
+            targetDate: appTime(request.date).format("YYYY-MM-DD"),
+            actorId: managerId,
+            actorType: "user",
+          }),
+        ],
+        transaction,
+      );
 
       request.status = MealRequestStatus.APPROVED;
       request.approvedBy = managerId;

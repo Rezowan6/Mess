@@ -29,6 +29,9 @@ import {
 } from "./mealRequestApprovalJob.repository.js";
 import { MealRequestApprovalJob } from "./mealRequestApprovalJob.model.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
+import { mealRequestNotificationOutboxRepository } from "./mealRequestNotificationOutbox.repository.js";
+import { buildMealRequestNotificationEvent } from "./mealRequestNotification.logic.js";
+import { MealRequestNotificationEventType } from "./mealRequestNotification.constants.js";
 
 const SAFE_RETRY_ERROR = "Approval batch failed and will be retried.";
 const MAX_LAST_ERROR_LENGTH = 500;
@@ -786,6 +789,21 @@ class MealRequestApprovalJobService {
           requests,
           transaction,
           { batchSize: env.MEAL_REQUEST_APPROVAL_BATCH_SIZE },
+        );
+        await mealRequestNotificationOutboxRepository.enqueue(
+          requests.map((request) =>
+            buildMealRequestNotificationEvent({
+              eventType: MealRequestNotificationEventType.REQUEST_APPROVED,
+              mealRequestId: request.id,
+              tenantId: request.tenantId,
+              mealSessionId: request.mealSessionId,
+              userId: request.userId,
+              targetDate: appTime(request.date).format("YYYY-MM-DD"),
+              actorId: job.initiatedBy,
+              actorType: "user",
+            }),
+          ),
+          transaction,
         );
 
         const approvedItems = items.filter((item) =>

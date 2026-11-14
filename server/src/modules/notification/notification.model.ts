@@ -22,6 +22,7 @@ export class Notification extends Model<
   declare message: string;
 
   declare type: string;
+  declare sourceEventKey: CreationOptional<string | null>;
 
   declare isRead: CreationOptional<boolean>;
 
@@ -33,7 +34,7 @@ export class Notification extends Model<
   declare userId: number;
 
   // Who generated this notification
-  declare createdBy: number;
+  declare createdBy: number | null;
 
   declare readonly createdAt: CreationOptional<Date>;
   declare readonly updatedAt: CreationOptional<Date>;
@@ -63,6 +64,12 @@ Notification.init(
       allowNull: false,
     },
 
+    sourceEventKey: {
+      type: DataTypes.STRING(191),
+      allowNull: true,
+      field: "source_event_key",
+    },
+
     isRead: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
@@ -86,7 +93,7 @@ Notification.init(
 
     createdBy: {
       type: DataTypes.INTEGER,
-      allowNull: false,
+      allowNull: true,
     },
   },
   {
@@ -113,6 +120,11 @@ Notification.init(
       {
         name: "notification_unread_latest_index",
         fields: ["tenantId", "userId", "mealSessionId", "isRead"],
+      },
+      {
+        name: "notifications_source_event_key_unique",
+        unique: true,
+        fields: ["source_event_key"],
       },
     ],
   },

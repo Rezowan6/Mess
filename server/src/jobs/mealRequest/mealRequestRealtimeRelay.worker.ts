@@ -4,7 +4,6 @@ import { canAcquireSchedulerLease } from "@/jobs/mealRequest/mealRequest.schedul
 import { MealRequestAutomationOutbox } from "@/modules/mealRequest/mealRequestAutomationOutbox.model.js";
 import { MealRequestGenerationOutbox } from "@/modules/mealRequest/mealRequestGenerationOutbox.model.js";
 import { MealRequestRealtimeRelayState } from "@/modules/mealRequest/mealRequestRealtimeRelayState.model.js";
-import { Notification as NotificationModel } from "@/modules/notification/notification.model.js";
 import { RealtimeAction, RealtimeResource } from "@/socket/realtime.constant.js";
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
@@ -199,45 +198,6 @@ const relayCommittedEvents = async (): Promise<void> => {
       });
     }
 
-    const notificationEvents = await MealRequestAutomationOutbox.findAll({
-      where: { id: { [Op.gt]: notificationCursor } },
-      attributes: ["id", "status", "notificationId"],
-      order: [["id", "ASC"]],
-      limit: BATCH_SIZE,
-    });
-
-    if (notificationEvents.length > 0) {
-      const readyEvents = [];
-      for (const event of notificationEvents) {
-        if (event.status === "pending" || event.status === "processing") break;
-        readyEvents.push(event);
-      }
-
-      const notificationIds = readyEvents
-        .map((event) => event.notificationId)
-        .filter((id): id is number => id !== null);
-      const notifications = await NotificationModel.findAll({
-        where: { id: { [Op.in]: notificationIds } },
-      });
-
-      for (const notification of notifications) {
-        socketService.emitToTenantUser(
-          notification.tenantId,
-          notification.userId,
-          SocketEvent.NOTIFICATION,
-          notification,
-        );
-      }
-
-      if (readyEvents.length > 0) {
-        notificationCursor = readyEvents[readyEvents.length - 1]!.id;
-        await persistRelayCursors({
-          generationCursor,
-          approvalCursor,
-          notificationCursor,
-        });
-      }
-    }
   } finally {
     await releaseRelayLease();
   }

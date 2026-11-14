@@ -19,6 +19,10 @@ import {
 import { MealRequestGenerationJob } from "./mealRequestGenerationJob.model.js";
 import { mealRequestGenerationJobRepository } from "./mealRequestGenerationJob.repository.js";
 import { mealRequestGenerationOutboxRepository } from "./mealRequestGenerationOutbox.repository.js";
+import { MealRequest } from "./mealRequest.model.js";
+import { mealRequestNotificationOutboxRepository } from "./mealRequestNotificationOutbox.repository.js";
+import { buildMealRequestNotificationEvent } from "./mealRequestNotification.logic.js";
+import { MealRequestNotificationEventType } from "./mealRequestNotification.constants.js";
 import { MealRequestAutomationOutbox } from "./mealRequestAutomationOutbox.model.js";
 import { canApproveMealDate } from "@/jobs/mealRequest/mealRequest.scheduler.logic.js";
 
@@ -148,6 +152,21 @@ class MealRequestGenerationJobService {
             );
           }
 
+          await mealRequestNotificationOutboxRepository.enqueue(
+            pendingRequests.map((request) =>
+              buildMealRequestNotificationEvent({
+                eventType: MealRequestNotificationEventType.REQUEST_APPROVED,
+                mealRequestId: request.id,
+                tenantId: request.tenantId,
+                mealSessionId: request.mealSessionId,
+                userId: request.userId,
+                targetDate: appTime(request.date).format("YYYY-MM-DD"),
+                actorId: null,
+                actorType: "system",
+              }),
+            ),
+            transaction,
+          );
           await MealRequestAutomationOutbox.bulkCreate(
             pendingRequests.map((request) => ({
               eventKey: `meal-request-approved:${request.id}`,
@@ -156,7 +175,7 @@ class MealRequestGenerationJobService {
               tenantId: request.tenantId,
               mealSessionId: request.mealSessionId,
               userId: request.userId,
-              targetDate: job.targetDate,
+              targetDate: appTime(request.date).format("YYYY-MM-DD"),
               status: "pending" as const,
               attempts: 0,
               availableAt: now,
@@ -232,16 +251,18 @@ class MealRequestGenerationJobService {
           initialExistingIds,
         );
         let requestsToCreate = initialFilter.requests;
-        let createdRequests: typeof requestsToCreate = [];
+        let createdRequests: MealRequest[] = [];
         let existingCount = initialFilter.existingCount;
 
         for (let attempt = 0; requestsToCreate.length > 0; attempt++) {
           try {
-            await mealRequestRepository.bulkCreate(requestsToCreate, {
-              transaction,
-              validate: true,
-            });
-            createdRequests = requestsToCreate;
+            createdRequests = await mealRequestRepository.bulkCreate(
+              requestsToCreate,
+              {
+                transaction,
+                validate: true,
+              },
+            );
             break;
           } catch (error) {
             if (
@@ -274,14 +295,32 @@ class MealRequestGenerationJobService {
         }
 
         if (createdRequests.length > 0) {
+          await mealRequestNotificationOutboxRepository.enqueue(
+            createdRequests.map((request) =>
+              buildMealRequestNotificationEvent({
+                eventType: MealRequestNotificationEventType.REQUEST_CREATED,
+                mealRequestId: request.id,
+                tenantId: request.tenantId,
+                mealSessionId: request.mealSessionId,
+                userId: request.userId,
+                targetDate: appTime(request.date).format("YYYY-MM-DD"),
+                actorId: null,
+                actorType: "system",
+              }),
+            ),
+            transaction,
+          );
+
           await mealRequestGenerationOutboxRepository.bulkCreate(
             createdRequests.map((request) => ({
-              eventKey: `meal-request-created:${request.tenantId}:${request.mealSessionId}:${request.calendarDate}:${request.userId}`,
+              eventKey: `meal-request-created:${request.tenantId}:${request.mealSessionId}:${
+                appTime(request.date).format("YYYY-MM-DD")
+              }:${request.userId}`,
               generationJobId: job.id,
               tenantId: request.tenantId,
               mealSessionId: request.mealSessionId,
               userId: request.userId,
-              targetDate: request.calendarDate,
+              targetDate: appTime(request.date).format("YYYY-MM-DD"),
               status: "pending" as const,
               attempts: 0,
               lockedAt: null,

@@ -2,6 +2,7 @@ import { useAuthStore } from "@/modules/auth/store/auth.store";
 import type { INotification } from "@/modules/notification/types/notification.types";
 import { addNotificationToCache } from "@/modules/notification/utils/notification-cache";
 import { invalidateRealtimeQueries } from "@/services/realtime/realtime-invalidation";
+import { invalidateNotificationQueries } from "@/modules/notification/query/notification.invalidation";
 import type { IDataUpdatedPayload } from "@/services/realtime/realtime.types";
 import { socket } from "@/services/socket";
 import { queryKeys } from "@/shared/constants/queryKeys";
@@ -43,6 +44,9 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
         tenantId,
         ...(mealSessionId ? { mealSessionId } : {}),
       });
+      if (mealSessionId) {
+        invalidateNotificationQueries(queryClient, { tenantId, mealSessionId });
+      }
     };
 
     const handleDataUpdated = (payload: IDataUpdatedPayload) => {

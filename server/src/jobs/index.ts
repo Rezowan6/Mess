@@ -23,9 +23,11 @@ import {
   stopMealRequestJob,
 } from "./mealRequest/mealRequest.job.js";
 import {
-  startMealRequestAutomationNotificationWorker,
-  stopMealRequestAutomationNotificationWorker,
-} from "./mealRequest/mealRequestAutomationNotification.worker.js";
+  startMealNotificationPersistenceWorker,
+  startMealNotificationPushWorker,
+  stopMealNotificationPersistenceWorker,
+  stopMealNotificationPushWorker,
+} from "./mealRequest/mealNotificationOutbox.worker.js";
 import {
   deleteUnverifiedUsersJob,
   stopDeleteUnverifiedUsersJob,
@@ -36,7 +38,8 @@ export const startAllJobs = (): void => {
 
   startMealRequestApprovalWorker();
   startMealRequestGenerationWorker();
-  startMealRequestAutomationNotificationWorker();
+  startMealNotificationPersistenceWorker();
+  startMealNotificationPushWorker();
 
   deleteUnverifiedUsersJob();
   deleteExpiredCurrentBillsJob();
@@ -52,7 +55,8 @@ export const stopAllJobs = async (): Promise<void> => {
     stopMealRequestJob(),
     stopMealRequestApprovalWorker(),
     stopMealRequestGenerationWorker(),
-    stopMealRequestAutomationNotificationWorker(),
+    stopMealNotificationPersistenceWorker(),
+    stopMealNotificationPushWorker(),
     stopDeleteUnverifiedUsersJob(),
     stopDeleteExpiredCurrentBillsJob(),
     stopDeleteExpiredKhalaBillsJob(),

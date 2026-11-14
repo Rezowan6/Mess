@@ -15,6 +15,7 @@ export interface PushNotificationPayload {
   url?: string;
   tenantId?: number;
   mealSessionId?: number | null;
+  notificationId?: number;
 }
 
 export interface PushDeliveryResult {
@@ -80,6 +81,9 @@ class PushService {
           : {}),
         ...(notification.mealSessionId !== undefined
           ? { mealSessionId: notification.mealSessionId }
+          : {}),
+        ...(notification.notificationId !== undefined
+          ? { notificationId: notification.notificationId }
           : {}),
       },
     };

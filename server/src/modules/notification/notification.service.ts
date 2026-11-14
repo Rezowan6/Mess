@@ -147,24 +147,6 @@ class NotificationService {
     });
   }
 
-  async dispatchPushPersisted(notification: {
-    tenantId: number;
-    userId: number;
-    mealSessionId: number | null;
-    title: string;
-    message: string;
-    type: string;
-  }): Promise<void> {
-    await this.dispatchPush({
-      tenantId: notification.tenantId,
-      userId: notification.userId,
-      mealSessionId: notification.mealSessionId,
-      title: notification.title,
-      message: notification.message,
-      type: notification.type,
-    });
-  }
-
   async getAll({
     tenantId,
     userId,

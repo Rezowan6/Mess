@@ -5,11 +5,16 @@ import "dotenv/config";
 import http from "node:http";
 import app from "./app.js";
 import { startAllJobs, stopAllJobs } from "./jobs/index.js";
-import { initSocket } from "./socket/socket.js";
+import { closeSocket, initSocket } from "./socket/socket.js";
 import {
   startMealRequestRealtimeRelay,
   stopMealRequestRealtimeRelay,
 } from "./jobs/mealRequest/mealRequestRealtimeRelay.worker.js";
+import {
+  assertMealNotificationDatabaseVersion,
+  startMealNotificationRealtimeWorker,
+  stopMealNotificationRealtimeWorker,
+} from "./jobs/mealRequest/mealNotificationOutbox.worker.js";
 
 const PORT = env.PORT || 4000;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -21,11 +26,15 @@ let isShuttingDown = false;
 const startServer = async (): Promise<void> => {
   try {
     await sequelize.authenticate();
+    if (env.PROCESS_ROLE !== "api") {
+      await assertMealNotificationDatabaseVersion();
+    }
     setupAssociations();
 
     if (env.PROCESS_ROLE !== "worker") {
-      initSocket(httpServer);
+      await initSocket(httpServer);
       await startMealRequestRealtimeRelay();
+      startMealNotificationRealtimeWorker();
     }
 
     if (env.PROCESS_ROLE !== "api") {
@@ -45,6 +54,9 @@ const startServer = async (): Promise<void> => {
   } catch (error) {
     logger.error({ error }, "Server startup failed");
 
+    await closeSocket().catch((closeError: unknown) => {
+      logger.error({ error: closeError }, "Failed to close Socket.IO resources");
+    });
     await sequelize.close().catch((closeError: unknown) => {
       logger.error(
         { error: closeError },
@@ -70,7 +82,13 @@ const shutdown = async (signal: string): Promise<void> => {
   shutdownTimeout.unref();
 
   try {
-    await Promise.all([stopAllJobs(), stopMealRequestRealtimeRelay()]);
+    await Promise.all([
+      stopAllJobs(),
+      stopMealRequestRealtimeRelay(),
+      stopMealNotificationRealtimeWorker(),
+    ]);
+
+    await closeSocket();
 
     if (httpServer.listening) {
       await new Promise<void>((resolve, reject) => {
