@@ -5,14 +5,20 @@ import asyncHandler from "@/middlewares/asyncHandler.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { mealPlanningService } from "./mealPlanning.service.js";
+import { dailyMealPlanningQuerySchema } from "./mealPlanning.validation.js";
 
 class MealPlanningController {
   getDailyMealPlanning = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId, mealSessionId } = getTenantContext(req);
+    const query = dailyMealPlanningQuerySchema.parse(req.query);
 
     const data = await mealPlanningService.getDailyMealPlanning({
       tenantId,
       mealSessionId,
+      meal: query.meal,
+      limit: query.limit,
+      ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
+      ...(query.search !== undefined ? { search: query.search } : {}),
     });
 
     return sendResponse(res, {

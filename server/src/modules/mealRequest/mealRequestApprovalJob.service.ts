@@ -1144,6 +1144,12 @@ class MealRequestApprovalJobService {
         tenantId,
         mealSessionId,
       });
+      socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
+        resource: RealtimeResource.MEAL_PLANNING,
+        action: RealtimeAction.UPDATED,
+        tenantId,
+        mealSessionId,
+      });
     } catch (error) {
       logger.error(
         { error, tenantId, mealSessionId },

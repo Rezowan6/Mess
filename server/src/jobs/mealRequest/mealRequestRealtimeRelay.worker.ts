@@ -126,6 +126,18 @@ const emitInvalidations = (
         event.mealSessionId,
         SocketEvent.DATA_UPDATED,
         {
+          resource: RealtimeResource.MEAL_PLANNING,
+          action: RealtimeAction.UPDATED,
+          tenantId: event.tenantId,
+          mealSessionId: event.mealSessionId,
+          date: event.targetDate,
+        },
+      );
+      socketService.emitToMealSession(
+        event.tenantId,
+        event.mealSessionId,
+        SocketEvent.DATA_UPDATED,
+        {
           resource: RealtimeResource.MEAL_ENTRY,
           action: RealtimeAction.CREATED,
           tenantId: event.tenantId,

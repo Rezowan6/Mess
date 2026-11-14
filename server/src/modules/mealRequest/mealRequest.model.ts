@@ -145,6 +145,16 @@ MealRequest.init(
         fields: ["tenant_id", "meal_session_id", "status", "id"],
       },
       {
+        name: "meal_requests_daily_planning_cursor_index",
+        fields: [
+          "tenant_id",
+          "meal_session_id",
+          "status",
+          "date",
+          "user_id",
+        ],
+      },
+      {
         name: "meal_requests_calendar_date_unique",
         unique: true,
         fields: [

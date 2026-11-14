@@ -2,7 +2,7 @@ import { Button } from "@/shared/components/ui/Button";
 import { useRejectMeal } from "../hooks/useRejectMeal";
 import { useConfirmStore } from "@/shared/store/confirm.store";
 import { RecordDeleteMessage } from "@/shared/data-display/RecordDeleteMessage";
-import type { IMealType } from "../types/mealPlanning.types";
+import type { IRejectableMealType } from "../types/mealPlanning.types";
 import { formatDate } from "@/shared/utils/date.utils";
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
         memberName: string;
         avatar: string | null;
       };
-      meal: IMealType;
+      meal: IRejectableMealType;
 }
 
 export const MealPlanningActions = ({ member, meal }: Props) => {

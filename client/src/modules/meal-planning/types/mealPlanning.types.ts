@@ -1,8 +1,11 @@
-// mealPlanning.types.ts
-export type IMealType = "breakfast" | "lunch" | "dinner"
+export type IMealType = "breakfast" | "lunch" | "dinner" | "guestMeal";
+export type IRejectableMealType = Exclude<IMealType, "guestMeal">;
+
 export interface IMealPlanningQuery {
-  mealSessionId: number;
-  date: string;
+  meal: IMealType;
+  cursor?: number;
+  limit?: number;
+  search?: string;
 }
 
 export interface IMealPlanningMember {
@@ -14,7 +17,7 @@ export interface IMealPlanningMember {
 
   memberName: string;
   meal: number;
-  avatar: string;
+  avatar: string | null;
 }
 
 export interface IMealPlanningSummary {
@@ -28,9 +31,9 @@ export interface IMealPlanningSummary {
 export interface IMealPlanningResponse {
   data: {
     summary: IMealPlanningSummary;
-    breakfast: IMealPlanningMember[];
-    lunch: IMealPlanningMember[];
-    dinner: IMealPlanningMember[];
-    guest: IMealPlanningMember[];
+    date: string;
+    meal: IMealType;
+    members: IMealPlanningMember[];
+    nextCursor: number | null;
   };
 }

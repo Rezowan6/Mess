@@ -5,7 +5,7 @@ import { mealPlanningApi } from "../api/mealPlanning.api";
 
 import { invalidateMealPlanningQueries } from "../query/mealPlanning.invalidation";
 
-import type { IMealType } from "../types/mealPlanning.types";
+import type { IRejectableMealType } from "../types/mealPlanning.types";
 
 export const useRejectMeal = () => {
   const queryClient = useQueryClient();
@@ -13,7 +13,7 @@ export const useRejectMeal = () => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
 
   return useMutation({
-    mutationFn: ({ userId, meal }: { userId: number; meal: IMealType }) =>
+    mutationFn: ({ userId, meal }: { userId: number; meal: IRejectableMealType }) =>
       mealPlanningApi.rejectMeal(userId, meal),
 
     onSuccess: () => {

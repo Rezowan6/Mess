@@ -1,5 +1,15 @@
 import { MealRequestStatus } from "../mealRequest/mealRequest.interface.js";
 
+export const MEAL_PLANNING_MEALS = [
+  "breakfast",
+  "lunch",
+  "dinner",
+  "guestMeal",
+] as const;
+
+export type MealPlanningMeal = (typeof MEAL_PLANNING_MEALS)[number];
+export type RejectableMealPlanningMeal = Exclude<MealPlanningMeal, "guestMeal">;
+
 export interface IMealPlanningMember {
   userId: number;
   
@@ -22,47 +32,24 @@ export interface IMealPlanningSummary {
 }
 
 export interface IMealPlanningResponse {
-  summary: IMealPlanningSummary;
-
-  breakfast: IMealPlanningMember[];
-
-  lunch: IMealPlanningMember[];
-
-  dinner: IMealPlanningMember[];
-
-  guestMeal: IMealPlanningMember[];
-}
-
-export interface IMealPlanningEntry {
-  userId: number;
-
   date: Date;
-  status: MealRequestStatus;
-  updatedAt: Date;
-  createdAt: Date;
-
-  breakfast: number;
-  lunch: number;
-  dinner: number;
-  guestMeal: number;
-
-  user: {
-    id: number;
-    name: string;
-    avatar: string | null;
-  };
+  summary: IMealPlanningSummary;
+  meal: MealPlanningMeal;
+  members: IMealPlanningMember[];
+  nextCursor: number | null;
 }
 
-export interface IMealPlanningQuery {
-  date: string;
+export interface IDailyMealPlanningQuery {
+  meal: MealPlanningMeal;
+  cursor?: number;
+  limit: number;
+  search?: string;
 }
-
-export type MealPlanningMeal = "breakfast" | "lunch" | "dinner";
 
 export interface IRejectMealPayload {
   tenantId: number;
   mealSessionId: number;
   userId: number;
   managerId: number;
-  meal: MealPlanningMeal;
+  meal: RejectableMealPlanningMeal;
 }

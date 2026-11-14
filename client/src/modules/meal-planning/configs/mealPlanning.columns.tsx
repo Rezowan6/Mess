@@ -29,6 +29,11 @@ export const getMealPlanningColumns = (
     key: "actions",
     title: "Actions",
     className: "w-32",
-    render: (row) => <MealPlanningActions member={row} meal={activeMeal} />,
+    render: (row) =>
+      activeMeal === "guestMeal" ? (
+        "â€”"
+      ) : (
+        <MealPlanningActions member={row} meal={activeMeal} />
+      ),
   },
 ];

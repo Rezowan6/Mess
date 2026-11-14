@@ -17,4 +17,8 @@ export const mealTabs: {
     key: "dinner",
     label: "Dinner",
   },
+  {
+    key: "guestMeal",
+    label: "Guest",
+  },
 ];

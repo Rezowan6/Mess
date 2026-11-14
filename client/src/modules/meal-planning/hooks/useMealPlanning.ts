@@ -5,15 +5,22 @@ import { queryKeys } from "@/shared/constants/queryKeys";
 import { mealPlanningApi } from "../api/mealPlanning.api";
 
 import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
-import type { IMealPlanningResponse } from "../types/mealPlanning.types";
+import type {
+  IMealPlanningQuery,
+  IMealPlanningResponse,
+} from "../types/mealPlanning.types";
 
-export const useMealPlanning = () => {
+export const useMealPlanning = (query: IMealPlanningQuery) => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
 
   return useQuery<IMealPlanningResponse>({
-    queryKey: queryKeys.mealPlannings.daily({ tenantId, mealSessionId }),
+    queryKey: queryKeys.mealPlannings.daily({
+      tenantId,
+      mealSessionId,
+      ...query,
+    }),
 
-    queryFn: () => mealPlanningApi.getDailyMealPlanning(),
+    queryFn: () => mealPlanningApi.getDailyMealPlanning(query),
 
     enabled: Boolean(tenantId && mealSessionId),
 

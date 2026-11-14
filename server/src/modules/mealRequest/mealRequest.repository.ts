@@ -3,11 +3,24 @@ import { appTime } from "@/configs/time.js";
 import { getRangeTime } from "@/helpers/getRangeTime.helper.js";
 import { MealRequest } from "@/models/index.js";
 import { ApiError } from "@/utils/ApiError.js";
-import { Op, Sequelize, Transaction } from "sequelize";
+import { Op, Transaction, col, fn } from "sequelize";
 import {
   IRejectReq,
   MealRequestStatus,
 } from "./mealRequest.interface.js";
+import type {
+  IMealPlanningMember,
+  IMealPlanningSummary,
+  MealPlanningMeal,
+} from "../mealPlanning/mealPlanning.interface.js";
+
+type DailyPlanningRequest = MealRequest & {
+  requester: {
+    id: number;
+    name: string;
+    avatar: string | null;
+  };
+};
 
 class MealRequestRepository extends BaseRepository<MealRequest> {
   constructor() {
@@ -83,10 +96,14 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     tenantId,
     userId,
     date,
+    mealSessionId,
+    transaction = null,
   }: {
     tenantId: number;
     userId: number;
     date: Date;
+    mealSessionId: number;
+    transaction?: Transaction | null;
   }): Promise<MealRequest | null> {
     const { start, end } = getRangeTime(date);
 
@@ -94,11 +111,120 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
       where: {
         tenantId,
         userId,
+        mealSessionId,
         date: {
           [Op.between]: [start, end],
         },
       },
+      transaction,
     });
+  }
+
+  async getDailyPlanningSummary({
+    tenantId,
+    mealSessionId,
+    date,
+  }: {
+    tenantId: number;
+    mealSessionId: number;
+    date: Date;
+  }): Promise<IMealPlanningSummary> {
+    const { start, end } = getRangeTime(date);
+    const summary = await MealRequest.findOne({
+      where: {
+        tenantId,
+        mealSessionId,
+        status: MealRequestStatus.PENDING,
+        date: { [Op.between]: [start, end] },
+      },
+      attributes: [
+        [fn("COALESCE", fn("SUM", col("breakfast")), 0), "breakfast"],
+        [fn("COALESCE", fn("SUM", col("lunch")), 0), "lunch"],
+        [fn("COALESCE", fn("SUM", col("dinner")), 0), "dinner"],
+        [fn("COALESCE", fn("SUM", col("guest_meal")), 0), "guestMeal"],
+      ],
+    });
+
+    const breakfast = Number(summary?.get("breakfast") ?? 0);
+    const lunch = Number(summary?.get("lunch") ?? 0);
+    const dinner = Number(summary?.get("dinner") ?? 0);
+    const guestMeal = Number(summary?.get("guestMeal") ?? 0);
+
+    return {
+      breakfast,
+      lunch,
+      dinner,
+      guestMeal,
+      totalMeals: breakfast + lunch + dinner + guestMeal,
+    };
+  }
+
+  async getDailyPlanningMemberPage({
+    tenantId,
+    mealSessionId,
+    date,
+    meal,
+    limit,
+    cursor,
+    search,
+  }: {
+    tenantId: number;
+    mealSessionId: number;
+    date: Date;
+    meal: MealPlanningMeal;
+    limit: number;
+    cursor?: number;
+    search?: string;
+  }): Promise<{ members: IMealPlanningMember[]; nextCursor: number | null }> {
+    const { start, end } = getRangeTime(date);
+    const requests = (await MealRequest.findAll({
+      where: {
+        tenantId,
+        mealSessionId,
+        status: MealRequestStatus.PENDING,
+        date: { [Op.between]: [start, end] },
+        [meal]: { [Op.gt]: 0 },
+        ...(cursor !== undefined ? { userId: { [Op.gt]: cursor } } : {}),
+      },
+      attributes: [
+        "userId",
+        "date",
+        "status",
+        "updatedAt",
+        "createdAt",
+        meal,
+      ],
+      include: [
+        {
+          association: "requester",
+          attributes: ["id", "name", "avatar"],
+          required: true,
+          ...(search !== undefined
+            ? { where: { name: { [Op.like]: `%${search}%` } } }
+            : {}),
+        },
+      ],
+      order: [["userId", "ASC"]],
+      limit: limit + 1,
+    })) as unknown as DailyPlanningRequest[];
+
+    const hasMore = requests.length > limit;
+    const page = hasMore ? requests.slice(0, limit) : requests;
+    const lastMember = page.at(-1);
+
+    return {
+      members: page.map((request) => ({
+        userId: request.userId,
+        date: request.date,
+        status: request.status,
+        updatedAt: request.updatedAt,
+        createdAt: request.createdAt,
+        memberName: request.requester.name,
+        avatar: request.requester.avatar,
+        meal: Number(request[meal] ?? 0),
+      })),
+      nextCursor: hasMore && lastMember ? lastMember.userId : null,
+    };
   }
 
   async existsByDate({
@@ -112,18 +238,13 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     userId: number;
     date: Date;
   }) {
+    const { start, end } = getRangeTime(date);
     const result = await MealRequest.findOne({
       where: {
         tenantId,
         mealSessionId,
         userId,
-        [Op.and]: [
-          Sequelize.where(
-            Sequelize.fn("DATE", Sequelize.col("date")),
-            "=",
-            date.toISOString().slice(0, 10),
-          ),
-        ],
+        date: { [Op.between]: [start, end] },
       },
     });
 

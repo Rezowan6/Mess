@@ -1,17 +1,22 @@
 import { API_ENDPOINTS } from "@/shared/constants/api";
 import { API } from "@/shared/lib/axios";
-import type { IMealType } from "../types/mealPlanning.types";
+import type {
+  IMealPlanningQuery,
+  IRejectableMealType,
+} from "../types/mealPlanning.types";
 
 export const mealPlanningApi = {
-  getDailyMealPlanning: async () => {
-    const res = await API.get(API_ENDPOINTS.MEAL_PLANNING.DAILY);
+  getDailyMealPlanning: async (query: IMealPlanningQuery) => {
+    const res = await API.get(API_ENDPOINTS.MEAL_PLANNING.DAILY, {
+      params: query,
+    });
 
     return res.data;
   },
 
   rejectMeal: async (
     userId: number,
-    meal: IMealType,
+    meal: IRejectableMealType,
   ) => {
     const res = await API.patch(
       `${API_ENDPOINTS.MEAL_PLANNING.REJECT}/${userId}/reject`,
