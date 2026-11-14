@@ -3,16 +3,14 @@ import { appTime } from "@/configs/time.js";
 import { getRangeTime } from "@/helpers/getRangeTime.helper.js";
 import { MealRequest } from "@/models/index.js";
 import { ApiError } from "@/utils/ApiError.js";
-import { Op, Transaction, col, fn } from "sequelize";
-import {
-  IRejectReq,
-  MealRequestStatus,
-} from "./mealRequest.interface.js";
+import { Op, Transaction, WhereOptions, col, fn } from "sequelize";
+import { IRejectReq, MealRequestStatus } from "./mealRequest.interface.js";
 import type {
   IMealPlanningMember,
   IMealPlanningSummary,
   MealPlanningMeal,
 } from "../mealPlanning/mealPlanning.interface.js";
+import { buildSearchCondition } from "@/common/utils/search.util.js";
 
 type DailyPlanningRequest = MealRequest & {
   requester: {
@@ -175,41 +173,58 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     limit: number;
     cursor?: number;
     search?: string;
-  }): Promise<{ members: IMealPlanningMember[]; nextCursor: number | null }> {
+  }): Promise<{
+    members: IMealPlanningMember[];
+    nextCursor: number | null;
+  }> {
     const { start, end } = getRangeTime(date);
+
+    const normalizedSearch = search?.trim();
+
+    const requesterWhere = normalizedSearch
+      ? (buildSearchCondition(["name"], normalizedSearch) as WhereOptions)
+      : undefined;
+
     const requests = (await MealRequest.findAll({
       where: {
         tenantId,
         mealSessionId,
         status: MealRequestStatus.PENDING,
-        date: { [Op.between]: [start, end] },
-        [meal]: { [Op.gt]: 0 },
-        ...(cursor !== undefined ? { userId: { [Op.gt]: cursor } } : {}),
+        date: {
+          [Op.between]: [start, end],
+        },
+        [meal]: {
+          [Op.gt]: 0,
+        },
+        ...(cursor !== undefined
+          ? {
+              userId: {
+                [Op.gt]: cursor,
+              },
+            }
+          : {}),
       },
-      attributes: [
-        "userId",
-        "date",
-        "status",
-        "updatedAt",
-        "createdAt",
-        meal,
-      ],
+
+      attributes: ["userId", "date", "status", "updatedAt", "createdAt", meal],
+
       include: [
         {
           association: "requester",
           attributes: ["id", "name", "avatar"],
           required: true,
-          ...(search !== undefined
-            ? { where: { name: { [Op.like]: `%${search}%` } } }
-            : {}),
+          ...(requesterWhere ? { where: requesterWhere } : {}),
         },
       ],
+
       order: [["userId", "ASC"]],
+
       limit: limit + 1,
     })) as unknown as DailyPlanningRequest[];
 
     const hasMore = requests.length > limit;
+
     const page = hasMore ? requests.slice(0, limit) : requests;
+
     const lastMember = page.at(-1);
 
     return {
@@ -223,6 +238,7 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
         avatar: request.requester.avatar,
         meal: Number(request[meal] ?? 0),
       })),
+
       nextCursor: hasMore && lastMember ? lastMember.userId : null,
     };
   }

@@ -17,7 +17,7 @@ export const MealPlanningPage = () => {
     meal,
     limit: 50,
     ...(cursor !== undefined ? { cursor } : {}),
-    ...(search ? { search } : {}),
+    ...(search.trim() ? { search } : {}),
   });
   const menuItems = pageActionMenu(refetch, isFetching);
 
@@ -48,9 +48,15 @@ export const MealPlanningPage = () => {
   };
 
   const handlePrevious = () => {
+    if (previousCursors.length === 0) {
+      return;
+    }
+
     setPreviousCursors((items) => {
       const previous = items.at(-1);
-      setCursor(previous === 0 || previous === undefined ? undefined : previous);
+      setCursor(
+        previous === 0 || previous === undefined ? undefined : previous,
+      );
       return items.slice(0, -1);
     });
   };

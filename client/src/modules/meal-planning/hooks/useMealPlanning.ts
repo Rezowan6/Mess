@@ -1,10 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { queryKeys } from "@/shared/constants/queryKeys";
+import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
 
 import { mealPlanningApi } from "../api/mealPlanning.api";
 
-import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
 import type {
   IMealPlanningQuery,
   IMealPlanningResponse,
@@ -24,7 +24,13 @@ export const useMealPlanning = (query: IMealPlanningQuery) => {
 
     enabled: Boolean(tenantId && mealSessionId),
 
-    staleTime: 0,
+    // Keep previous data during tab/search/page changes.
+    placeholderData: keepPreviousData,
+
+    // Avoid unnecessary immediate refetching.
+    staleTime: 15_000,
+
+    gcTime: 5 * 60 * 1000,
 
     refetchOnWindowFocus: true,
   });
