@@ -15,6 +15,7 @@ import { pushService } from "@/modules/pushSubscription/push.service.js";
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { logger } from "@/utils/logger.js";
+import { recordWorkerHeartbeat, recordBatchThroughput, recordJobCompleted, recordJobFailed, createScopedMetrics, recordOutboxBacklog, recordNotificationPersistenceLatency, recordEventEmissionRate } from "@/utils/metrics.js";
 import {
   emitMealNotificationInvalidations,
   getMealNotificationRetryDelayMs,
@@ -225,13 +226,22 @@ const recordPersistenceFailure = async (
 
 const processPersistenceBatch = async (): Promise<void> => {
   const workerId = `${workerPrefix}:${randomUUID()}`;
+  const m = createScopedMetrics({ workerId, jobType: "notification", operation: "persistence" });
   let events: MealRequestNotificationOutbox[] = [];
 
+  const startTime = Date.now();
   try {
+    m.recordWorkerHeartbeat(workerId);
     events = await claimPersistenceBatch(workerId);
     if (events.length === 0) return;
     await persistNotificationBatch(events, workerId);
+    const durationMs = Date.now() - startTime;
+    m.recordBatchThroughput("persistence", events.length, durationMs);
+    recordJobCompleted("notification", { workerId, operation: "persistence" });
   } catch (error) {
+    const durationMs = Date.now() - startTime;
+    m.recordBatchThroughput("persistence", 0, durationMs);
+    recordJobFailed("notification", { workerId, operation: "persistence" });
     try {
       await recordPersistenceFailure(
         events.map((event) => event.id),
@@ -407,11 +417,14 @@ const recordChannelFailure = async (
 
 const processRealtimeBatch = async (): Promise<void> => {
   const workerId = `${workerPrefix}:realtime:${randomUUID()}`;
+  const m = createScopedMetrics({ workerId, jobType: "notification", operation: "realtime" });
   const events = await claimChannelBatch("realtime", workerId, batchSize);
   if (events.length === 0) return;
   const stopRenewal = renewChannelLease("realtime", events, workerId);
 
+  const startTime = Date.now();
   try {
+    m.recordWorkerHeartbeat(workerId);
     emitMealNotificationInvalidations(events, (payload) => {
       socketService.emitToMealSession(
         payload.tenantId,
@@ -442,7 +455,15 @@ const processRealtimeBatch = async (): Promise<void> => {
       );
       if (updated !== 1) throw new Error("Realtime event lease was lost.");
     }
+
+    const durationMs = Date.now() - startTime;
+    m.recordBatchThroughput("realtime", events.length, durationMs);
+    recordEventEmissionRate(events.length / (durationMs / 1000), { workerId });
+    recordJobCompleted("notification", { workerId, operation: "realtime" });
   } catch (error) {
+    const durationMs = Date.now() - startTime;
+    m.recordBatchThroughput("realtime", 0, durationMs);
+    recordJobFailed("notification", { workerId, operation: "realtime" });
     await recordChannelFailure("realtime", events, workerId, error);
     logger.error({ error, workerId }, "Meal notification realtime delivery failed");
   } finally {
@@ -461,6 +482,7 @@ const waitForPushSlot = async (): Promise<void> => {
 
 const processPushBatch = async (): Promise<void> => {
   const workerId = `${workerPrefix}:push:${randomUUID()}`;
+  const m = createScopedMetrics({ workerId, jobType: "notification", operation: "push" });
   const events = await claimChannelBatch(
     "push",
     workerId,
@@ -470,7 +492,9 @@ const processPushBatch = async (): Promise<void> => {
   const stopRenewal = renewChannelLease("push", events, workerId);
   const failedEvents: MealRequestNotificationOutbox[] = [];
 
+  const startTime = Date.now();
   try {
+    m.recordWorkerHeartbeat(workerId);
     for (const event of events) {
       await waitForPushSlot();
       const result = await pushService.sendToUser(event.userId, {
@@ -516,7 +540,14 @@ const processPushBatch = async (): Promise<void> => {
         new Error("One or more push subscriptions rejected delivery."),
       );
     }
+
+    const durationMs = Date.now() - startTime;
+    m.recordBatchThroughput("push", events.length - failedEvents.length, durationMs);
+    recordJobCompleted("notification", { workerId, operation: "push" });
   } catch (error) {
+    const durationMs = Date.now() - startTime;
+    m.recordBatchThroughput("push", 0, durationMs);
+    recordJobFailed("notification", { workerId, operation: "push" });
     const unresolved = events.filter(
       (event) => !failedEvents.some((failed) => failed.id === event.id),
     );

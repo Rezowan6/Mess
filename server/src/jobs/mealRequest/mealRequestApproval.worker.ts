@@ -1,5 +1,6 @@
 import { env } from "@/configs/env.js";
 import { logger } from "@/utils/logger.js";
+import { recordWorkerHeartbeat, recordBatchThroughput, recordJobCompleted, recordJobFailed, createScopedMetrics } from "@/utils/metrics.js";
 import cron from "node-cron";
 import { hostname } from "node:os";
 import { randomUUID } from "node:crypto";
@@ -14,11 +15,20 @@ const runWorkerCycle = async (): Promise<void> => {
   const workers = Array.from(
     { length: env.MEAL_REQUEST_APPROVAL_WORKER_CONCURRENCY },
     async () => {
+      const m = createScopedMetrics({ workerId, jobType: "approval" });
+      const startTime = Date.now();
       try {
+        m.recordWorkerHeartbeat(workerId);
         await mealRequestApprovalJobService.processOneBatch(workerId);
+        const durationMs = Date.now() - startTime;
+        m.recordBatchThroughput("approval", 1, durationMs);
+        recordJobCompleted("approval", { workerId });
       } catch (error) {
+        const durationMs = Date.now() - startTime;
+        m.recordBatchThroughput("approval", 0, durationMs);
+        recordJobFailed("approval", { workerId });
         logger.error(
-          { error, workerId },
+          { error, workerId, durationMs },
           "Meal request approval worker failed",
         );
       }

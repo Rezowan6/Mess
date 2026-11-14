@@ -1,5 +1,6 @@
 import { env } from "@/configs/env.js";
 import { logger } from "@/utils/logger.js";
+import { recordWorkerHeartbeat, recordBatchThroughput, recordJobCompleted, recordJobFailed, createScopedMetrics } from "@/utils/metrics.js";
 import cron from "node-cron";
 import { hostname } from "node:os";
 import { randomUUID } from "node:crypto";
@@ -14,12 +15,21 @@ const runWorkerCycle = async (): Promise<void> => {
     { length: env.MEAL_REQUEST_GENERATION_WORKER_CONCURRENCY },
     async (_, index) => {
       const workerId = `${hostname().slice(0, 32)}:${process.pid}:${workerInstanceId}:meal-generation:${index}`;
+      const m = createScopedMetrics({ workerId, jobType: "generation" });
 
+      const startTime = Date.now();
       try {
+        m.recordWorkerHeartbeat(workerId);
         await mealRequestGenerationJobService.processOneBatch(workerId);
+        const durationMs = Date.now() - startTime;
+        m.recordBatchThroughput("generation", 1, durationMs);
+        recordJobCompleted("generation", { workerId });
       } catch (error) {
+        const durationMs = Date.now() - startTime;
+        m.recordBatchThroughput("generation", 0, durationMs);
+        recordJobFailed("generation", { workerId });
         logger.error(
-          { error, workerId },
+          { error, workerId, durationMs },
           "Meal request generation worker failed",
         );
       }
