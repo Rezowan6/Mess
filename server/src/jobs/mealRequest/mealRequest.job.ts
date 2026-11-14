@@ -10,7 +10,10 @@ import {
   isMealAutomationDue,
   logMealAutomationSchedule,
 } from "@/jobs/mealRequest/mealRequest.time.js";
-import { canAcquireSchedulerLease } from "@/jobs/mealRequest/mealRequest.scheduler.logic.js";
+import {
+  canAcquireSchedulerLease,
+  getNextMealAutomationDate,
+} from "@/jobs/mealRequest/mealRequest.scheduler.logic.js";
 import cron from "node-cron";
 import { hostname } from "node:os";
 import { randomUUID } from "node:crypto";
@@ -80,19 +83,24 @@ const runSchedulerTick = async (): Promise<void> => {
   if (!hasLease) return;
 
   try {
-    const today = appTime(now).format("YYYY-MM-DD");
-    const runAt = getMealAutomationRunAt(today);
-
-    if (!isMealAutomationDue(now, today)) return;
-
     const lease = await MealRequestSchedulerLock.findByPk(LOCK_KEY);
-    if (lease?.lastScheduledDate === today) return;
+    if (!lease) {
+      throw new Error("Daily meal scheduler lease row is missing.");
+    }
 
+    const today = appTime(now).format("YYYY-MM-DD");
+    const targetDate = getNextMealAutomationDate(
+      lease.lastScheduledDate,
+      today,
+    );
+    if (!targetDate || !isMealAutomationDue(now, targetDate)) return;
+
+    const runAt = getMealAutomationRunAt(targetDate);
     logMealAutomationSchedule(runAt);
-    const result = await runMealRequestGeneration(getAppDate(today));
+    const result = await runMealRequestGeneration(getAppDate(targetDate));
 
     const [updated] = await MealRequestSchedulerLock.update(
-      { lastScheduledDate: today },
+      { lastScheduledDate: targetDate },
       { where: { lockKey: LOCK_KEY, lockedBy: SCHEDULER_ID } },
     );
     if (updated !== 1) {

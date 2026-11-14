@@ -4,6 +4,17 @@ import { DataTypes } from "sequelize";
 /** @type {import('sequelize-cli').Migration} */
 export default {
   async up(queryInterface) {
+    const appTimeZone = process.env.APP_TIMEZONE || "Asia/Dhaka";
+    const [timeZoneCheck] = await queryInterface.sequelize.query(
+      "SELECT CONVERT_TZ('2000-01-01 00:00:00', '+00:00', :appTimeZone) AS converted_date",
+      { replacements: { appTimeZone } },
+    );
+    if (!timeZoneCheck[0]?.converted_date) {
+      throw new Error(
+        `MySQL timezone conversion is unavailable for APP_TIMEZONE=${appTimeZone}.`,
+      );
+    }
+
     await queryInterface.addColumn(
       "meal_request_generation_jobs",
       "stage",
@@ -22,17 +33,6 @@ export default {
         defaultValue: 0,
       },
     );
-    const appTimeZone = process.env.APP_TIMEZONE || "Asia/Dhaka";
-    const [timeZoneCheck] = await queryInterface.sequelize.query(
-      "SELECT CONVERT_TZ('2000-01-01 00:00:00', '+00:00', :appTimeZone) AS converted_date",
-      { replacements: { appTimeZone } },
-    );
-    if (!timeZoneCheck[0]?.converted_date) {
-      throw new Error(
-        `MySQL timezone conversion is unavailable for APP_TIMEZONE=${appTimeZone}.`,
-      );
-    }
-
     await queryInterface.sequelize.query(
       `
         UPDATE meal_request_generation_jobs automation_job

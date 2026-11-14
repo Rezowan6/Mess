@@ -9,6 +9,7 @@ import {
 import {
   canAcquireSchedulerLease,
   canApproveMealDate,
+  getNextMealAutomationDate,
 } from "../src/jobs/mealRequest/mealRequest.scheduler.logic.js";
 import { getAppDate } from "../src/utils/date.util.js";
 
@@ -69,6 +70,22 @@ test("database lease logic admits one leader and recovers expired scheduler leas
       now: leaseExpiresAt,
     }),
     true,
+  );
+});
+
+test("scheduler catch-up advances one missed date at a time without scheduling future dates", () => {
+  assert.equal(getNextMealAutomationDate(null, "2026-11-13"), "2026-11-13");
+  assert.equal(
+    getNextMealAutomationDate("2026-11-10", "2026-11-13"),
+    "2026-11-11",
+  );
+  assert.equal(
+    getNextMealAutomationDate("2026-11-13", "2026-11-13"),
+    null,
+  );
+  assert.equal(
+    getNextMealAutomationDate("2026-11-14", "2026-11-13"),
+    null,
   );
 });
 

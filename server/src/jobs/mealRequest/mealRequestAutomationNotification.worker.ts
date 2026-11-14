@@ -22,9 +22,57 @@ let activeCycle: Promise<void> | null = null;
 const retryAt = (attempt: number): Date =>
   new Date(Date.now() + Math.min(2 ** attempt * 1_000, 15 * 60 * 1_000));
 
+const renewNotificationLease = (
+  eventId: number,
+  workerId: string,
+): (() => Promise<void>) => {
+  let renewal: Promise<void> | null = null;
+  const timer = setInterval(() => {
+    if (renewal) return;
+
+    renewal = MealRequestAutomationOutbox.update(
+      { leaseExpiresAt: new Date(Date.now() + LEASE_SECONDS * 1_000) },
+      {
+        where: {
+          id: eventId,
+          lockedBy: workerId,
+          status: {
+            [Op.in]: [
+              OutboxStatus.PROCESSING,
+              OutboxStatus.NOTIFICATION_CREATED,
+            ],
+          },
+        },
+      },
+    )
+      .then(([updated]) => {
+        if (updated !== 1) {
+          throw new Error(
+            `Notification outbox lease was lost for event ${eventId}.`,
+          );
+        }
+      })
+      .catch((error: unknown) => {
+        logger.error(
+          { error, eventId, workerId },
+          "Meal automation notification lease renewal failed",
+        );
+      })
+      .finally(() => {
+        renewal = null;
+      });
+  }, Math.floor((LEASE_SECONDS * 1_000) / 3));
+
+  return async () => {
+    clearInterval(timer);
+    if (renewal) await renewal;
+  };
+};
+
 const processNextNotification = async (): Promise<void> => {
   const workerId = `${hostname().slice(0, 32)}:${process.pid}:${randomUUID()}`;
   const now = new Date();
+  let stopLeaseRenewal: (() => Promise<void>) | null = null;
 
   try {
     const claim = await sequelize.transaction(async (transaction) => {
@@ -91,6 +139,8 @@ const processNextNotification = async (): Promise<void> => {
       );
       return;
     }
+
+    stopLeaseRenewal = renewNotificationLease(claim.eventId, claim.workerId);
 
     const notification = await sequelize.transaction(async (transaction) => {
       const event = await MealRequestAutomationOutbox.findByPk(
@@ -216,6 +266,8 @@ const processNextNotification = async (): Promise<void> => {
       { error, workerId },
       "Meal automation notification delivery failed",
     );
+  } finally {
+    await stopLeaseRenewal?.();
   }
 };
 
