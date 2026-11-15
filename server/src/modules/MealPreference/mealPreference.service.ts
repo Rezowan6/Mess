@@ -7,10 +7,7 @@ import {
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { ApiError } from "@/utils/ApiError.js";
-import {
-  formatDate,
-  getAppDate,
-} from "@/utils/date.util.js";
+import { formatDate, getAppDate } from "@/utils/date.util.js";
 import { getCurrentMealDate } from "@/utils/mealDate.js";
 import { Transaction } from "sequelize";
 import { MealRequestStatus } from "../mealRequest/mealRequest.interface.js";
@@ -101,8 +98,7 @@ class MealPreferenceService {
     return result;
   }
 
-  async createAutoMealReq(date: Date = getAppDate()) {
-    const targetDate = getAppDate(date);
+  async createAutoMealReq(targetDate: Date) {
     const jobsAffectedCount =
       await mealRequestGenerationJobService.enqueueForDate(targetDate);
 

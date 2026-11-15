@@ -8,44 +8,45 @@ import { MealRequestGenerationJob } from "@/modules/mealRequest/mealRequestGener
 import { Op, QueryTypes, Transaction } from "sequelize";
 
 export class MealRequestGenerationJobRepository {
-  async enqueueForDate(targetDate: string): Promise<number> {
+  async enqueueForDate(targetDate: Date): Promise<number> {
     const [, affectedRows] = await sequelize.query(
       `
-        INSERT INTO meal_request_generation_jobs (
-          tenant_id,
-          meal_session_id,
-          target_date,
-          status,
-          total_eligible_preferences,
-          available_at,
-          created_at,
-          updated_at
+      INSERT INTO meal_request_generation_jobs (
+        tenant_id,
+        meal_session_id,
+        target_date,
+        status,
+        total_eligible_preferences,
+        available_at,
+        created_at,
+        updated_at
+      )
+      SELECT
+        t.id,
+        s.id,
+        :targetDate,
+        'pending',
+        0,
+        NOW(),
+        NOW(),
+        NOW()
+      FROM tenants t
+      INNER JOIN meal_sessions s
+        ON s.tenant_id = t.id
+        AND s.status = 'open'
+        AND s.deleted_at IS NULL
+        AND s.id = (
+          SELECT MIN(open_session.id)
+          FROM meal_sessions open_session
+          WHERE open_session.tenant_id = t.id
+            AND open_session.status = 'open'
+            AND open_session.deleted_at IS NULL
         )
-        SELECT
-          t.id,
-          s.id,
-          :targetDate,
-          'pending',
-          0,
-          NOW(),
-          NOW(),
-          NOW()
-        FROM tenants t
-        INNER JOIN meal_sessions s
-          ON s.tenant_id = t.id
-          AND s.status = 'open'
-          AND s.deleted_at IS NULL
-          AND s.id = (
-            SELECT MIN(open_session.id)
-            FROM meal_sessions open_session
-            WHERE open_session.tenant_id = t.id
-              AND open_session.status = 'open'
-              AND open_session.deleted_at IS NULL
-          )
-        WHERE t.status = 'active'
-          AND t.deleted_at IS NULL
-        ON DUPLICATE KEY UPDATE id = id
-      `,
+      WHERE t.status = 'active'
+        AND t.deleted_at IS NULL
+      ON DUPLICATE KEY UPDATE
+        updated_at = meal_request_generation_jobs.updated_at
+    `,
       {
         replacements: { targetDate },
         type: QueryTypes.INSERT,

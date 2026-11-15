@@ -2,9 +2,7 @@ import { mealPreferenceService } from "@/modules/MealPreference/mealPreference.s
 import { formatDisplayDate, getAppDate } from "@/utils/date.util.js";
 import { logger } from "@/utils/logger.js";
 
-export const runMealRequestGeneration = async (
-  targetDate: Date = getAppDate(),
-) => {
+export const runMealRequestGeneration = async (targetDate: Date) => {
   const result = await mealPreferenceService.createAutoMealReq(targetDate);
 
   logger.info(

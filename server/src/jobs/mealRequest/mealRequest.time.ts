@@ -3,7 +3,7 @@ import { APP_TIMEZONE, appTime } from "@/configs/time.js";
 import { logger } from "@/utils/logger.js";
 import { CalculationMethod, Coordinates, PrayerTimes } from "adhan";
 
-const MAGHRIB_DELAY_MINUTES = 5;
+const MAGHRIB_DELAY_MINUTES = 60;
 
 const getCalculationParameters = () => {
   switch (env.MAGHRIB_CALCULATION_METHOD) {
