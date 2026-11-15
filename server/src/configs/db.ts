@@ -10,6 +10,8 @@ const sequelize = new Sequelize(
     port: Number(env.DB_PORT),
     dialect: "mysql",
 
+    logging: false,
+
     ...(env.NODE_ENV === "production" && {
       dialectOptions: {
         ssl: {
