@@ -21,6 +21,13 @@ router.post(
   mealRequestController.createByDate,
 );
 
+router.post(
+  "/generation-jobs/:jobId/retry",
+  ...managerAccess,
+  validate({ params: mealRequestApprovalJobIdSchema }),
+  mealRequestController.retryGenerationJob,
+);
+
 router.get("/approves", ...allAccess, mealRequestController.getApproves);
 
 router.get("/pending/my", ...allAccess, mealRequestController.mypendingRequest);

@@ -29,10 +29,7 @@ test("scheduler catches a missed run after restart and waits before Maghrib + fi
   const date = "2026-11-13";
   const runAt = getMealAutomationRunAt(date);
 
-  assert.equal(
-    isMealAutomationDue(new Date(runAt.getTime() - 1), date),
-    false,
-  );
+  assert.equal(isMealAutomationDue(new Date(runAt.getTime() - 1), date), false);
   assert.equal(isMealAutomationDue(runAt, date), true);
   assert.equal(
     isMealAutomationDue(new Date(runAt.getTime() + 60_000), date),
@@ -79,18 +76,29 @@ test("scheduler catch-up advances one missed date at a time without scheduling f
     getNextMealAutomationDate("2026-11-10", "2026-11-13"),
     "2026-11-11",
   );
-  assert.equal(
-    getNextMealAutomationDate("2026-11-13", "2026-11-13"),
-    null,
-  );
-  assert.equal(
-    getNextMealAutomationDate("2026-11-14", "2026-11-13"),
-    null,
-  );
+  assert.equal(getNextMealAutomationDate("2026-11-13", "2026-11-13"), null);
+  assert.equal(getNextMealAutomationDate("2026-11-14", "2026-11-13"), null);
 });
 
 test("automatic approval rejects tomorrow while allowing today's and past dates", () => {
   assert.equal(canApproveMealDate("2026-11-12", "2026-11-13"), true);
   assert.equal(canApproveMealDate("2026-11-13", "2026-11-13"), true);
   assert.equal(canApproveMealDate("2026-11-14", "2026-11-13"), false);
+});
+
+test("automatic approval waits until target date Maghrib + 5 minutes", () => {
+  const targetDate = "2026-11-14";
+
+  const midnight = appTime(targetDate).startOf("day").toDate();
+
+  const runAt = getMealAutomationRunAt(targetDate);
+
+  assert.equal(isMealAutomationDue(midnight, targetDate), false);
+
+  assert.equal(
+    isMealAutomationDue(new Date(runAt.getTime() - 1_000), targetDate),
+    false,
+  );
+
+  assert.equal(isMealAutomationDue(runAt, targetDate), true);
 });

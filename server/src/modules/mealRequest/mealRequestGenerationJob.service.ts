@@ -25,6 +25,8 @@ import { buildMealRequestNotificationEvent } from "./mealRequestNotification.log
 import { MealRequestNotificationEventType } from "./mealRequestNotification.constants.js";
 import { MealRequestAutomationOutbox } from "./mealRequestAutomationOutbox.model.js";
 import { getMealAutomationRunAt } from "@/jobs/mealRequest/mealRequest.time.js";
+import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
+import { ApiError } from "../invite/index.js";
 
 interface ProcessedGenerationBatch {
   tenantId: number;
@@ -377,7 +379,7 @@ class MealRequestGenerationJobService {
             lockedBy: workerId,
             lockedAt: now,
             leaseExpiresAt,
-            lastHeartbeatAt: getAppDate(),
+            lastHeartbeatAt: now,
             completedAt: null,
             availableAt: now,
             lastError: null,
@@ -487,6 +489,67 @@ class MealRequestGenerationJobService {
         },
         { transaction },
       );
+    });
+  }
+
+  async retryFailedJob({
+    jobId,
+    tenantId,
+    mealSessionId,
+  }: {
+    jobId: number;
+    tenantId: number;
+    mealSessionId: number;
+  }) {
+    return sequelize.transaction(async (transaction) => {
+      const job = await MealRequestGenerationJob.findOne({
+        where: {
+          id: jobId,
+          tenantId,
+          mealSessionId,
+        },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!job) {
+        throw new ApiError(404, "Generation job not found.");
+      }
+
+      if (job.status !== MealRequestGenerationJobStatus.FAILED) {
+        throw new ApiError(409, "Only failed generation jobs can be retried.");
+      }
+
+      await mealSessionRepository.ensureSessionOpen(
+        tenantId,
+        mealSessionId,
+        transaction,
+        { lock: true },
+      );
+
+      await job.update(
+        {
+          status: MealRequestGenerationJobStatus.PENDING,
+          attempts: 0,
+          availableAt: new Date(),
+
+          lockedBy: null,
+          lockedAt: null,
+          leaseExpiresAt: null,
+
+          lastHeartbeatAt: null,
+          lastError: null,
+          completedAt: null,
+        },
+        { transaction },
+      );
+
+      return {
+        jobId: job.id,
+        targetDate: job.targetDate,
+        stage: job.stage,
+        status: job.status,
+      };
     });
   }
 }

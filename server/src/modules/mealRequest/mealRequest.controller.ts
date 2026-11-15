@@ -5,6 +5,7 @@ import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { Request, Response } from "express";
 import { mealRequestApprovalJobService } from "./mealRequestApprovalJob.service.js";
 import { mealRequestService } from "./mealRequest.service.js";
+import { mealRequestGenerationJobService } from "./mealRequestGenerationJob.service.js";
 
 export class MealRequestController {
   create = asyncHandler(async (req: Request, res: Response) => {
@@ -196,28 +197,26 @@ export class MealRequestController {
     });
   });
 
-  getApprovalJobProgress = asyncHandler(
-    async (req: Request, res: Response) => {
-      const { tenantId, mealSessionId } = getTenantContext(req);
-      const jobId = Number(req.params.jobId);
+  getApprovalJobProgress = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId, mealSessionId } = getTenantContext(req);
+    const jobId = Number(req.params.jobId);
 
-      if (!Number.isSafeInteger(jobId) || jobId <= 0) {
-        throw new ApiError(400, "Valid approval job id is required.");
-      }
+    if (!Number.isSafeInteger(jobId) || jobId <= 0) {
+      throw new ApiError(400, "Valid approval job id is required.");
+    }
 
-      const progress = await mealRequestApprovalJobService.getProgress({
-        jobId,
-        tenantId,
-        mealSessionId,
-      });
+    const progress = await mealRequestApprovalJobService.getProgress({
+      jobId,
+      tenantId,
+      mealSessionId,
+    });
 
-      return sendResponse(res, {
-        statusCode: 200,
-        message: "Meal request approval job progress fetched successfully.",
-        data: progress,
-      });
-    },
-  );
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Meal request approval job progress fetched successfully.",
+      data: progress,
+    });
+  });
 
   retryApprovalJob = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId, mealSessionId } = getTenantContext(req);
@@ -284,6 +283,28 @@ export class MealRequestController {
     sendResponse(res, {
       statusCode: 200,
       message: "Meal request permanently deleted successfully",
+      data: result,
+    });
+  });
+
+  retryGenerationJob = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId, mealSessionId } = getTenantContext(req);
+
+    const jobId = Number(req.params.jobId);
+
+    if (!Number.isSafeInteger(jobId) || jobId <= 0) {
+      throw new ApiError(400, "Valid generation job id is required.");
+    }
+
+    const result = await mealRequestGenerationJobService.retryFailedJob({
+      jobId,
+      tenantId,
+      mealSessionId,
+    });
+
+    return sendResponse(res, {
+      statusCode: 202,
+      message: "Meal request generation retry accepted.",
       data: result,
     });
   });

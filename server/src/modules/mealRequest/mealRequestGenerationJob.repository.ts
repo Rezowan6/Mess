@@ -117,6 +117,7 @@ export class MealRequestGenerationJobRepository {
           AND t.deleted_at IS NULL
         INNER JOIN meal_sessions s
           ON s.id = :mealSessionId
+          AND s.id = p.meal_session_id
           AND s.tenant_id = p.tenant_id
           AND s.status = 'open'
           AND s.deleted_at IS NULL
