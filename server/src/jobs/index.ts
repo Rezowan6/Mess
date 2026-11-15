@@ -19,7 +19,6 @@ import {
   stopDeleteExpiredPushSubscriptionsJob,
 } from "./pushSubscription/deleteExpiredPushSubscriptions.job.js";
 import {
-  runMealRequestTestAfterOneMinute,
   startMealRequestJob,
   stopMealRequestJob,
 } from "./mealRequest/mealRequest.job.js";
@@ -38,8 +37,6 @@ import { startCurrentBillBulkNotificationWorker } from "./currentBill/currentBil
 
 export const startAllJobs = (): void => {
   startMealRequestJob();
-
-  runMealRequestTestAfterOneMinute();
 
   startMealRequestApprovalWorker();
   startMealRequestGenerationWorker();

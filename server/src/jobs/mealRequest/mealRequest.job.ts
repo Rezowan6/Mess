@@ -153,39 +153,6 @@ const runSchedulerTick = async (): Promise<void> => {
   }
 };
 
-/**
- * TEMPORARY TEST METHOD
- *
- * Runs meal request generation once after 1 minute.
- * Does not modify production scheduler state.
- */
-export const runMealRequestTestAfterOneMinute = (): NodeJS.Timeout => {
-  logger.info(
-    "Temporary meal request test scheduled. It will run after 1 minute.",
-  );
-
-  return setTimeout(async () => {
-    logger.info("Temporary meal request test started.");
-
-    try {
-      const targetDate = getCurrentMealDate();
-
-      const result = await runMealRequestGeneration(targetDate);
-
-      logger.info(
-        {
-          targetDate: appTime(result.date).format("YYYY-MM-DD"),
-          jobsAffectedCount: result.jobsAffectedCount,
-          timezone: APP_TIMEZONE,
-        },
-        "Temporary meal request test completed successfully",
-      );
-    } catch (error) {
-      logger.error({ error }, "Temporary meal request test failed");
-    }
-  }, 60_000);
-};
-
 export const startMealRequestJob = (): void => {
   if (schedulerTask) return;
 
