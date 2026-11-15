@@ -95,15 +95,16 @@ class MealRequestGenerationJobService {
           }
 
           const date = getAppDate(job.targetDate);
-          const pendingRequests =
-            await mealRequestRepository.findPendingByDate({
+          const pendingRequests = await mealRequestRepository.findPendingByDate(
+            {
               tenantId: job.tenantId,
               mealSessionId: job.mealSessionId,
               date,
               transaction,
               lock: true,
               limit: env.MEAL_REQUEST_APPROVAL_BATCH_SIZE,
-            });
+            },
+          );
 
           if (pendingRequests.length === 0) {
             await job.update(
@@ -313,9 +314,9 @@ class MealRequestGenerationJobService {
 
           await mealRequestGenerationOutboxRepository.bulkCreate(
             createdRequests.map((request) => ({
-              eventKey: `meal-request-created:${request.tenantId}:${request.mealSessionId}:${
-                appTime(request.date).format("YYYY-MM-DD")
-              }:${request.userId}`,
+              eventKey: `meal-request-created:${request.tenantId}:${request.mealSessionId}:${appTime(
+                request.date,
+              ).format("YYYY-MM-DD")}:${request.userId}`,
               generationJobId: job.id,
               tenantId: request.tenantId,
               mealSessionId: request.mealSessionId,
@@ -360,14 +361,13 @@ class MealRequestGenerationJobService {
               job.skippedCount +
               batch.duplicatePreferenceCount +
               unprocessedSkippedCount,
-            failedCount:
-              job.failedCount + batch.invalidPreferenceCount,
+            failedCount: job.failedCount + batch.invalidPreferenceCount,
             lastPreferenceId: lastPreference?.id ?? job.lastPreferenceId,
             status: MealRequestGenerationJobStatus.PROCESSING,
             lockedBy: workerId,
             lockedAt: now,
             leaseExpiresAt,
-            lastHeartbeatAt: new Date(),
+            lastHeartbeatAt: getAppDate(),
             completedAt: null,
             availableAt: now,
             lastError: null,
@@ -451,7 +451,9 @@ class MealRequestGenerationJobService {
       const attempts = job.attempts + 1;
       const isTerminal = attempts >= env.MEAL_REQUEST_GENERATION_MAX_ATTEMPTS;
       const errorMessage =
-        error instanceof Error ? error.message.slice(0, 4_000) : "Unknown error";
+        error instanceof Error
+          ? error.message.slice(0, 4_000)
+          : "Unknown error";
 
       await job.update(
         {

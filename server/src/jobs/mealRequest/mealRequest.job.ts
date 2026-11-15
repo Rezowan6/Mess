@@ -2,7 +2,6 @@ import { env } from "@/configs/env.js";
 import sequelize from "@/configs/db.js";
 import { MealRequestSchedulerLock } from "@/modules/mealRequest/mealRequestSchedulerLock.model.js";
 import { logger } from "@/utils/logger.js";
-import { getAppDate } from "@/utils/date.util.js";
 import { APP_TIMEZONE, appTime } from "@/configs/time.js";
 import { runMealRequestGeneration } from "./mealRequest.handler.js";
 import {
@@ -18,6 +17,7 @@ import cron from "node-cron";
 import { hostname } from "node:os";
 import { randomUUID } from "node:crypto";
 import type { Transaction } from "sequelize";
+import { getCurrentMealDate } from "@/utils/mealDate.js";
 
 const LOCK_KEY = "daily-meal-scheduler";
 const LOCK_LEASE_MS = 45_000;
@@ -69,7 +69,9 @@ const releaseSchedulerLease = async (): Promise<void> => {
 
 const runSchedulerTick = async (): Promise<void> => {
   const now = new Date();
+
   let hasLease: boolean;
+
   try {
     hasLease = await acquireSchedulerLease(now);
   } catch (error) {
@@ -84,31 +86,50 @@ const runSchedulerTick = async (): Promise<void> => {
 
   try {
     const lease = await MealRequestSchedulerLock.findByPk(LOCK_KEY);
+
     if (!lease) {
       throw new Error("Daily meal scheduler lease row is missing.");
     }
 
     const today = appTime(now).format("YYYY-MM-DD");
-    const targetDate = getNextMealAutomationDate(
+
+    const automationDate = getNextMealAutomationDate(
       lease.lastScheduledDate,
       today,
     );
-    if (!targetDate || !isMealAutomationDue(now, targetDate)) return;
 
-    const runAt = getMealAutomationRunAt(targetDate);
+    if (!automationDate || !isMealAutomationDue(now, automationDate)) {
+      return;
+    }
+
+    const runAt = getMealAutomationRunAt(automationDate);
+
     logMealAutomationSchedule(runAt);
-    const result = await runMealRequestGeneration(getAppDate(targetDate));
+
+    // Maghrib + 5 minutes → Tomorrow's meal date.
+    const targetDate = getCurrentMealDate();
+
+    const result = await runMealRequestGeneration(targetDate);
 
     const [updated] = await MealRequestSchedulerLock.update(
-      { lastScheduledDate: targetDate },
-      { where: { lockKey: LOCK_KEY, lockedBy: SCHEDULER_ID } },
+      { lastScheduledDate: automationDate },
+      {
+        where: {
+          lockKey: LOCK_KEY,
+          lockedBy: SCHEDULER_ID,
+        },
+      },
     );
+
     if (updated !== 1) {
-      throw new Error("Daily meal scheduler lease was lost before recording the run.");
+      throw new Error(
+        "Daily meal scheduler lease was lost before recording the run.",
+      );
     }
 
     logger.info(
       {
+        automationDate,
         targetDate: appTime(result.date).format("YYYY-MM-DD"),
         jobsAffectedCount: result.jobsAffectedCount,
         timezone: APP_TIMEZONE,
