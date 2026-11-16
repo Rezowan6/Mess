@@ -17,7 +17,7 @@ import cron from "node-cron";
 import { hostname } from "node:os";
 import { randomUUID } from "node:crypto";
 import type { Transaction } from "sequelize";
-import { getCurrentMealDate } from "@/utils/mealDate.js";
+import { mealRequestApprovalJobService } from "@/modules/mealRequest/mealRequestApprovalJob.service.js";
 
 const LOCK_KEY = "daily-meal-scheduler";
 const LOCK_LEASE_MS = 45_000;
@@ -69,9 +69,7 @@ const releaseSchedulerLease = async (): Promise<void> => {
 
 const runSchedulerTick = async (): Promise<void> => {
   const now = new Date();
-
   let hasLease: boolean;
-
   try {
     hasLease = await acquireSchedulerLease(now);
   } catch (error) {
@@ -86,51 +84,51 @@ const runSchedulerTick = async (): Promise<void> => {
 
   try {
     const lease = await MealRequestSchedulerLock.findByPk(LOCK_KEY);
-
     if (!lease) {
       throw new Error("Daily meal scheduler lease row is missing.");
     }
 
     const today = appTime(now).format("YYYY-MM-DD");
-
     const automationDate = getNextMealAutomationDate(
       lease.lastScheduledDate,
       today,
     );
-
-    if (!automationDate || !isMealAutomationDue(now, automationDate)) {
-      return;
-    }
+    if (!automationDate || !isMealAutomationDue(now, automationDate)) return;
 
     const runAt = getMealAutomationRunAt(automationDate);
-
     logMealAutomationSchedule(runAt);
 
-    // Maghrib + 5 minutes → Tomorrow's meal date.
-    const targetDate = getCurrentMealDate();
+    // automationDate is the date whose Maghrib triggers this automation run.
+    // At this run we must:
+    // 1. APPROVE meal requests for automationDate (today's requests)
+    // 2. GENERATE meal requests for automationDate + 1 day (tomorrow's requests)
 
+    const approvalDate = automationDate;
+    const generationDate = appTime(automationDate).add(1, "day").format("YYYY-MM-DD");
+
+    // Enqueue approval job for today's requests (automationDate)
+    await mealRequestApprovalJobService.enqueueForDateRange({
+      fromDate: appTime(approvalDate).startOf("day").toDate(),
+      toDate: appTime(approvalDate).endOf("day").toDate(),
+    });
+
+    // Enqueue generation job for tomorrow's requests (automationDate + 1 day)
+    const targetDate = appTime(generationDate).startOf("day").toDate();
     const result = await runMealRequestGeneration(targetDate);
 
     const [updated] = await MealRequestSchedulerLock.update(
       { lastScheduledDate: automationDate },
-      {
-        where: {
-          lockKey: LOCK_KEY,
-          lockedBy: SCHEDULER_ID,
-        },
-      },
+      { where: { lockKey: LOCK_KEY, lockedBy: SCHEDULER_ID } },
     );
-
     if (updated !== 1) {
-      throw new Error(
-        "Daily meal scheduler lease was lost before recording the run.",
-      );
+      throw new Error("Daily meal scheduler lease was lost before recording the run.");
     }
 
     logger.info(
       {
         automationDate,
-        targetDate: appTime(result.date).format("YYYY-MM-DD"),
+        approvalDate,
+        generationDate: appTime(result.date).format("YYYY-MM-DD"),
         jobsAffectedCount: result.jobsAffectedCount,
         timezone: APP_TIMEZONE,
       },

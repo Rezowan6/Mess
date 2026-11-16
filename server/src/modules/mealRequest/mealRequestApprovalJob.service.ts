@@ -167,6 +167,103 @@ class MealRequestApprovalJobService {
       });
   }
 
+  async enqueueForDateRange({
+    fromDate,
+    toDate,
+  }: {
+    fromDate: Date;
+    toDate: Date;
+  }): Promise<number> {
+    const [, affectedRows] = await sequelize.query(
+      `
+      INSERT INTO meal_request_approval_jobs (
+        tenant_id,
+        meal_session_id,
+        initiated_by,
+        scope,
+        from_date,
+        to_date,
+        idempotency_key,
+        status,
+        total_count,
+        processed_count,
+        approved_count,
+        skipped_count,
+        failed_count,
+        request_cursor_id,
+        max_request_id,
+        materialization_complete,
+        retry_requested,
+        started_at,
+        completed_at,
+        last_heartbeat_at,
+        next_retry_at,
+        locked_by,
+        locked_at,
+        lease_expires_at,
+        retry_count,
+        last_error,
+        created_at,
+        updated_at
+      )
+      SELECT
+        t.id,
+        s.id,
+        0,
+        'ELIGIBLE',
+        :fromDate,
+        :toDate,
+        CONCAT('auto-approval:', t.id, ':', s.id, ':', DATE(:fromDate)),
+        'pending',
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        0,
+        NULL,
+        NOW(),
+        NOW()
+      FROM tenants t
+      INNER JOIN meal_sessions s
+        ON s.tenant_id = t.id
+        AND s.status = 'open'
+        AND s.deleted_at IS NULL
+        AND s.id = (
+          SELECT MIN(open_session.id)
+          FROM meal_sessions open_session
+          WHERE open_session.tenant_id = t.id
+            AND open_session.status = 'open'
+            AND open_session.deleted_at IS NULL
+        )
+      WHERE t.status = 'active'
+        AND t.deleted_at IS NULL
+      ON DUPLICATE KEY UPDATE
+        updated_at = meal_request_approval_jobs.updated_at
+    `,
+      {
+        replacements: {
+          fromDate: fromDate.toISOString().split("T")[0],
+          toDate: toDate.toISOString().split("T")[0],
+        },
+        type: "INSERT",
+      },
+    );
+
+    return Number(affectedRows);
+  }
+
   async getProgress({
     jobId,
     tenantId,
