@@ -24,7 +24,7 @@ import { mealRequestNotificationOutboxRepository } from "./mealRequestNotificati
 import { buildMealRequestNotificationEvent } from "./mealRequestNotification.logic.js";
 import { MealRequestNotificationEventType } from "./mealRequestNotification.constants.js";
 import { MealRequestAutomationOutbox } from "./mealRequestAutomationOutbox.model.js";
-import { getMealAutomationRunAt } from "@/jobs/mealRequest/mealRequest.time.js";
+import { getMealAutomationRunAtForTargetDate } from "@/jobs/mealRequest/mealRequest.time.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { ApiError } from "../invite/index.js";
 
@@ -75,21 +75,17 @@ class MealRequestGenerationJobService {
         );
 
         if (job.stage === MealRequestGenerationJobStage.APPROVING) {
-          /**
-           * Approval must happen at:
-           * Target date's Maghrib + configured delay.
-           *
-           * Never approve future-date requests at midnight.
-           */
-
-          const approvalRunAt = getMealAutomationRunAt(job.targetDate);
+          // The scheduler creates tomorrow's requests after today's Maghrib.
+          const approvalRunAt = getMealAutomationRunAtForTargetDate(
+            job.targetDate,
+          );
 
           if (appTime(now).isBefore(appTime(approvalRunAt))) {
             await job.update(
               {
                 status: MealRequestGenerationJobStatus.PENDING,
 
-                // Wait until target date Maghrib + 5 minutes.
+                // Keep retries aligned with the scheduler's run for this meal date.
                 availableAt: approvalRunAt,
 
                 lockedBy: null,

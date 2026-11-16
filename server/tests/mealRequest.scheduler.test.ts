@@ -4,6 +4,7 @@ import { APP_TIMEZONE, appTime } from "../src/configs/time.js";
 import {
   getMaghribTimeForDate,
   getMealAutomationRunAt,
+  getMealAutomationRunAtForTargetDate,
   isMealAutomationDue,
 } from "../src/jobs/mealRequest/mealRequest.time.js";
 import {
@@ -86,19 +87,23 @@ test("automatic approval rejects tomorrow while allowing today's and past dates"
   assert.equal(canApproveMealDate("2026-11-14", "2026-11-13"), false);
 });
 
-test("automatic approval waits until target date Maghrib + 5 minutes", () => {
+test("automatic approval runs with the prior day's automation for the target meal date", () => {
   const targetDate = "2026-11-14";
+  const runAt = getMealAutomationRunAtForTargetDate(targetDate);
+  const schedulerRunAt = getMealAutomationRunAt("2026-11-13");
 
-  const midnight = appTime(targetDate).startOf("day").toDate();
-
-  const runAt = getMealAutomationRunAt(targetDate);
-
-  assert.equal(isMealAutomationDue(midnight, targetDate), false);
-
+  assert.equal(runAt.getTime(), schedulerRunAt.getTime());
   assert.equal(
-    isMealAutomationDue(new Date(runAt.getTime() - 1_000), targetDate),
+    appTime(runAt).format("YYYY-MM-DD"),
+    "2026-11-13",
+  );
+  assert.equal(isMealAutomationDue(runAt, "2026-11-13"), true);
+  assert.equal(
+    isMealAutomationDue(new Date(runAt.getTime() - 1_000), "2026-11-13"),
     false,
   );
-
-  assert.equal(isMealAutomationDue(runAt, targetDate), true);
+  assert.equal(
+    isMealAutomationDue(runAt, targetDate),
+    false,
+  );
 });
