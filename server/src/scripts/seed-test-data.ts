@@ -1,13 +1,7 @@
 import sequelize from "@/configs/db.js";
 import { MemberRole, MemberStatus } from "@/constans/index.js";
-import {
-  MEAL_SESSION_STATUS,
-  MealSessionStatus,
-} from "@/modules/mealSession/mealSession.interface.js";
-import {
-  MEAL_REQUEST_STATUSES,
-  MealRequestStatus,
-} from "@/modules/mealRequest/mealRequest.interface.js";
+import { MealSessionStatus } from "@/modules/mealSession/mealSession.interface.js";
+import { MealRequestStatus } from "@/modules/mealRequest/mealRequest.interface.js";
 import { Tenant } from "@/modules/tenant/tenant.model.js";
 import { User } from "@/modules/user/user.model.js";
 import { TenantMembership } from "@/modules/tenantMembership/tenantMembership.model.js";
@@ -110,7 +104,7 @@ async function seedTestData() {
         year: currentYear,
         month: currentMonth,
         sessionNumber: 1,
-        status: MEAL_SESSION_STATUS.OPEN,
+        status: MealSessionStatus.OPEN,
         openedBy: createdUsers[0]?.id,
         openedAt: new Date(),
       },
@@ -191,7 +185,7 @@ async function seedTestData() {
           lunch: req.lunch,
           dinner: req.dinner,
           guestMeal: req.guestMeal,
-          status: MEAL_REQUEST_STATUSES.PENDING,
+          status: MealRequestStatus.PENDING,
         },
         transaction,
       });
