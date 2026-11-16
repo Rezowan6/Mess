@@ -150,6 +150,7 @@ class MealRequestGenerationJobService {
                 tenantId: job.tenantId,
                 mealSessionId: job.mealSessionId,
                 requestIds: pendingRequests.map((request) => request.id),
+                managerId: null,
                 approvedAt,
               },
               transaction,
