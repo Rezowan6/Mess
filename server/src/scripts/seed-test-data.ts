@@ -9,7 +9,6 @@ import { MealSession } from "@/modules/mealSession/mealSession.model.js";
 import { MealPreference } from "@/modules/MealPreference/mealPreference.model.js";
 import { MealRequest } from "@/modules/mealRequest/mealRequest.model.js";
 import { appTime } from "@/configs/time.js";
-import { Op } from "sequelize";
 
 const TEST_TENANT_SLUG = "test-automation-mess";
 const TEST_USERS = [
