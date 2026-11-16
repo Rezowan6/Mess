@@ -9,12 +9,30 @@ export default {
           typeof table === "object" ? table.tableName : table,
         ).toLowerCase() === "meal_request_generation_outbox",
     );
-
     if (tableExists) {
-      throw new Error(
-        "meal_request_generation_outbox already exists. " +
-          "Verify the database schema before running this migration.",
+      const indexes = await queryInterface.showIndex(
+        "meal_request_generation_outbox",
       );
+
+      const requiredIndexes = [
+        "meal_request_generation_outbox_event_key_unique",
+        "meal_request_generation_outbox_status_lock_index",
+        "meal_request_generation_outbox_job_index",
+      ];
+
+      const existingIndexNames = new Set(indexes.map((index) => index.name));
+
+      const missingIndexes = requiredIndexes.filter(
+        (name) => !existingIndexNames.has(name),
+      );
+
+      if (missingIndexes.length > 0) {
+        throw new Error(
+          `meal_request_generation_outbox is missing indexes: ${missingIndexes.join(", ")}`,
+        );
+      }
+
+      return;
     }
 
     await queryInterface.createTable("meal_request_generation_outbox", {
