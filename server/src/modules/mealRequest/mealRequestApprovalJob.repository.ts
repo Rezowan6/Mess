@@ -345,6 +345,8 @@ class MealRequestApprovalJobRepository extends BaseRepository<MealRequestApprova
         lockedAt: null,
         leaseExpiresAt: null,
         lastError: null,
+        createdAt: now,
+        updatedAt: now,
       })),
       { transaction, validate: true },
     );

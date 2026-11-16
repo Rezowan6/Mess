@@ -22,19 +22,26 @@ class MealRequestNotificationOutboxRepository {
     events: NewMealRequestNotificationEvent[],
     transaction: Transaction,
   ): Promise<void> {
+    const now = new Date();
+
     for (
       let offset = 0;
       offset < events.length;
       offset += env.MEAL_NOTIFICATION_BATCH_SIZE
     ) {
-      await MealRequestNotificationOutbox.bulkCreate(
-        events.slice(offset, offset + env.MEAL_NOTIFICATION_BATCH_SIZE),
-        {
-          transaction,
-          validate: true,
-          ignoreDuplicates: true,
-        },
-      );
+      const batch = events
+        .slice(offset, offset + env.MEAL_NOTIFICATION_BATCH_SIZE)
+        .map((event) => ({
+          ...event,
+          createdAt: now,
+          updatedAt: now,
+        }));
+
+      await MealRequestNotificationOutbox.bulkCreate(batch, {
+        transaction,
+        validate: true,
+        ignoreDuplicates: true,
+      });
     }
   }
 }
