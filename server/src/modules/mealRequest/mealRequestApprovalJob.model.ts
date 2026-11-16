@@ -18,7 +18,7 @@ export class MealRequestApprovalJob extends Model<
   declare id: CreationOptional<number>;
   declare tenantId: number;
   declare mealSessionId: number;
-  declare initiatedBy: number;
+  declare initiatedBy: CreationOptional<number | null>;
   declare scope: MealRequestApprovalScope;
   declare fromDate: Date | null;
   declare toDate: Date;
@@ -67,7 +67,7 @@ MealRequestApprovalJob.init(
     },
     initiatedBy: {
       type: DataTypes.INTEGER.UNSIGNED,
-      allowNull: false,
+      allowNull: true,
     },
     scope: {
       type: DataTypes.ENUM(...Object.values(MealRequestApprovalScope)),

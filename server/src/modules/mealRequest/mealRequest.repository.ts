@@ -438,7 +438,7 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
       tenantId: number;
       mealSessionId: number;
       requestIds: number[];
-      managerId?: number;
+      managerId: number | null;
       approvedAt: Date;
     },
     transaction: Transaction,
@@ -454,7 +454,7 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
       },
       {
         status: MealRequestStatus.APPROVED,
-        ...(managerId !== undefined ? { approvedBy: managerId } : {}),
+        ...(managerId !== null ? { approvedBy: managerId } : {}),
         approvedAt,
       },
       { transaction },

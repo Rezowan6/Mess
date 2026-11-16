@@ -76,9 +76,7 @@ MealRequestGenerationOutbox.init(
       field: "target_date",
     },
     status: {
-      type: DataTypes.ENUM(
-        ...Object.values(MealRequestGenerationOutboxStatus),
-      ),
+      type: DataTypes.ENUM(...Object.values(MealRequestGenerationOutboxStatus)),
       allowNull: false,
       defaultValue: MealRequestGenerationOutboxStatus.PENDING,
     },
@@ -105,11 +103,13 @@ MealRequestGenerationOutbox.init(
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,
+      defaultValue: DataTypes.NOW,
       field: "created_at",
     },
     updatedAt: {
       type: DataTypes.DATE,
       allowNull: false,
+      defaultValue: DataTypes.NOW,
       field: "updated_at",
     },
   },

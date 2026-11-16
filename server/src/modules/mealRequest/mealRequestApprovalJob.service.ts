@@ -209,7 +209,7 @@ class MealRequestApprovalJobService {
       SELECT
         t.id,
         s.id,
-        0,
+        NULL,
         'ELIGIBLE',
         :fromDate,
         :toDate,
@@ -421,7 +421,9 @@ class MealRequestApprovalJobService {
     };
   }
 
-  private toScopeFilter(input: NormalizedApprovalJobInput): IApprovalScopeFilter {
+  private toScopeFilter(
+    input: NormalizedApprovalJobInput,
+  ): IApprovalScopeFilter {
     return {
       tenantId: input.tenantId,
       mealSessionId: input.mealSessionId,
@@ -625,22 +627,21 @@ class MealRequestApprovalJobService {
 
         if (retryItems.length > 0) {
           const itemIds = retryItems.map((item) => item.id);
-          const updated =
-            await mealRequestApprovalJobRepository.updateItems(
-              itemIds,
-              {
-                status: MealRequestApprovalJobItemStatus.PENDING,
-                result: null,
-                attemptCount: 0,
-                availableAt: now,
-                lockedBy: null,
-                lockToken: null,
-                lockedAt: null,
-                leaseExpiresAt: null,
-                lastError: null,
-              },
-              transaction,
-            );
+          const updated = await mealRequestApprovalJobRepository.updateItems(
+            itemIds,
+            {
+              status: MealRequestApprovalJobItemStatus.PENDING,
+              result: null,
+              attemptCount: 0,
+              availableAt: now,
+              lockedBy: null,
+              lockToken: null,
+              lockedAt: null,
+              leaseExpiresAt: null,
+              lastError: null,
+            },
+            transaction,
+          );
 
           if (updated !== itemIds.length) {
             throw new Error("Approval job retry batch changed unexpectedly.");
@@ -677,23 +678,20 @@ class MealRequestApprovalJobService {
         }
       }
 
-      const expired =
-        await mealRequestApprovalJobRepository.findExpiredItems(
-          job.id,
-          now,
-          env.MEAL_REQUEST_APPROVAL_BATCH_SIZE,
-          transaction,
-        );
+      const expired = await mealRequestApprovalJobRepository.findExpiredItems(
+        job.id,
+        now,
+        env.MEAL_REQUEST_APPROVAL_BATCH_SIZE,
+        transaction,
+      );
       let exhaustedCount = 0;
 
       if (expired.length > 0) {
         const exhausted = expired.filter(
-          (item) =>
-            item.attemptCount >= env.MEAL_REQUEST_APPROVAL_MAX_ATTEMPTS,
+          (item) => item.attemptCount >= env.MEAL_REQUEST_APPROVAL_MAX_ATTEMPTS,
         );
         const retryable = expired.filter(
-          (item) =>
-            item.attemptCount < env.MEAL_REQUEST_APPROVAL_MAX_ATTEMPTS,
+          (item) => item.attemptCount < env.MEAL_REQUEST_APPROVAL_MAX_ATTEMPTS,
         );
 
         if (retryable.length > 0) {
@@ -714,19 +712,18 @@ class MealRequestApprovalJobService {
 
         if (exhausted.length > 0) {
           const ids = exhausted.map((item) => item.id);
-          const updated =
-            await mealRequestApprovalJobRepository.updateItems(
-              ids,
-              {
-                status: MealRequestApprovalJobItemStatus.FAILED,
-                lockedBy: null,
-                lockToken: null,
-                lockedAt: null,
-                leaseExpiresAt: null,
-                lastError: SAFE_RETRY_ERROR,
-              },
-              transaction,
-            );
+          const updated = await mealRequestApprovalJobRepository.updateItems(
+            ids,
+            {
+              status: MealRequestApprovalJobItemStatus.FAILED,
+              lockedBy: null,
+              lockToken: null,
+              lockedAt: null,
+              leaseExpiresAt: null,
+              lastError: SAFE_RETRY_ERROR,
+            },
+            transaction,
+          );
 
           if (updated !== ids.length) {
             throw new Error("Expired approval work changed unexpectedly.");
@@ -779,17 +776,16 @@ class MealRequestApprovalJobService {
       const leaseExpiresAt = new Date(
         now.getTime() + env.MEAL_REQUEST_APPROVAL_LEASE_SECONDS * 1000,
       );
-      const updated =
-        await mealRequestApprovalJobRepository.claimItems(
-          itemIds,
-          {
-            workerId,
-            lockToken,
-            now,
-            leaseExpiresAt,
-          },
-          transaction,
-        );
+      const updated = await mealRequestApprovalJobRepository.claimItems(
+        itemIds,
+        {
+          workerId,
+          lockToken,
+          now,
+          leaseExpiresAt,
+        },
+        transaction,
+      );
 
       if (updated !== itemIds.length) {
         throw new Error("Approval job claim batch changed unexpectedly.");
@@ -1034,10 +1030,7 @@ class MealRequestApprovalJobService {
     lockToken: string,
     error: unknown,
   ) {
-    logger.error(
-      { error, jobId },
-      "Meal request approval batch failed",
-    );
+    logger.error({ error, jobId }, "Meal request approval batch failed");
 
     const sessionFailure =
       error instanceof ApiError &&
@@ -1063,28 +1056,23 @@ class MealRequestApprovalJobService {
             (item) =>
               item.attemptCount >= env.MEAL_REQUEST_APPROVAL_MAX_ATTEMPTS,
           );
-      const failedItemIds = new Set(
-        permanentlyFailed.map((item) => item.id),
-      );
-      const retryable = items.filter(
-        (item) => !failedItemIds.has(item.id),
-      );
+      const failedItemIds = new Set(permanentlyFailed.map((item) => item.id));
+      const retryable = items.filter((item) => !failedItemIds.has(item.id));
       const now = new Date();
 
       if (permanentlyFailed.length > 0) {
-        const updated =
-          await mealRequestApprovalJobRepository.updateItems(
-            permanentlyFailed.map((item) => item.id),
-            {
-              status: MealRequestApprovalJobItemStatus.FAILED,
-              lockedBy: null,
-              lockToken: null,
-              lockedAt: null,
-              leaseExpiresAt: null,
-              lastError: this.getSafeError(error),
-            },
-            transaction,
-          );
+        const updated = await mealRequestApprovalJobRepository.updateItems(
+          permanentlyFailed.map((item) => item.id),
+          {
+            status: MealRequestApprovalJobItemStatus.FAILED,
+            lockedBy: null,
+            lockToken: null,
+            lockedAt: null,
+            leaseExpiresAt: null,
+            lastError: this.getSafeError(error),
+          },
+          transaction,
+        );
 
         if (updated !== permanentlyFailed.length) {
           throw new Error("Failed approval work changed unexpectedly.");
@@ -1092,9 +1080,7 @@ class MealRequestApprovalJobService {
       }
 
       if (retryable.length > 0) {
-        const attempt = Math.max(
-          ...retryable.map((item) => item.attemptCount),
-        );
+        const attempt = Math.max(...retryable.map((item) => item.attemptCount));
         const backoffMs = this.getRetryDelayMs(attempt);
 
         const updated = await mealRequestApprovalJobRepository.updateItems(
@@ -1154,10 +1140,7 @@ class MealRequestApprovalJobService {
     });
   }
 
-  private async completeIfDrained(
-    jobId: number,
-    transaction: Transaction,
-  ) {
+  private async completeIfDrained(jobId: number, transaction: Transaction) {
     const job = await mealRequestApprovalJobRepository.findJobForUpdate(
       jobId,
       transaction,
