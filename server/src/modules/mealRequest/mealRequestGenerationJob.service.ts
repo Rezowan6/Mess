@@ -195,8 +195,13 @@ class MealRequestGenerationJobService {
               notificationId: null,
               lastError: null,
               completedAt: null,
+              updatedAt: now,
             })),
-            { transaction, validate: true, ignoreDuplicates: true },
+            {
+              transaction,
+              validate: true,
+              ignoreDuplicates: true,
+            },
           );
 
           const completed =
