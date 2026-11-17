@@ -11,7 +11,7 @@ import { socketService } from "@/socket/socket.service.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { getAppDate } from "@/utils/date.util.js";
 import { logger } from "@/utils/logger.js";
-import { UniqueConstraintError } from "sequelize";
+import { UniqueConstraintError, QueryTypes } from "sequelize";
 import type { Transaction } from "sequelize";
 import { mealEntryGenerator } from "../mealEntry/mealEntry.generator.js";
 import { mealRequestRepository } from "./mealRequest.repository.js";
@@ -174,6 +174,54 @@ class MealRequestApprovalJobService {
     fromDate: Date;
     toDate: Date;
   }): Promise<number> {
+    interface MissingAdminCountRow {
+      missing_admin_count: number | string;
+    }
+
+    const missingAdminRows = await sequelize.query<MissingAdminCountRow>(
+      `
+    SELECT COUNT(*) AS missing_admin_count
+    FROM tenants t
+    INNER JOIN meal_sessions s
+      ON s.tenant_id = t.id
+      AND s.status = 'open'
+      AND s.deleted_at IS NULL
+      AND s.id = (
+        SELECT MIN(open_session.id)
+        FROM meal_sessions open_session
+        WHERE open_session.tenant_id = t.id
+          AND open_session.status = 'open'
+          AND open_session.deleted_at IS NULL
+      )
+    WHERE t.status = 'active'
+      AND t.deleted_at IS NULL
+      AND NOT EXISTS (
+        SELECT 1
+        FROM tenant_memberships tm
+        INNER JOIN users u ON u.id = tm.user_id
+        WHERE tm.tenant_id = t.id
+          AND tm.role = 'admin'
+          AND tm.status = 'active'
+          AND tm.deleted_at IS NULL
+          AND u.status = 'active'
+          AND u.deleted_at IS NULL
+      )
+  `,
+      {
+        type: QueryTypes.SELECT,
+      },
+    );
+
+    const missingAdminCount = Number(
+      missingAdminRows[0]?.missing_admin_count ?? 0,
+    );
+
+    if (missingAdminCount > 0) {
+      throw new Error(
+        `Meal automation cannot enqueue approval jobs: ${missingAdminCount} active tenant(s) have no active admin.`,
+      );
+    }
+
     const [, affectedRows] = await sequelize.query(
       `
       INSERT INTO meal_request_approval_jobs (
@@ -206,11 +254,25 @@ class MealRequestApprovalJobService {
         created_at,
         updated_at
       )
-      SELECT
-        t.id,
-        s.id,
-        NULL,
-        'ELIGIBLE',
+
+SELECT
+  t.id,
+  s.id,
+  (
+    SELECT tm.user_id
+    FROM tenant_memberships tm
+    INNER JOIN users u ON u.id = tm.user_id
+    WHERE tm.tenant_id = t.id
+      AND tm.role = 'admin'
+      AND tm.status = 'active'
+      AND tm.deleted_at IS NULL
+      AND u.status = 'active'
+      AND u.deleted_at IS NULL
+    ORDER BY tm.id ASC
+    LIMIT 1
+  ),
+  'ELIGIBLE',
+
         :fromDate,
         :toDate,
         CONCAT('auto-approval:', t.id, ':', s.id, ':', DATE(:fromDate)),
@@ -254,8 +316,8 @@ class MealRequestApprovalJobService {
     `,
       {
         replacements: {
-          fromDate: fromDate.toISOString().split("T")[0],
-          toDate: toDate.toISOString().split("T")[0],
+          fromDate: appTime(fromDate).format("YYYY-MM-DD"),
+          toDate: appTime(toDate).format("YYYY-MM-DD"),
         },
         type: "INSERT",
       },
