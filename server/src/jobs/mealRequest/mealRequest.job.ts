@@ -6,8 +6,10 @@ import { APP_TIMEZONE, appTime } from "@/configs/time.js";
 import { runMealRequestGeneration } from "./mealRequest.handler.js";
 import {
   getMealAutomationRunAt,
+  getNextMaghribTime,
   isMealAutomationDue,
   logMealAutomationSchedule,
+  MAGHRIB_DELAY_MINUTES,
 } from "@/jobs/mealRequest/mealRequest.time.js";
 import {
   canAcquireSchedulerLease,
@@ -104,7 +106,9 @@ const runSchedulerTick = async (): Promise<void> => {
     // 2. GENERATE meal requests for automationDate + 1 day (tomorrow's requests)
 
     const approvalDate = automationDate;
-    const generationDate = appTime(automationDate).add(1, "day").format("YYYY-MM-DD");
+    const generationDate = appTime(automationDate)
+      .add(1, "day")
+      .format("YYYY-MM-DD");
 
     // Enqueue approval job for today's requests (automationDate)
     await mealRequestApprovalJobService.enqueueForDateRange({
@@ -121,7 +125,9 @@ const runSchedulerTick = async (): Promise<void> => {
       { where: { lockKey: LOCK_KEY, lockedBy: SCHEDULER_ID } },
     );
     if (updated !== 1) {
-      throw new Error("Daily meal scheduler lease was lost before recording the run.");
+      throw new Error(
+        "Daily meal scheduler lease was lost before recording the run.",
+      );
     }
 
     logger.info(
@@ -153,6 +159,18 @@ const runSchedulerTick = async (): Promise<void> => {
 
 export const startMealRequestJob = (): void => {
   if (schedulerTask) return;
+  const nextRunAt = getNextMaghribTime();
+
+  logMealAutomationSchedule(nextRunAt);
+
+  logger.info(
+    {
+      nextRunAt: appTime(nextRunAt).format("YYYY-MM-DD HH:mm:ss"),
+      timezone: APP_TIMEZONE,
+      delayMinutes: MAGHRIB_DELAY_MINUTES,
+    },
+    "Next meal automation run time",
+  );
 
   logger.info(
     { timezone: APP_TIMEZONE, schedulerId: SCHEDULER_ID },

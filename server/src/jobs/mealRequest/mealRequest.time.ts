@@ -3,7 +3,7 @@ import { APP_TIMEZONE, appTime } from "@/configs/time.js";
 import { logger } from "@/utils/logger.js";
 import { CalculationMethod, Coordinates, PrayerTimes } from "adhan";
 
-const MAGHRIB_DELAY_MINUTES = 5;
+export const MAGHRIB_DELAY_MINUTES = 5;
 
 const getCalculationParameters = () => {
   switch (env.MAGHRIB_CALCULATION_METHOD) {
@@ -54,9 +54,24 @@ export const getMaghribTimeForDate = (date: Date | string): Date => {
 };
 
 export const getMealAutomationRunAt = (date: Date | string): Date => {
-  return appTime(getMaghribTimeForDate(date))
+  const runAt = appTime(getMaghribTimeForDate(date))
     .add(MAGHRIB_DELAY_MINUTES, "minute")
     .toDate();
+
+  logger.info(
+    {
+      date: appTime(date).format("YYYY-MM-DD"),
+      maghribTime: appTime(getMaghribTimeForDate(date)).format(
+        "YYYY-MM-DD HH:mm:ss",
+      ),
+      delayMinutes: MAGHRIB_DELAY_MINUTES,
+      runAt: appTime(runAt).format("YYYY-MM-DD HH:mm:ss"),
+      timezone: APP_TIMEZONE,
+    },
+    "Meal automation exact run time calculated",
+  );
+
+  return runAt;
 };
 
 export const getMealAutomationRunAtForTargetDate = (
@@ -90,17 +105,20 @@ export const getNextMaghribTime = (): Date => {
 };
 
 export const logMealAutomationSchedule = (runAt: Date): void => {
+  const runTime = appTime(runAt);
+
   logger.info(
     {
-      runAt: appTime(runAt).format("YYYY-MM-DD HH:mm:ss"),
+      runAt: runTime.format("YYYY-MM-DD HH:mm:ss"),
+      runAtTime: runTime.format("hh:mm A"),
       timezone: APP_TIMEZONE,
+      delayMinutes: MAGHRIB_DELAY_MINUTES,
       location: {
         latitude: env.APP_LOCATION_LATITUDE,
         longitude: env.APP_LOCATION_LONGITUDE,
       },
       calculationMethod: env.MAGHRIB_CALCULATION_METHOD,
-      delayMinutes: MAGHRIB_DELAY_MINUTES,
     },
-    "Meal automation Maghrib schedule calculated",
+    "Meal automation exact next run time",
   );
 };

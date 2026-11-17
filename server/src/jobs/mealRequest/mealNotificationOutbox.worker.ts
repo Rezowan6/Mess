@@ -15,7 +15,16 @@ import { pushService } from "@/modules/pushSubscription/push.service.js";
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { logger } from "@/utils/logger.js";
-import { recordWorkerHeartbeat, recordBatchThroughput, recordJobCompleted, recordJobFailed, createScopedMetrics, recordOutboxBacklog, recordNotificationPersistenceLatency, recordEventEmissionRate } from "@/utils/metrics.js";
+import {
+  recordWorkerHeartbeat,
+  recordBatchThroughput,
+  recordJobCompleted,
+  recordJobFailed,
+  createScopedMetrics,
+  recordOutboxBacklog,
+  recordNotificationPersistenceLatency,
+  recordEventEmissionRate,
+} from "@/utils/metrics.js";
 import {
   emitMealNotificationInvalidations,
   getMealNotificationRetryDelayMs,
@@ -38,29 +47,30 @@ let lastPushStartedAt = 0;
 const retryAt = (attempt: number): Date =>
   new Date(Date.now() + getMealNotificationRetryDelayMs(attempt));
 
-export const assertMealNotificationDatabaseVersion = async (): Promise<void> => {
-  const [rows] = await sequelize.query("SELECT VERSION() AS version", {
-    raw: true,
-  });
-  const version = (rows as Array<{ version?: string }>)[0]?.version;
-  const parsed = version?.match(/(\d+)\.(\d+)\.(\d+)/);
-  if (!version || !parsed) {
-    throw new Error("Unable to determine the database version.");
-  }
+export const assertMealNotificationDatabaseVersion =
+  async (): Promise<void> => {
+    const [rows] = await sequelize.query("SELECT VERSION() AS version", {
+      raw: true,
+    });
+    const version = (rows as Array<{ version?: string }>)[0]?.version;
+    const parsed = version?.match(/(\d+)\.(\d+)\.(\d+)/);
+    if (!version || !parsed) {
+      throw new Error("Unable to determine the database version.");
+    }
 
-  const major = Number(parsed[1]);
-  const minor = Number(parsed[2]);
-  const isMariaDb = version.toLowerCase().includes("mariadb");
-  const supportsSkipLocked = isMariaDb
-    ? major > 10 || (major === 10 && minor >= 6)
-    : major >= 8;
+    const major = Number(parsed[1]);
+    const minor = Number(parsed[2]);
+    const isMariaDb = version.toLowerCase().includes("mariadb");
+    const supportsSkipLocked = isMariaDb
+      ? major > 10 || (major === 10 && minor >= 6)
+      : major >= 8;
 
-  if (!supportsSkipLocked) {
-    throw new Error(
-      `Meal notification workers require MySQL 8.0+ or MariaDB 10.6+ for SKIP LOCKED; found ${version}.`,
-    );
-  }
-};
+    if (!supportsSkipLocked) {
+      throw new Error(
+        `Meal notification workers require MySQL 8.0+ or MariaDB 10.6+ for SKIP LOCKED; found ${version}.`,
+      );
+    }
+  };
 
 const claimPersistenceBatch = async (workerId: string) =>
   sequelize.transaction(async (transaction) => {
@@ -123,13 +133,15 @@ const persistNotificationBatch = async (
   if (events.length === 0) return;
 
   await sequelize.transaction(async (transaction) => {
+    const now = new Date();
     const eventIds = events.map((event) => event.id);
+
     const lockedEvents = await MealRequestNotificationOutbox.findAll({
       where: {
         id: { [Op.in]: eventIds },
         status: OutboxStatus.PROCESSING,
         lockedBy: workerId,
-        leaseExpiresAt: { [Op.gt]: new Date() },
+        leaseExpiresAt: { [Op.gt]: now },
       },
       order: [["id", "ASC"]],
       transaction,
@@ -140,55 +152,84 @@ const persistNotificationBatch = async (
       throw new Error("Meal notification persistence lease was lost.");
     }
 
-    await NotificationModel.bulkCreate(
-      lockedEvents.map((event) => ({
-        title: event.title,
-        message: event.message,
-        type: event.notificationType,
-        sourceEventKey: event.eventKey,
-        isRead: false,
-        tenantId: event.tenantId,
-        mealSessionId: event.mealSessionId,
-        userId: event.userId,
-        createdBy: event.actorId,
-      })),
-      { transaction, validate: true, ignoreDuplicates: true },
-    );
+    const notificationIdByEventKey = new Map<string, number>();
 
-    const notifications = await NotificationModel.findAll({
-      where: {
-        sourceEventKey: { [Op.in]: lockedEvents.map((event) => event.eventKey) },
-      },
-      attributes: ["id", "sourceEventKey"],
-      transaction,
-    });
-    const notificationIdByEventKey = new Map(
-      notifications.map((notification) => [
-        notification.sourceEventKey,
-        notification.id,
-      ]),
-    );
+    for (const event of lockedEvents) {
+      let notification = await NotificationModel.findOne({
+        where: {
+          sourceEventKey: event.eventKey,
+        },
+        attributes: ["id", "sourceEventKey", "deletedAt"],
+        paranoid: false,
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!notification) {
+        notification = await NotificationModel.create(
+          {
+            title: event.title,
+            message: event.message,
+            type: event.notificationType,
+            sourceEventKey: event.eventKey,
+            isRead: false,
+            tenantId: event.tenantId,
+            mealSessionId: event.mealSessionId,
+            userId: event.userId,
+            createdBy: event.actorId,
+          },
+          {
+            transaction,
+            validate: true,
+          },
+        );
+      } else if (notification.deletedAt) {
+        await notification.restore({ transaction });
+      }
+
+      if (!notification.id) {
+        throw new Error(
+          `Notification ID was not available for outbox event ${event.eventKey}.`,
+        );
+      }
+
+      notificationIdByEventKey.set(event.eventKey, notification.id);
+    }
 
     for (const event of lockedEvents) {
       const notificationId = notificationIdByEventKey.get(event.eventKey);
+
       if (!notificationId) {
         throw new Error(
           `Notification for outbox event ${event.eventKey} was not persisted.`,
         );
       }
 
-      await event.update(
+      const [updatedCount] = await MealRequestNotificationOutbox.update(
         {
           status: OutboxStatus.COMPLETED,
           notificationId,
-          completedAt: new Date(),
+          completedAt: now,
           lockedBy: null,
           lockedAt: null,
           leaseExpiresAt: null,
           lastError: null,
         },
-        { transaction },
+        {
+          where: {
+            id: event.id,
+            status: OutboxStatus.PROCESSING,
+            lockedBy: workerId,
+          },
+          transaction,
+        },
       );
+
+      if (updatedCount !== 1) {
+        throw new Error(
+          `Meal notification outbox event ${event.eventKey} could not be completed.`,
+        );
+      }
     }
   });
 };
@@ -226,7 +267,11 @@ const recordPersistenceFailure = async (
 
 const processPersistenceBatch = async (): Promise<void> => {
   const workerId = `${workerPrefix}:${randomUUID()}`;
-  const m = createScopedMetrics({ workerId, jobType: "notification", operation: "persistence" });
+  const m = createScopedMetrics({
+    workerId,
+    jobType: "notification",
+    operation: "persistence",
+  });
   let events: MealRequestNotificationOutbox[] = [];
 
   const startTime = Date.now();
@@ -265,7 +310,8 @@ const claimChannelBatch = async (
 ): Promise<MealRequestNotificationOutbox[]> =>
   sequelize.transaction(async (transaction) => {
     const now = new Date();
-    const statusField = channel === "realtime" ? "realtimeStatus" : "pushStatus";
+    const statusField =
+      channel === "realtime" ? "realtimeStatus" : "pushStatus";
     const availableField =
       channel === "realtime" ? "realtimeAvailableAt" : "pushAvailableAt";
     const leaseField =
@@ -281,7 +327,10 @@ const claimChannelBatch = async (
         status: OutboxStatus.COMPLETED,
         notificationId: { [Op.ne]: null },
         [Op.or]: [
-          { [statusField]: ChannelStatus.PENDING, [availableField]: { [Op.lte]: now } },
+          {
+            [statusField]: ChannelStatus.PENDING,
+            [availableField]: { [Op.lte]: now },
+          },
           {
             [statusField]: ChannelStatus.PROCESSING,
             [leaseField]: { [Op.lte]: now },
@@ -340,30 +389,36 @@ const renewChannelLease = (
   const leaseField =
     channel === "realtime" ? "realtimeLeaseExpiresAt" : "pushLeaseExpiresAt";
   let renewal: Promise<void> | null = null;
-  const timer = setInterval(() => {
-    if (renewal) return;
-    renewal = MealRequestNotificationOutbox.update(
-      { [leaseField]: new Date(Date.now() + lockMs) },
-      {
-        where: {
-          id: { [Op.in]: ids },
-          [statusField]: ChannelStatus.PROCESSING,
-          [ownerField]: workerId,
+  const timer = setInterval(
+    () => {
+      if (renewal) return;
+      renewal = MealRequestNotificationOutbox.update(
+        { [leaseField]: new Date(Date.now() + lockMs) },
+        {
+          where: {
+            id: { [Op.in]: ids },
+            [statusField]: ChannelStatus.PROCESSING,
+            [ownerField]: workerId,
+          },
         },
-      },
-    )
-      .then(([updated]) => {
-        if (updated !== ids.length) {
-          throw new Error(`Meal notification ${channel} lease was lost.`);
-        }
-      })
-      .catch((error: unknown) => {
-        logger.error({ error, workerId, channel }, "Notification lease renewal failed");
-      })
-      .finally(() => {
-        renewal = null;
-      });
-  }, Math.max(1_000, Math.floor(lockMs / 3)));
+      )
+        .then(([updated]) => {
+          if (updated !== ids.length) {
+            throw new Error(`Meal notification ${channel} lease was lost.`);
+          }
+        })
+        .catch((error: unknown) => {
+          logger.error(
+            { error, workerId, channel },
+            "Notification lease renewal failed",
+          );
+        })
+        .finally(() => {
+          renewal = null;
+        });
+    },
+    Math.max(1_000, Math.floor(lockMs / 3)),
+  );
 
   return async () => {
     clearInterval(timer);
@@ -417,7 +472,11 @@ const recordChannelFailure = async (
 
 const processRealtimeBatch = async (): Promise<void> => {
   const workerId = `${workerPrefix}:realtime:${randomUUID()}`;
-  const m = createScopedMetrics({ workerId, jobType: "notification", operation: "realtime" });
+  const m = createScopedMetrics({
+    workerId,
+    jobType: "notification",
+    operation: "realtime",
+  });
   const events = await claimChannelBatch("realtime", workerId, batchSize);
   if (events.length === 0) return;
   const stopRenewal = renewChannelLease("realtime", events, workerId);
@@ -465,7 +524,10 @@ const processRealtimeBatch = async (): Promise<void> => {
     m.recordBatchThroughput("realtime", 0, durationMs);
     recordJobFailed("notification", { workerId, operation: "realtime" });
     await recordChannelFailure("realtime", events, workerId, error);
-    logger.error({ error, workerId }, "Meal notification realtime delivery failed");
+    logger.error(
+      { error, workerId },
+      "Meal notification realtime delivery failed",
+    );
   } finally {
     await stopRenewal();
   }
@@ -482,12 +544,12 @@ const waitForPushSlot = async (): Promise<void> => {
 
 const processPushBatch = async (): Promise<void> => {
   const workerId = `${workerPrefix}:push:${randomUUID()}`;
-  const m = createScopedMetrics({ workerId, jobType: "notification", operation: "push" });
-  const events = await claimChannelBatch(
-    "push",
+  const m = createScopedMetrics({
     workerId,
-    1,
-  );
+    jobType: "notification",
+    operation: "push",
+  });
+  const events = await claimChannelBatch("push", workerId, 1);
   if (events.length === 0) return;
   const stopRenewal = renewChannelLease("push", events, workerId);
   const failedEvents: MealRequestNotificationOutbox[] = [];
@@ -542,7 +604,11 @@ const processPushBatch = async (): Promise<void> => {
     }
 
     const durationMs = Date.now() - startTime;
-    m.recordBatchThroughput("push", events.length - failedEvents.length, durationMs);
+    m.recordBatchThroughput(
+      "push",
+      events.length - failedEvents.length,
+      durationMs,
+    );
     recordJobCompleted("notification", { workerId, operation: "push" });
   } catch (error) {
     const durationMs = Date.now() - startTime;
@@ -578,7 +644,10 @@ const startWorker = (
       )
         .then(() => undefined)
         .catch((error: unknown) => {
-          logger.error({ error, worker: name }, "Meal notification worker failed");
+          logger.error(
+            { error, worker: name },
+            "Meal notification worker failed",
+          );
         })
         .finally(() => {
           if (name === "meal-notification-persistence") persistenceCycle = null;
@@ -629,11 +698,12 @@ const stopWorker = async (
   if (cycle) await cycle;
 };
 
-export const stopMealNotificationPersistenceWorker = async (): Promise<void> => {
-  const task = persistenceTask;
-  persistenceTask = null;
-  await stopWorker(task, persistenceCycle);
-};
+export const stopMealNotificationPersistenceWorker =
+  async (): Promise<void> => {
+    const task = persistenceTask;
+    persistenceTask = null;
+    await stopWorker(task, persistenceCycle);
+  };
 
 export const stopMealNotificationPushWorker = async (): Promise<void> => {
   const task = pushTask;
