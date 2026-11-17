@@ -438,7 +438,7 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
       tenantId: number;
       mealSessionId: number;
       requestIds: number[];
-      managerId: number | null;
+      managerId: number;
       approvedAt: Date;
     },
     transaction: Transaction,
