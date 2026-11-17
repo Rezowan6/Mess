@@ -195,6 +195,7 @@ class MealRequestGenerationJobService {
               notificationId: null,
               lastError: null,
               completedAt: null,
+              createdAt: now,
               updatedAt: now,
             })),
             {
