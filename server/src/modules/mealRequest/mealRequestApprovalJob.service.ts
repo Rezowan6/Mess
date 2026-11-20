@@ -32,6 +32,7 @@ import { mealSessionRepository } from "../mealSession/mealSession.repository.js"
 import { mealRequestNotificationOutboxRepository } from "./mealRequestNotificationOutbox.repository.js";
 import { buildMealRequestNotificationEvent } from "./mealRequestNotification.logic.js";
 import { MealRequestNotificationEventType } from "./mealRequestNotification.constants.js";
+import { membershipRepository } from "@/modules/tenantMembership/tenantMembership.repository.js";
 
 const SAFE_RETRY_ERROR = "Approval batch failed and will be retried.";
 const MAX_LAST_ERROR_LENGTH = 500;
@@ -945,6 +946,19 @@ SELECT
           transaction,
           { batchSize: env.MEAL_REQUEST_APPROVAL_BATCH_SIZE },
         );
+        const activeAdmin = await membershipRepository.findAnyActiveAdmin(
+          job.tenantId,
+          transaction,
+        );
+
+        if (!activeAdmin) {
+          throw new Error(`No active admin found for tenant ${job.tenantId}.`);
+        }
+
+        const notificationActorId = job.initiatedBy ?? activeAdmin.userId;
+
+        const notificationActorType = job.initiatedBy ? "user" : "system";
+
         await mealRequestNotificationOutboxRepository.enqueue(
           requests.map((request) =>
             buildMealRequestNotificationEvent({
@@ -954,8 +968,8 @@ SELECT
               mealSessionId: request.mealSessionId,
               userId: request.userId,
               targetDate: appTime(request.date).format("YYYY-MM-DD"),
-              actorId: job.initiatedBy,
-              actorType: "user",
+              actorId: notificationActorId,
+              actorType: notificationActorType,
             }),
           ),
           transaction,

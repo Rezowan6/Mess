@@ -162,10 +162,16 @@ class MealRequestGenerationJobService {
               "Pending meal requests changed before automatic approval.",
             );
           }
-          const automationActorId = await this.getAutomationActorId(
+          const activeAdmin = await membershipRepository.findAnyActiveAdmin(
             job.tenantId,
             transaction,
           );
+
+          if (!activeAdmin) {
+            throw new Error(
+              `No active admin found for tenant ${job.tenantId}.`,
+            );
+          }
 
           await mealRequestNotificationOutboxRepository.enqueue(
             pendingRequests.map((request) =>
@@ -176,7 +182,7 @@ class MealRequestGenerationJobService {
                 mealSessionId: request.mealSessionId,
                 userId: request.userId,
                 targetDate: appTime(request.date).format("YYYY-MM-DD"),
-                actorId: automationActorId,
+                actorId: activeAdmin.userId,
                 actorType: "system",
               }),
             ),
@@ -316,10 +322,16 @@ class MealRequestGenerationJobService {
         }
 
         if (createdRequests.length > 0) {
-          const automationActorId = await this.getAutomationActorId(
+          const activeAdmin = await membershipRepository.findAnyActiveAdmin(
             job.tenantId,
             transaction,
           );
+
+          if (!activeAdmin) {
+            throw new Error(
+              `No active admin found for tenant ${job.tenantId}.`,
+            );
+          }
           await mealRequestNotificationOutboxRepository.enqueue(
             createdRequests.map((request) =>
               buildMealRequestNotificationEvent({
@@ -329,7 +341,7 @@ class MealRequestGenerationJobService {
                 mealSessionId: request.mealSessionId,
                 userId: request.userId,
                 targetDate: appTime(request.date).format("YYYY-MM-DD"),
-                actorId: automationActorId,
+                actorId: activeAdmin.userId,
                 actorType: "system",
               }),
             ),

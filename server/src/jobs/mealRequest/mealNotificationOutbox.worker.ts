@@ -30,6 +30,7 @@ import {
   getMealNotificationRetryDelayMs,
   shouldRetryMealNotificationPush,
 } from "@/modules/mealRequest/mealRequestNotification.logic.js";
+import { membershipRepository } from "@/modules/tenantMembership/tenantMembership.repository.js";
 
 const workerPrefix = `${hostname().slice(0, 32)}:${process.pid}`;
 const lockMs = env.MEAL_NOTIFICATION_LOCK_SECONDS * 1_000;
@@ -188,6 +189,30 @@ const persistNotificationBatch = async (
   await withDeadlockRetry(() =>
     sequelize.transaction(async (transaction) => {
       const now = new Date();
+      const adminIdByTenantId = new Map<number, number>();
+
+      const getNotificationActorId = async (
+        tenantId: number,
+      ): Promise<number> => {
+        const cachedAdminId = adminIdByTenantId.get(tenantId);
+
+        if (cachedAdminId !== undefined) {
+          return cachedAdminId;
+        }
+
+        const activeAdmin = await membershipRepository.findAnyActiveAdmin(
+          tenantId,
+          transaction,
+        );
+
+        if (!activeAdmin) {
+          throw new Error(`No active admin found for tenant ${tenantId}.`);
+        }
+
+        adminIdByTenantId.set(tenantId, activeAdmin.userId);
+
+        return activeAdmin.userId;
+      };
       const eventIds = events.map((event) => event.id);
 
       const lockedEvents = await MealRequestNotificationOutbox.findAll({
@@ -230,7 +255,8 @@ const persistNotificationBatch = async (
               tenantId: event.tenantId,
               mealSessionId: event.mealSessionId,
               userId: event.userId,
-              createdBy: event.actorId,
+              createdBy:
+                event.actorId ?? (await getNotificationActorId(event.tenantId)),
             },
             {
               transaction,
