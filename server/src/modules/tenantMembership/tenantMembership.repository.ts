@@ -137,6 +137,21 @@ export class TenantMembershipRepository extends BaseRepository<TenantMembership>
       transaction: transaction ?? null,
     });
   }
+
+  async findAnyActiveAdmin(
+    tenantId: number,
+    transaction: Transaction | null = null,
+  ) {
+    return this.findOneWithOptions({
+      where: {
+        tenantId,
+        status: MemberStatus.ACTIVE,
+        role: MemberRole.ADMIN,
+      },
+      order: [["id", "ASC"]],
+      transaction: transaction ?? null,
+    });
+  }
 }
 
 export const membershipRepository = new TenantMembershipRepository();

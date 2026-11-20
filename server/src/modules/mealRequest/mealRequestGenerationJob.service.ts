@@ -27,6 +27,7 @@ import { MealRequestAutomationOutbox } from "./mealRequestAutomationOutbox.model
 import { getMealAutomationRunAtForTargetDate } from "@/jobs/mealRequest/mealRequest.time.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { ApiError } from "../invite/index.js";
+import { membershipRepository } from "@/modules/tenantMembership/tenantMembership.repository.js";
 
 interface ProcessedGenerationBatch {
   tenantId: number;
@@ -161,6 +162,10 @@ class MealRequestGenerationJobService {
               "Pending meal requests changed before automatic approval.",
             );
           }
+          const automationActorId = await this.getAutomationActorId(
+            job.tenantId,
+            transaction,
+          );
 
           await mealRequestNotificationOutboxRepository.enqueue(
             pendingRequests.map((request) =>
@@ -171,7 +176,7 @@ class MealRequestGenerationJobService {
                 mealSessionId: request.mealSessionId,
                 userId: request.userId,
                 targetDate: appTime(request.date).format("YYYY-MM-DD"),
-                actorId: null,
+                actorId: automationActorId,
                 actorType: "system",
               }),
             ),
@@ -311,6 +316,10 @@ class MealRequestGenerationJobService {
         }
 
         if (createdRequests.length > 0) {
+          const automationActorId = await this.getAutomationActorId(
+            job.tenantId,
+            transaction,
+          );
           await mealRequestNotificationOutboxRepository.enqueue(
             createdRequests.map((request) =>
               buildMealRequestNotificationEvent({
@@ -320,7 +329,7 @@ class MealRequestGenerationJobService {
                 mealSessionId: request.mealSessionId,
                 userId: request.userId,
                 targetDate: appTime(request.date).format("YYYY-MM-DD"),
-                actorId: null,
+                actorId: automationActorId,
                 actorType: "system",
               }),
             ),
@@ -493,6 +502,24 @@ class MealRequestGenerationJobService {
         { transaction },
       );
     });
+  }
+
+  private async getAutomationActorId(
+    tenantId: number,
+    transaction: Transaction,
+  ): Promise<number> {
+    const admin = await membershipRepository.findAnyActiveAdmin(
+      tenantId,
+      transaction,
+    );
+
+    if (!admin) {
+      throw new Error(
+        `No active admin found for tenant ${tenantId}. Meal automation notification cannot be created.`,
+      );
+    }
+
+    return admin.userId;
   }
 
   async retryFailedJob({

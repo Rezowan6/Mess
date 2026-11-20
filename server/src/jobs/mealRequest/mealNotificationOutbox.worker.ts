@@ -44,6 +44,57 @@ let pushCycle: Promise<void> | null = null;
 let realtimeCycle: Promise<void> | null = null;
 let lastPushStartedAt = 0;
 
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+const isDeadlockError = (error: unknown): boolean => {
+  const value = error as {
+    code?: string;
+    errno?: number;
+    parent?: { code?: string; errno?: number };
+    original?: { code?: string; errno?: number };
+  };
+
+  return (
+    value.code === "ER_LOCK_DEADLOCK" ||
+    value.errno === 1213 ||
+    value.parent?.code === "ER_LOCK_DEADLOCK" ||
+    value.parent?.errno === 1213 ||
+    value.original?.code === "ER_LOCK_DEADLOCK" ||
+    value.original?.errno === 1213
+  );
+};
+
+const withDeadlockRetry = async <T>(
+  operation: () => Promise<T>,
+  maxRetries = 4,
+): Promise<T> => {
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!isDeadlockError(error) || attempt === maxRetries) {
+        throw error;
+      }
+
+      const backoffMs = 100 * 2 ** attempt + Math.floor(Math.random() * 100);
+
+      logger.warn(
+        {
+          attempt: attempt + 1,
+          maxRetries,
+          backoffMs,
+        },
+        "Database deadlock detected; retrying notification transaction",
+      );
+
+      await sleep(backoffMs);
+    }
+  }
+
+  throw new Error("Notification transaction retry limit exceeded.");
+};
+
 const retryAt = (attempt: number): Date =>
   new Date(Date.now() + getMealNotificationRetryDelayMs(attempt));
 
@@ -73,58 +124,60 @@ export const assertMealNotificationDatabaseVersion =
   };
 
 const claimPersistenceBatch = async (workerId: string) =>
-  sequelize.transaction(async (transaction) => {
-    const now = new Date();
-    const events = await MealRequestNotificationOutbox.findAll({
-      where: {
-        [Op.or]: [
-          { status: OutboxStatus.PENDING, availableAt: { [Op.lte]: now } },
-          {
-            status: OutboxStatus.PROCESSING,
-            leaseExpiresAt: { [Op.lte]: now },
-          },
-        ],
-      },
-      order: [["id", "ASC"]],
-      limit: batchSize,
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-      skipLocked: true,
-    });
+  withDeadlockRetry(() =>
+    sequelize.transaction(async (transaction) => {
+      const now = new Date();
+      const events = await MealRequestNotificationOutbox.findAll({
+        where: {
+          [Op.or]: [
+            { status: OutboxStatus.PENDING, availableAt: { [Op.lte]: now } },
+            {
+              status: OutboxStatus.PROCESSING,
+              leaseExpiresAt: { [Op.lte]: now },
+            },
+          ],
+        },
+        order: [["id", "ASC"]],
+        limit: batchSize,
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+        skipLocked: true,
+      });
 
-    const claimed = [];
-    for (const event of events) {
-      if (event.attempts >= maxAttempts) {
+      const claimed = [];
+      for (const event of events) {
+        if (event.attempts >= maxAttempts) {
+          await event.update(
+            {
+              status: OutboxStatus.FAILED,
+              lockedBy: null,
+              lockedAt: null,
+              leaseExpiresAt: null,
+              lastError: "Maximum notification persistence attempts exceeded.",
+              completedAt: now,
+            },
+            { transaction },
+          );
+          continue;
+        }
+
         await event.update(
           {
-            status: OutboxStatus.FAILED,
-            lockedBy: null,
-            lockedAt: null,
-            leaseExpiresAt: null,
-            lastError: "Maximum notification persistence attempts exceeded.",
-            completedAt: now,
+            status: OutboxStatus.PROCESSING,
+            attempts: event.attempts + 1,
+            lockedBy: workerId,
+            lockedAt: now,
+            leaseExpiresAt: new Date(now.getTime() + lockMs),
+            lastError: null,
           },
           { transaction },
         );
-        continue;
+        claimed.push(event);
       }
 
-      await event.update(
-        {
-          status: OutboxStatus.PROCESSING,
-          attempts: event.attempts + 1,
-          lockedBy: workerId,
-          lockedAt: now,
-          leaseExpiresAt: new Date(now.getTime() + lockMs),
-          lastError: null,
-        },
-        { transaction },
-      );
-      claimed.push(event);
-    }
-
-    return claimed;
-  });
+      return claimed;
+    }),
+  );
 
 const persistNotificationBatch = async (
   events: MealRequestNotificationOutbox[],
@@ -132,106 +185,108 @@ const persistNotificationBatch = async (
 ): Promise<void> => {
   if (events.length === 0) return;
 
-  await sequelize.transaction(async (transaction) => {
-    const now = new Date();
-    const eventIds = events.map((event) => event.id);
+  await withDeadlockRetry(() =>
+    sequelize.transaction(async (transaction) => {
+      const now = new Date();
+      const eventIds = events.map((event) => event.id);
 
-    const lockedEvents = await MealRequestNotificationOutbox.findAll({
-      where: {
-        id: { [Op.in]: eventIds },
-        status: OutboxStatus.PROCESSING,
-        lockedBy: workerId,
-        leaseExpiresAt: { [Op.gt]: now },
-      },
-      order: [["id", "ASC"]],
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-    });
-
-    if (lockedEvents.length !== events.length) {
-      throw new Error("Meal notification persistence lease was lost.");
-    }
-
-    const notificationIdByEventKey = new Map<string, number>();
-
-    for (const event of lockedEvents) {
-      let notification = await NotificationModel.findOne({
+      const lockedEvents = await MealRequestNotificationOutbox.findAll({
         where: {
-          sourceEventKey: event.eventKey,
+          id: { [Op.in]: eventIds },
+          status: OutboxStatus.PROCESSING,
+          lockedBy: workerId,
+          leaseExpiresAt: { [Op.gt]: now },
         },
-        attributes: ["id", "sourceEventKey", "deletedAt"],
-        paranoid: false,
+        order: [["id", "ASC"]],
         transaction,
         lock: transaction.LOCK.UPDATE,
       });
 
-      if (!notification) {
-        notification = await NotificationModel.create(
-          {
-            title: event.title,
-            message: event.message,
-            type: event.notificationType,
-            sourceEventKey: event.eventKey,
-            isRead: false,
-            tenantId: event.tenantId,
-            mealSessionId: event.mealSessionId,
-            userId: event.userId,
-            createdBy: event.actorId,
-          },
-          {
-            transaction,
-            validate: true,
-          },
-        );
-      } else if (notification.deletedAt) {
-        await notification.restore({ transaction });
+      if (lockedEvents.length !== events.length) {
+        throw new Error("Meal notification persistence lease was lost.");
       }
 
-      if (!notification.id) {
-        throw new Error(
-          `Notification ID was not available for outbox event ${event.eventKey}.`,
-        );
-      }
+      const notificationIdByEventKey = new Map<string, number>();
 
-      notificationIdByEventKey.set(event.eventKey, notification.id);
-    }
-
-    for (const event of lockedEvents) {
-      const notificationId = notificationIdByEventKey.get(event.eventKey);
-
-      if (!notificationId) {
-        throw new Error(
-          `Notification for outbox event ${event.eventKey} was not persisted.`,
-        );
-      }
-
-      const [updatedCount] = await MealRequestNotificationOutbox.update(
-        {
-          status: OutboxStatus.COMPLETED,
-          notificationId,
-          completedAt: now,
-          lockedBy: null,
-          lockedAt: null,
-          leaseExpiresAt: null,
-          lastError: null,
-        },
-        {
+      for (const event of lockedEvents) {
+        let notification = await NotificationModel.findOne({
           where: {
-            id: event.id,
-            status: OutboxStatus.PROCESSING,
-            lockedBy: workerId,
+            sourceEventKey: event.eventKey,
           },
+          attributes: ["id", "sourceEventKey", "deletedAt"],
+          paranoid: false,
           transaction,
-        },
-      );
+          lock: transaction.LOCK.UPDATE,
+        });
 
-      if (updatedCount !== 1) {
-        throw new Error(
-          `Meal notification outbox event ${event.eventKey} could not be completed.`,
-        );
+        if (!notification) {
+          notification = await NotificationModel.create(
+            {
+              title: event.title,
+              message: event.message,
+              type: event.notificationType,
+              sourceEventKey: event.eventKey,
+              isRead: false,
+              tenantId: event.tenantId,
+              mealSessionId: event.mealSessionId,
+              userId: event.userId,
+              createdBy: event.actorId,
+            },
+            {
+              transaction,
+              validate: true,
+            },
+          );
+        } else if (notification.deletedAt) {
+          await notification.restore({ transaction });
+        }
+
+        if (!notification.id) {
+          throw new Error(
+            `Notification ID was not available for outbox event ${event.eventKey}.`,
+          );
+        }
+
+        notificationIdByEventKey.set(event.eventKey, notification.id);
       }
-    }
-  });
+
+      for (const event of lockedEvents) {
+        const notificationId = notificationIdByEventKey.get(event.eventKey);
+
+        if (!notificationId) {
+          throw new Error(
+            `Notification for outbox event ${event.eventKey} was not persisted.`,
+          );
+        }
+
+        const [updatedCount] = await MealRequestNotificationOutbox.update(
+          {
+            status: OutboxStatus.COMPLETED,
+            notificationId,
+            completedAt: now,
+            lockedBy: null,
+            lockedAt: null,
+            leaseExpiresAt: null,
+            lastError: null,
+          },
+          {
+            where: {
+              id: event.id,
+              status: OutboxStatus.PROCESSING,
+              lockedBy: workerId,
+            },
+            transaction,
+          },
+        );
+
+        if (updatedCount !== 1) {
+          throw new Error(
+            `Meal notification outbox event ${event.eventKey} could not be completed.`,
+          );
+        }
+      }
+    }),
+  );
 };
 
 const recordPersistenceFailure = async (
@@ -308,74 +363,78 @@ const claimChannelBatch = async (
   workerId: string,
   limit: number,
 ): Promise<MealRequestNotificationOutbox[]> =>
-  sequelize.transaction(async (transaction) => {
-    const now = new Date();
-    const statusField =
-      channel === "realtime" ? "realtimeStatus" : "pushStatus";
-    const availableField =
-      channel === "realtime" ? "realtimeAvailableAt" : "pushAvailableAt";
-    const leaseField =
-      channel === "realtime" ? "realtimeLeaseExpiresAt" : "pushLeaseExpiresAt";
-    const attemptsField =
-      channel === "realtime" ? "realtimeAttempts" : "pushAttempts";
-    const lockedByField =
-      channel === "realtime" ? "realtimeLockedBy" : "pushLockedBy";
-    const lockedAtField =
-      channel === "realtime" ? "realtimeLockedAt" : "pushLockedAt";
-    const events = await MealRequestNotificationOutbox.findAll({
-      where: {
-        status: OutboxStatus.COMPLETED,
-        notificationId: { [Op.ne]: null },
-        [Op.or]: [
-          {
-            [statusField]: ChannelStatus.PENDING,
-            [availableField]: { [Op.lte]: now },
-          },
-          {
-            [statusField]: ChannelStatus.PROCESSING,
-            [leaseField]: { [Op.lte]: now },
-          },
-        ],
-      },
-      order: [["id", "ASC"]],
-      limit,
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-      skipLocked: true,
-    });
+  withDeadlockRetry(() =>
+    sequelize.transaction(async (transaction) => {
+      const now = new Date();
+      const statusField =
+        channel === "realtime" ? "realtimeStatus" : "pushStatus";
+      const availableField =
+        channel === "realtime" ? "realtimeAvailableAt" : "pushAvailableAt";
+      const leaseField =
+        channel === "realtime"
+          ? "realtimeLeaseExpiresAt"
+          : "pushLeaseExpiresAt";
+      const attemptsField =
+        channel === "realtime" ? "realtimeAttempts" : "pushAttempts";
+      const lockedByField =
+        channel === "realtime" ? "realtimeLockedBy" : "pushLockedBy";
+      const lockedAtField =
+        channel === "realtime" ? "realtimeLockedAt" : "pushLockedAt";
+      const events = await MealRequestNotificationOutbox.findAll({
+        where: {
+          status: OutboxStatus.COMPLETED,
+          notificationId: { [Op.ne]: null },
+          [Op.or]: [
+            {
+              [statusField]: ChannelStatus.PENDING,
+              [availableField]: { [Op.lte]: now },
+            },
+            {
+              [statusField]: ChannelStatus.PROCESSING,
+              [leaseField]: { [Op.lte]: now },
+            },
+          ],
+        },
+        order: [["id", "ASC"]],
+        limit,
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+        skipLocked: true,
+      });
 
-    const claimed: MealRequestNotificationOutbox[] = [];
-    for (const event of events) {
-      const attempts = event[attemptsField];
-      if (attempts >= maxAttempts) {
+      const claimed: MealRequestNotificationOutbox[] = [];
+      for (const event of events) {
+        const attempts = event[attemptsField];
+        if (attempts >= maxAttempts) {
+          await event.update(
+            {
+              [statusField]: ChannelStatus.FAILED,
+              [lockedByField]: null,
+              [lockedAtField]: null,
+              [leaseField]: null,
+              [`${channel}LastError`]: `Maximum ${channel} delivery attempts exceeded.`,
+            },
+            { transaction },
+          );
+          continue;
+        }
+
         await event.update(
           {
-            [statusField]: ChannelStatus.FAILED,
-            [lockedByField]: null,
-            [lockedAtField]: null,
-            [leaseField]: null,
-            [`${channel}LastError`]: `Maximum ${channel} delivery attempts exceeded.`,
+            [statusField]: ChannelStatus.PROCESSING,
+            [attemptsField]: attempts + 1,
+            [lockedByField]: workerId,
+            [lockedAtField]: now,
+            [leaseField]: new Date(now.getTime() + lockMs),
+            [`${channel}LastError`]: null,
           },
           { transaction },
         );
-        continue;
+        claimed.push(event);
       }
-
-      await event.update(
-        {
-          [statusField]: ChannelStatus.PROCESSING,
-          [attemptsField]: attempts + 1,
-          [lockedByField]: workerId,
-          [lockedAtField]: now,
-          [leaseField]: new Date(now.getTime() + lockMs),
-          [`${channel}LastError`]: null,
-        },
-        { transaction },
-      );
-      claimed.push(event);
-    }
-    return claimed;
-  });
+      return claimed;
+    }),
+  );
 
 const renewChannelLease = (
   channel: "realtime" | "push",
