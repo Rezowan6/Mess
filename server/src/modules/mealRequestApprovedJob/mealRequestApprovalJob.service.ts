@@ -14,7 +14,7 @@ import { logger } from "@/utils/logger.js";
 import { UniqueConstraintError, QueryTypes } from "sequelize";
 import type { Transaction } from "sequelize";
 import { mealEntryGenerator } from "../mealEntry/mealEntry.generator.js";
-import { mealRequestRepository } from "./mealRequest.repository.js";
+import { mealRequestRepository } from "../mealRequest/mealRequest.repository.js";
 import { calculateApprovalJobProgress } from "./mealRequestApprovalJob.progress.js";
 import {
   IEnqueueMealRequestApprovalJob,
@@ -29,9 +29,9 @@ import {
 } from "./mealRequestApprovalJob.repository.js";
 import { MealRequestApprovalJob } from "./mealRequestApprovalJob.model.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
-import { mealRequestNotificationOutboxRepository } from "./mealRequestNotificationOutbox.repository.js";
-import { buildMealRequestNotificationEvent } from "./mealRequestNotification.logic.js";
-import { MealRequestNotificationEventType } from "./mealRequestNotification.constants.js";
+import { mealRequestNotificationOutboxRepository } from "../mealRequest/mealRequestNotificationOutbox.repository.js";
+import { buildMealRequestNotificationEvent } from "../mealRequest/mealRequestNotification.logic.js";
+import { MealRequestNotificationEventType } from "../mealRequest/mealRequestNotification.constants.js";
 import { membershipRepository } from "@/modules/tenantMembership/tenantMembership.repository.js";
 
 const SAFE_RETRY_ERROR = "Approval batch failed and will be retried.";

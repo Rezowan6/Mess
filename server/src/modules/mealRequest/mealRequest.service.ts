@@ -15,8 +15,8 @@ import { UniqueConstraintError } from "sequelize";
 import { mealEntryGenerator } from "../mealEntry/mealEntry.generator.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { MealRequest } from "./mealRequest.model.js";
-import { mealRequestApprovalJobService } from "./mealRequestApprovalJob.service.js";
-import { MealRequestApprovalScope } from "./mealRequestApprovalJob.interface.js";
+import { mealRequestApprovalJobService } from "../mealRequestApprovedJob/mealRequestApprovalJob.service.js";
+import { MealRequestApprovalScope } from "../mealRequestApprovedJob/mealRequestApprovalJob.interface.js";
 import { mealRequestNotificationOutboxRepository } from "./mealRequestNotificationOutbox.repository.js";
 import { buildMealRequestNotificationEvent } from "./mealRequestNotification.logic.js";
 import { MealRequestNotificationEventType } from "./mealRequestNotification.constants.js";
@@ -161,14 +161,8 @@ export class MealRequestService {
   }
 
   async createByDate(payload: ICreateMealRequestByDateDto) {
-    const {
-      tenantId,
-      userId,
-      mealSessionId,
-      breakfast,
-      lunch,
-      dinner,
-    } = payload;
+    const { tenantId, userId, mealSessionId, breakfast, lunch, dinner } =
+      payload;
     const date = appTime(payload.date).startOf("day").toDate();
 
     await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
@@ -276,11 +270,14 @@ export class MealRequestService {
         { lock: true, lockMode: "share" },
       );
 
-      const request = await mealRequestRepository.findRequestForUpdate({
-        id,
-        tenantId,
-        mealSessionId,
-      }, transaction);
+      const request = await mealRequestRepository.findRequestForUpdate(
+        {
+          id,
+          tenantId,
+          mealSessionId,
+        },
+        transaction,
+      );
 
       if (!request) {
         throw new ApiError(404, "Meal request not found.");
@@ -414,11 +411,14 @@ export class MealRequestService {
         { lock: true, lockMode: "share" },
       );
 
-      const request = await mealRequestRepository.findRequestForUpdate({
-        id,
-        tenantId,
-        mealSessionId,
-      }, transaction);
+      const request = await mealRequestRepository.findRequestForUpdate(
+        {
+          id,
+          tenantId,
+          mealSessionId,
+        },
+        transaction,
+      );
 
       if (!request) {
         throw new ApiError(404, "Meal request not found.");

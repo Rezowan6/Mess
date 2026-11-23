@@ -1,10 +1,16 @@
 import { env } from "@/configs/env.js";
 import { logger } from "@/utils/logger.js";
-import { recordWorkerHeartbeat, recordBatchThroughput, recordJobCompleted, recordJobFailed, createScopedMetrics } from "@/utils/metrics.js";
+import {
+  recordWorkerHeartbeat,
+  recordBatchThroughput,
+  recordJobCompleted,
+  recordJobFailed,
+  createScopedMetrics,
+} from "@/utils/metrics.js";
 import cron from "node-cron";
 import { hostname } from "node:os";
 import { randomUUID } from "node:crypto";
-import { mealRequestApprovalJobService } from "@/modules/mealRequest/mealRequestApprovalJob.service.js";
+import { mealRequestApprovalJobService } from "@/modules/mealRequestApprovedJob/mealRequestApprovalJob.service.js";
 
 let workerTask: ReturnType<typeof cron.schedule> | null = null;
 let activeCycle: Promise<void> | null = null;

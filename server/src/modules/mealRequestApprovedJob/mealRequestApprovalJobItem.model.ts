@@ -47,9 +47,7 @@ MealRequestApprovalJobItem.init(
       allowNull: false,
     },
     status: {
-      type: DataTypes.ENUM(
-        ...Object.values(MealRequestApprovalJobItemStatus),
-      ),
+      type: DataTypes.ENUM(...Object.values(MealRequestApprovalJobItemStatus)),
       allowNull: false,
       defaultValue: MealRequestApprovalJobItemStatus.PENDING,
     },

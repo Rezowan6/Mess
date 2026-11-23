@@ -19,7 +19,7 @@ import cron from "node-cron";
 import { hostname } from "node:os";
 import { randomUUID } from "node:crypto";
 import type { Transaction } from "sequelize";
-import { mealRequestApprovalJobService } from "@/modules/mealRequest/mealRequestApprovalJob.service.js";
+import { mealRequestApprovalJobService } from "@/modules/mealRequestApprovedJob/mealRequestApprovalJob.service.js";
 
 const LOCK_KEY = "daily-meal-scheduler";
 const LOCK_LEASE_MS = 45_000;

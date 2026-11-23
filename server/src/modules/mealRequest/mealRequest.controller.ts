@@ -3,7 +3,7 @@ import asyncHandler from "@/middlewares/asyncHandler.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { Request, Response } from "express";
-import { mealRequestApprovalJobService } from "./mealRequestApprovalJob.service.js";
+import { mealRequestApprovalJobService } from "../mealRequestApprovedJob/mealRequestApprovalJob.service.js";
 import { mealRequestService } from "./mealRequest.service.js";
 import { mealRequestGenerationJobService } from "../mealRequestGenerationJob/mealRequestGenerationJob.service.js";
 
