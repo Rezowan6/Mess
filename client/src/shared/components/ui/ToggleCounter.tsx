@@ -8,6 +8,7 @@ interface ToggleCounterProps {
   min?: number;
   max?: number;
   error?: string;
+  halfStep?: boolean;
 }
 
 export function ToggleCounter({
@@ -17,15 +18,29 @@ export function ToggleCounter({
   min = 1,
   max = Number.MAX_SAFE_INTEGER,
   error,
+  halfStep = false,
 }: ToggleCounterProps) {
   const isOn = value > 0;
 
+  const step = halfStep ? 0.5 : 1;
+  const effectiveMin = halfStep ? 0.5 : min;
+
+  const normalizeValue = (nextValue: number) => Number(nextValue.toFixed(2));
+
   const handleIncrement = () => {
-    if (value < max) onChange(value + 1);
+    const nextValue = normalizeValue(value + step);
+
+    if (nextValue <= max) {
+      onChange(nextValue);
+    }
   };
 
   const handleDecrement = () => {
-    if (value > min) onChange(value - 1);
+    const nextValue = normalizeValue(value - step);
+
+    if (nextValue >= effectiveMin) {
+      onChange(nextValue);
+    }
   };
 
   return (
@@ -35,7 +50,7 @@ export function ToggleCounter({
       <div className="flex items-center gap-2">
         <ToggleSwitch
           checked={isOn}
-          onChange={(checked) => onChange(checked ? min : 0)}
+          onChange={(checked) => onChange(checked ? effectiveMin : 0)}
         />
 
         {/* toggle */}
@@ -49,13 +64,13 @@ export function ToggleCounter({
           <CounterButton
             position="left"
             onClick={handleDecrement}
-            disabled={value <= min}
+            disabled={!isOn || value <= effectiveMin}
           >
             −
           </CounterButton>
 
           <span className="flex h-7 min-w-8 items-center justify-center px-2 text-sm font-medium text-theme-text">
-            {value}
+            {Number.isInteger(value) ? value : value.toFixed(1)}
           </span>
 
           <CounterButton

@@ -12,6 +12,7 @@ interface IMealCounterFieldProps<T extends FieldValues> {
   control: Control<T>;
   max?: number;
   error?: string;
+  halfStep?: boolean;
 }
 
 export function MealCounterField<T extends FieldValues>({
@@ -20,6 +21,7 @@ export function MealCounterField<T extends FieldValues>({
   control,
   max,
   error,
+  halfStep,
 }: IMealCounterFieldProps<T>) {
   return (
     <Controller
@@ -31,6 +33,7 @@ export function MealCounterField<T extends FieldValues>({
           value={Number(field.value ?? 0)}
           onChange={field.onChange}
           max={max}
+          halfStep={halfStep}
           error={error}
         />
       )}

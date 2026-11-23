@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/Button";
@@ -13,12 +13,16 @@ import { neuCardStaticClass } from "@/shared/components/ui/SummaryStat";
 import { cn } from "@/shared/utils/cn";
 import type { IUpsertMealPreferenceDto } from "../types/mealPreference.types";
 import { MealPreferenceSkeleton } from "./MealPreferenceSkeleton";
+import { Checkbox } from "@/shared/components/ui/Checkbox";
 
 export const MealPreferenceForm = () => {
+  const [halfStep, setHalfStep] = useState(false);
   const {
     reset,
     control,
     handleSubmit,
+    setValue,
+    getValues,
     formState: { isDirty, errors },
   } = useForm<IUpsertMealPreferenceDto>({
     defaultValues: {
@@ -62,6 +66,23 @@ export const MealPreferenceForm = () => {
     });
   };
 
+  const handleHalfStepChange = (checked: boolean) => {
+    setHalfStep(checked);
+
+    if (!checked) {
+      for (const meal of mealFields) {
+        const currentValue = Number(getValues(meal.name) ?? 0);
+
+        if (currentValue > 0 && currentValue < 1) {
+          setValue(meal.name, 1, {
+            shouldDirty: true,
+            shouldValidate: true,
+          });
+        }
+      }
+    }
+  };
+
   if (isLoading) {
     return <MealPreferenceSkeleton />;
   }
@@ -87,19 +108,33 @@ export const MealPreferenceForm = () => {
               label={meal.label}
               control={control}
               max={mealSetting?.maxMealPerRequest}
+              halfStep={halfStep}
               error={errors[meal.name]?.message}
             />
           ))}
         </div>
-        <Button
-          type="submit"
-          variant="success"
-          disabled={!isDirty || isPending}
-          loading={isPending}
-          loadingText="Saveing..."
-        >
-          Save
-        </Button>
+        <div className="flex justify-between items-center">
+          <div className="mb-3 flex items-center justify-start gap-2">
+            <Checkbox
+              checked={halfStep}
+              onChange={handleHalfStepChange}
+              aria-label="Enable half meal quantity"
+            />
+
+            <span className="text-sm text-theme-text-muted">
+              Use 0.5 quantity
+            </span>
+          </div>
+          <Button
+            type="submit"
+            variant="success"
+            disabled={!isDirty || isPending}
+            loading={isPending}
+            loadingText="Saving..."
+          >
+            Save
+          </Button>
+        </div>
       </form>
     </div>
   );
