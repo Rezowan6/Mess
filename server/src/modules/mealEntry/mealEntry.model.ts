@@ -63,16 +63,16 @@ MealEntry.init(
     },
 
     breakfast: {
-      type: DataTypes.DECIMAL,
+      type: DataTypes.DECIMAL(10, 1),
     },
     lunch: {
-      type: DataTypes.DECIMAL,
+      type: DataTypes.DECIMAL(10, 1),
     },
     dinner: {
-      type: DataTypes.DECIMAL,
+      type: DataTypes.DECIMAL(10, 1),
     },
     guestMeal: {
-      type: DataTypes.DECIMAL,
+      type: DataTypes.DECIMAL(10, 1),
       allowNull: false,
       defaultValue: 0,
     },

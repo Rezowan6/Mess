@@ -78,16 +78,16 @@ MealRequest.init(
     },
 
     breakfast: {
-      type: DataTypes.DECIMAL,
+      type: DataTypes.DECIMAL(10, 1),
     },
     lunch: {
-      type: DataTypes.DECIMAL,
+      type: DataTypes.DECIMAL(10, 1),
     },
     dinner: {
-      type: DataTypes.DECIMAL,
+      type: DataTypes.DECIMAL(10, 1),
     },
     guestMeal: {
-      type: DataTypes.DECIMAL,
+      type: DataTypes.DECIMAL(10, 1),
       allowNull: false,
       defaultValue: 0,
     },
@@ -146,23 +146,12 @@ MealRequest.init(
       },
       {
         name: "meal_requests_daily_planning_cursor_index",
-        fields: [
-          "tenant_id",
-          "meal_session_id",
-          "status",
-          "date",
-          "user_id",
-        ],
+        fields: ["tenant_id", "meal_session_id", "status", "date", "user_id"],
       },
       {
         name: "meal_requests_calendar_date_unique",
         unique: true,
-        fields: [
-          "tenant_id",
-          "meal_session_id",
-          "user_id",
-          "calendar_date",
-        ],
+        fields: ["tenant_id", "meal_session_id", "user_id", "calendar_date"],
       },
     ],
   },
