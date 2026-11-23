@@ -1,44 +1,48 @@
 import { getLocalDate } from "@/shared/utils/date.utils";
 import { z } from "zod";
 
+const mealQuantitySchema = z.coerce
+  .number()
+  .finite("Meal quantity must be a valid number")
+  .min(0, "Meal quantity cannot be negative")
+  .refine(
+    (value) => Number.isInteger(value * 2),
+    "Meal quantity must be in increments of 0.5",
+  );
+
+const hasAtLeastOneMeal = (data: {
+  breakfast: number;
+  lunch: number;
+  dinner: number;
+}) => data.breakfast > 0 || data.lunch > 0 || data.dinner > 0;
+
+const isFutureDate = (date: string): boolean => {
+  const today = getLocalDate();
+
+  return date > today;
+};
+
 export const mealRequestSchema = z
   .object({
     fromDate: z.string().min(1, "From date is required"),
 
     toDate: z.string().min(1, "To date is required"),
 
-    breakfast: z.coerce
-      .number()
-      .int("Breakfast must be a whole number")
-      .min(0, "Breakfast cannot be negative"),
+    breakfast: mealQuantitySchema,
 
-    lunch: z.coerce
-      .number()
-      .int("Lunch must be a whole number")
-      .min(0, "Lunch cannot be negative"),
+    lunch: mealQuantitySchema,
 
-    dinner: z.coerce
-      .number()
-      .int("Dinner must be a whole number")
-      .min(0, "Dinner cannot be negative"),
+    dinner: mealQuantitySchema,
   })
-  .refine(
-    (data) => {
-      const today = getLocalDate();
-      const isValid = data.fromDate >= today && data.fromDate !== today;
-
-      return isValid;
-    },
-    {
-      message: "You cannot select today or any date before today.",
-      path: ["fromDate"],
-    },
-  )
+  .refine((data) => isFutureDate(data.fromDate), {
+    message: "You cannot select today or any date before today.",
+    path: ["fromDate"],
+  })
   .refine((data) => data.fromDate <= data.toDate, {
     message: "From date cannot be greater than to date.",
     path: ["toDate"],
   })
-  .refine((data) => data.breakfast > 0 || data.lunch > 0 || data.dinner > 0, {
+  .refine(hasAtLeastOneMeal, {
     message: "Please select at least one meal.",
     path: ["breakfast"],
   });
@@ -47,37 +51,19 @@ export type MealRequestFormValues = z.infer<typeof mealRequestSchema>;
 
 export const mealRequestSchemaByDate = z
   .object({
-    date: z.string().min(1, " Date is required"),
+    date: z.string().min(1, "Date is required"),
 
-    breakfast: z.coerce
-      .number()
-      .int("Breakfast must be a whole number")
-      .min(0, "Breakfast cannot be negative"),
+    breakfast: mealQuantitySchema,
 
-    lunch: z.coerce
-      .number()
-      .int("Lunch must be a whole number")
-      .min(0, "Lunch cannot be negative"),
+    lunch: mealQuantitySchema,
 
-    dinner: z.coerce
-      .number()
-      .int("Dinner must be a whole number")
-      .min(0, "Dinner cannot be negative"),
+    dinner: mealQuantitySchema,
   })
-  .refine(
-    (data) => {
-      const today = getLocalDate();
-
-      const isValid = data.date >= today && data.date !== today;
-
-      return isValid;
-    },
-    {
-      message: "You cannot select today or any date before today.",
-      path: ["date"],
-    },
-  )
-  .refine((data) => data.breakfast > 0 || data.lunch > 0 || data.dinner > 0, {
+  .refine((data) => isFutureDate(data.date), {
+    message: "You cannot select today or any date before today.",
+    path: ["date"],
+  })
+  .refine(hasAtLeastOneMeal, {
     message: "Please select at least one meal.",
     path: ["breakfast"],
   });
