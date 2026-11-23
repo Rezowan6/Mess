@@ -95,7 +95,8 @@ export const isMealRequestUniqueConflict = (error: unknown): boolean => {
     fieldSet.has("meal_session_id") &&
     fieldSet.has("user_id") &&
     (fieldSet.has("calendar_date") || fieldSet.has("date"));
-  const message = `${error.message} ${error.original?.message ?? ""}`.toLowerCase();
+  const message =
+    `${error.message} ${error.original?.message ?? ""}`.toLowerCase();
   const isKnownIndex =
     message.includes("meal_requests_calendar_date_unique") ||
     message.includes(

@@ -5,7 +5,7 @@ import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { Request, Response } from "express";
 import { mealRequestApprovalJobService } from "./mealRequestApprovalJob.service.js";
 import { mealRequestService } from "./mealRequest.service.js";
-import { mealRequestGenerationJobService } from "./mealRequestGenerationJob.service.js";
+import { mealRequestGenerationJobService } from "../mealRequestGenerationJob/mealRequestGenerationJob.service.js";
 
 export class MealRequestController {
   create = asyncHandler(async (req: Request, res: Response) => {

@@ -3,8 +3,8 @@ import { MealRequest } from "@/modules/mealRequest/mealRequest.model.js";
 import {
   IAutoMealPreference,
   MealRequestGenerationJobStatus,
-} from "@/modules/mealRequest/mealRequestGenerationJob.interface.js";
-import { MealRequestGenerationJob } from "@/modules/mealRequest/mealRequestGenerationJob.model.js";
+} from "@/modules/mealRequestGenerationJob/mealRequestGenerationJob.interface.js";
+import { MealRequestGenerationJob } from "@/modules/mealRequestGenerationJob/mealRequestGenerationJob.model.js";
 import { Op, QueryTypes, Transaction } from "sequelize";
 
 export class MealRequestGenerationJobRepository {

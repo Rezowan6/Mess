@@ -2,9 +2,12 @@ import { env } from "@/configs/env.js";
 import sequelize from "@/configs/db.js";
 import { canAcquireSchedulerLease } from "@/jobs/mealRequest/mealRequest.scheduler.logic.js";
 import { MealRequestAutomationOutbox } from "@/modules/mealRequest/mealRequestAutomationOutbox.model.js";
-import { MealRequestGenerationOutbox } from "@/modules/mealRequest/mealRequestGenerationOutbox.model.js";
+import { MealRequestGenerationOutbox } from "@/modules/mealRequestGenerationJob/mealRequestGenerationOutbox.model.js";
 import { MealRequestRealtimeRelayState } from "@/modules/mealRequest/mealRequestRealtimeRelayState.model.js";
-import { RealtimeAction, RealtimeResource } from "@/socket/realtime.constant.js";
+import {
+  RealtimeAction,
+  RealtimeResource,
+} from "@/socket/realtime.constant.js";
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { logger } from "@/utils/logger.js";
@@ -209,7 +212,6 @@ const relayCommittedEvents = async (): Promise<void> => {
         notificationCursor,
       });
     }
-
   } finally {
     await releaseRelayLease();
   }

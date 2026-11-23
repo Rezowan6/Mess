@@ -5,7 +5,7 @@ import { appTime } from "@/configs/time.js";
 import { getAppDate } from "@/utils/date.util.js";
 import { Transaction, UniqueConstraintError } from "sequelize";
 import { mealEntryGenerator } from "@/modules/mealEntry/mealEntry.generator.js";
-import { mealRequestRepository } from "./mealRequest.repository.js";
+import { mealRequestRepository } from "../mealRequest/mealRequest.repository.js";
 import {
   MealRequestGenerationJobStage,
   MealRequestGenerationJobStatus,
@@ -19,11 +19,11 @@ import {
 import { MealRequestGenerationJob } from "./mealRequestGenerationJob.model.js";
 import { mealRequestGenerationJobRepository } from "./mealRequestGenerationJob.repository.js";
 import { mealRequestGenerationOutboxRepository } from "./mealRequestGenerationOutbox.repository.js";
-import { MealRequest } from "./mealRequest.model.js";
-import { mealRequestNotificationOutboxRepository } from "./mealRequestNotificationOutbox.repository.js";
-import { buildMealRequestNotificationEvent } from "./mealRequestNotification.logic.js";
-import { MealRequestNotificationEventType } from "./mealRequestNotification.constants.js";
-import { MealRequestAutomationOutbox } from "./mealRequestAutomationOutbox.model.js";
+import { MealRequest } from "../mealRequest/mealRequest.model.js";
+import { mealRequestNotificationOutboxRepository } from "../mealRequest/mealRequestNotificationOutbox.repository.js";
+import { buildMealRequestNotificationEvent } from "../mealRequest/mealRequestNotification.logic.js";
+import { MealRequestNotificationEventType } from "../mealRequest/mealRequestNotification.constants.js";
+import { MealRequestAutomationOutbox } from "../mealRequest/mealRequestAutomationOutbox.model.js";
 import { getMealAutomationRunAtForTargetDate } from "@/jobs/mealRequest/mealRequest.time.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { ApiError } from "../invite/index.js";
@@ -48,7 +48,7 @@ class MealRequestGenerationJobService {
 
     try {
       const result = await sequelize.transaction(async (transaction) => {
-        const now = new Date();
+        const now = getAppDate();
         const job =
           await mealRequestGenerationJobRepository.findRunnableForUpdate(
             workerId,

@@ -1,5 +1,5 @@
 import { BaseRepository } from "@/common/repo/base.repository.js";
-import { MealRequestGenerationOutbox } from "@/modules/mealRequest/mealRequestGenerationOutbox.model.js";
+import { MealRequestGenerationOutbox } from "@/modules/mealRequestGenerationJob/mealRequestGenerationOutbox.model.js";
 
 class MealRequestGenerationOutboxRepository extends BaseRepository<MealRequestGenerationOutbox> {
   constructor() {
