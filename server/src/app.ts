@@ -169,15 +169,3 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 // ------------------- 500 GLOBAL ERROR HANDLER -------------------
 app.use(globalErrorHandler);
 export default app;
-
-// “Create Mess after login” = ✅ correct SaaS design
-// 🎯 Final SaaS Flow
-// Register
-//    ↓
-// Verify Email
-//    ↓
-// Login
-//    ↓
-// Create Tenant (Mess)
-//    ↓
-// Auto Membership (Admin)
