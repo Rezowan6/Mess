@@ -182,7 +182,9 @@ MealRequestNotificationOutbox.init(
       field: "completed_at",
     },
     realtimeStatus: {
-      type: DataTypes.ENUM(...Object.values(MealRequestNotificationChannelStatus)),
+      type: DataTypes.ENUM(
+        ...Object.values(MealRequestNotificationChannelStatus),
+      ),
       allowNull: false,
       defaultValue: MealRequestNotificationChannelStatus.PENDING,
       field: "realtime_status",
@@ -225,7 +227,9 @@ MealRequestNotificationOutbox.init(
       field: "realtime_completed_at",
     },
     pushStatus: {
-      type: DataTypes.ENUM(...Object.values(MealRequestNotificationChannelStatus)),
+      type: DataTypes.ENUM(
+        ...Object.values(MealRequestNotificationChannelStatus),
+      ),
       allowNull: false,
       defaultValue: MealRequestNotificationChannelStatus.PENDING,
       field: "push_status",

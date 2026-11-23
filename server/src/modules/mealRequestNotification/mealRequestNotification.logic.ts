@@ -37,7 +37,9 @@ export const buildMealRequestNotificationEvent = ({
     userId,
     actorId,
     actorType,
-    notificationType: isCreated ? "MEAL_REQUEST_CREATED" : "MEAL_REQUEST_APPROVED",
+    notificationType: isCreated
+      ? "MEAL_REQUEST_CREATED"
+      : "MEAL_REQUEST_APPROVED",
     title: isCreated ? "Meal Request Created" : "Meal Approved",
     message: isCreated
       ? `Your meal request for ${dateLabel} has been submitted.`
@@ -66,7 +68,10 @@ export const getMealNotificationRetryDelayMs = (
 export const groupMealNotificationInvalidations = (
   events: Array<{ tenantId: number; mealSessionId: number }>,
 ): Array<{ tenantId: number; mealSessionId: number }> => {
-  const grouped = new Map<string, { tenantId: number; mealSessionId: number }>();
+  const grouped = new Map<
+    string,
+    { tenantId: number; mealSessionId: number }
+  >();
   for (const event of events) {
     grouped.set(`${event.tenantId}:${event.mealSessionId}`, {
       tenantId: event.tenantId,
@@ -88,10 +93,13 @@ export const buildMealNotificationInvalidationPayload = (
 
 export const emitMealNotificationInvalidations = (
   events: Array<{ tenantId: number; mealSessionId: number }>,
-  emit: (payload: ReturnType<typeof buildMealNotificationInvalidationPayload>) => void,
+  emit: (
+    payload: ReturnType<typeof buildMealNotificationInvalidationPayload>,
+  ) => void,
 ): void => {
-  for (const { tenantId, mealSessionId } of
-    groupMealNotificationInvalidations(events)) {
+  for (const { tenantId, mealSessionId } of groupMealNotificationInvalidations(
+    events,
+  )) {
     emit(buildMealNotificationInvalidationPayload(tenantId, mealSessionId));
   }
 };

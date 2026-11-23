@@ -29,9 +29,9 @@ import {
 } from "./mealRequestApprovalJob.repository.js";
 import { MealRequestApprovalJob } from "./mealRequestApprovalJob.model.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
-import { mealRequestNotificationOutboxRepository } from "../mealRequest/mealRequestNotificationOutbox.repository.js";
-import { buildMealRequestNotificationEvent } from "../mealRequest/mealRequestNotification.logic.js";
-import { MealRequestNotificationEventType } from "../mealRequest/mealRequestNotification.constants.js";
+import { mealRequestNotificationOutboxRepository } from "../mealRequestNotification/mealRequestNotificationOutbox.repository.js";
+import { buildMealRequestNotificationEvent } from "../mealRequestNotification/mealRequestNotification.logic.js";
+import { MealRequestNotificationEventType } from "../mealRequestNotification/mealRequestNotification.constants.js";
 import { membershipRepository } from "@/modules/tenantMembership/tenantMembership.repository.js";
 
 const SAFE_RETRY_ERROR = "Approval batch failed and will be retried.";

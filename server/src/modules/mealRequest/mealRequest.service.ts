@@ -17,9 +17,9 @@ import { mealSessionRepository } from "../mealSession/mealSession.repository.js"
 import { MealRequest } from "./mealRequest.model.js";
 import { mealRequestApprovalJobService } from "../mealRequestApprovedJob/mealRequestApprovalJob.service.js";
 import { MealRequestApprovalScope } from "../mealRequestApprovedJob/mealRequestApprovalJob.interface.js";
-import { mealRequestNotificationOutboxRepository } from "./mealRequestNotificationOutbox.repository.js";
-import { buildMealRequestNotificationEvent } from "./mealRequestNotification.logic.js";
-import { MealRequestNotificationEventType } from "./mealRequestNotification.constants.js";
+import { mealRequestNotificationOutboxRepository } from "../mealRequestNotification/mealRequestNotificationOutbox.repository.js";
+import { buildMealRequestNotificationEvent } from "../mealRequestNotification/mealRequestNotification.logic.js";
+import { MealRequestNotificationEventType } from "../mealRequestNotification/mealRequestNotification.constants.js";
 
 export class MealRequestService {
   async create({

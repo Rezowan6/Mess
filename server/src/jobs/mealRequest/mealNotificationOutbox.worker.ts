@@ -5,11 +5,11 @@ import cron from "node-cron";
 
 import sequelize from "@/configs/db.js";
 import { env } from "@/configs/env.js";
-import { MealRequestNotificationOutbox } from "@/modules/mealRequest/mealRequestNotificationOutbox.model.js";
+import { MealRequestNotificationOutbox } from "@/modules/mealRequestNotification/mealRequestNotificationOutbox.model.js";
 import {
   MealRequestNotificationChannelStatus as ChannelStatus,
   MealRequestNotificationOutboxStatus as OutboxStatus,
-} from "@/modules/mealRequest/mealRequestNotification.constants.js";
+} from "@/modules/mealRequestNotification/mealRequestNotification.constants.js";
 import { Notification as NotificationModel } from "@/modules/notification/notification.model.js";
 import { pushService } from "@/modules/pushSubscription/push.service.js";
 import { SocketEvent } from "@/socket/socket-event.js";
@@ -29,7 +29,7 @@ import {
   emitMealNotificationInvalidations,
   getMealNotificationRetryDelayMs,
   shouldRetryMealNotificationPush,
-} from "@/modules/mealRequest/mealRequestNotification.logic.js";
+} from "@/modules/mealRequestNotification/mealRequestNotification.logic.js";
 import { membershipRepository } from "@/modules/tenantMembership/tenantMembership.repository.js";
 
 const workerPrefix = `${hostname().slice(0, 32)}:${process.pid}`;
