@@ -35,8 +35,7 @@ const isValidDate = (value: string) => {
   const date = new Date(`${value}T00:00:00.000Z`);
 
   return (
-    !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
   );
 };
 
@@ -48,9 +47,7 @@ export const AllPendingMealReqPage = () => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
   const openConfirm = useConfirmStore((state) => state.openConfirm);
   const setLoading = useConfirmStore((state) => state.setLoading);
-  const [trackedJob, setTrackedJob] = useState<TrackedApprovalJob | null>(
-    null,
-  );
+  const [trackedJob, setTrackedJob] = useState<TrackedApprovalJob | null>(null);
   const [fromDate, setFromDate] = useState(() => getLocalDate());
   const [toDate, setToDate] = useState(() => getLocalDate());
 
@@ -190,7 +187,7 @@ export const AllPendingMealReqPage = () => {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 grid-cols-2">
             <Input
               id="approval-from-date"
               type="date"
@@ -217,7 +214,7 @@ export const AllPendingMealReqPage = () => {
           )}
 
           <Button
-            variant="secondary"
+            variant="premium"
             disabled={!isDateRangeValid || isApprovalBlocked}
             onClick={handleApproveRange}
           >
