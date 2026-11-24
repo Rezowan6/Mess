@@ -37,10 +37,10 @@ export const PendingMealReqGroup: React.FC<PendingMealReqGroupProps> = ({
                 {isToday && (
                   <Badge
                     size="sm"
-                    variant="soft-error"
+                    variant="success"
                     className="border border-theme-danger/20"
                   >
-                    Today
+                    Current
                   </Badge>
                 )}
               </div>
