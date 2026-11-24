@@ -16,6 +16,7 @@ import { PERMISSIONS } from "@/shared/constants/permissions";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { mealRequestDateFields } from "../../configs/mealRequestDateFields.config";
+import { Checkbox } from "@/shared/components/ui/Checkbox";
 
 type MealRequestFormInput = z.input<typeof mealRequestSchema>;
 type MealRequestFormOutput = z.output<typeof mealRequestSchema>;
@@ -26,6 +27,8 @@ interface Props {
 }
 
 export const AddMealReqModal = ({ isOpen, onClose }: Props) => {
+  const [halfStep, setHalfStep] = useState(false);
+
   const { can } = useRBAC();
   const { data: mealSettingData } = useMealSetting();
   const mealSetting = mealSettingData?.data;
@@ -45,6 +48,8 @@ export const AddMealReqModal = ({ isOpen, onClose }: Props) => {
     control,
     handleSubmit,
     reset,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<MealRequestFormInput, unknown, MealRequestFormOutput>({
     resolver: zodResolver(mealRequestSchema),
@@ -80,6 +85,23 @@ export const AddMealReqModal = ({ isOpen, onClose }: Props) => {
     createMutation.mutate(values);
   };
 
+  const handleHalfStepChange = (checked: boolean) => {
+    setHalfStep(checked);
+
+    if (!checked) {
+      for (const meal of mealFields) {
+        const currentValue = Number(getValues(meal.name) ?? 0);
+
+        if (currentValue > 0 && currentValue < 1) {
+          setValue(meal.name, 1, {
+            shouldDirty: true,
+            shouldValidate: true,
+          });
+        }
+      }
+    }
+  };
+
   return (
     <RecordFormModal
       isOpen={isOpen}
@@ -111,6 +133,15 @@ export const AddMealReqModal = ({ isOpen, onClose }: Props) => {
         ))}
       </div>
 
+      <div className="mb-3 flex items-center justify-end gap-2">
+        <Checkbox
+          checked={halfStep}
+          onChange={handleHalfStepChange}
+          aria-label="Enable half meal quantity"
+        />
+        <span className="text-sm text-theme-text-muted">Use 0.5 quantity</span>
+      </div>
+
       {mealFields.map((meal) => (
         <MealCounterField
           key={meal.name}
@@ -118,6 +149,7 @@ export const AddMealReqModal = ({ isOpen, onClose }: Props) => {
           label={meal.label}
           control={control}
           max={mealSetting?.maxMealPerRequest}
+          halfStep={halfStep}
           error={errors[meal.name]?.message}
         />
       ))}
