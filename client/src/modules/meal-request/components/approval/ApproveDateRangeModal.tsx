@@ -128,11 +128,11 @@ export const ApproveDateRangeModal = ({
         )}
 
         <div className="flex justify-end gap-2 pt-1">
-          <Button type="button" variant="error" onClick={onClose}>
+          <Button type="button" variant="success" onClick={onClose}>
             Cancel
           </Button>
 
-          <Button type="submit" variant="premium" disabled={!canSubmit}>
+          <Button type="submit" variant="error" disabled={!canSubmit}>
             Review and queue
           </Button>
         </div>
