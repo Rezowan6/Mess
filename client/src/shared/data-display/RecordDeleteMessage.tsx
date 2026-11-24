@@ -17,7 +17,7 @@ export const RecordDeleteMessage = ({
 }: RecordDeleteMessageProps) => {
   return (
     <>
-      {description}
+      <p className="text-xs text-theme-text-muted">{description}</p>
 
       <div className="mt-3 space-y-2 rounded-lg border border-theme-border bg-theme-card p-3">
         {details.map((detail) => (

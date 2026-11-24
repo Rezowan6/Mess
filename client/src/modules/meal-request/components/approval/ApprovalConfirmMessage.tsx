@@ -22,7 +22,7 @@ export const ApprovalConfirmMessage = ({
 
   return (
     <RecordDeleteMessage
-      description={`${description} It will be queued as a background job and you can follow its progress on this page. The numbers below come from the requests loaded on this page.`}
+      description={`${description} Queued as a background job. Track progress here. Counts reflect the requests loaded on this page.`}
       details={[
         { label: "Period", value: periodLabel, highlight: true },
         { label: "Members", value: pluralize(summary.memberCount, "member") },
