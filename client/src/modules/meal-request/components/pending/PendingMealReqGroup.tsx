@@ -40,7 +40,7 @@ export const PendingMealReqGroup: React.FC<PendingMealReqGroupProps> = ({
                     variant="soft-error"
                     className="border border-theme-danger/20"
                   >
-                    Current
+                    Today
                   </Badge>
                 )}
               </div>

@@ -1,6 +1,7 @@
 // features/mealRequest/components/shared/MealBadges.tsx
 import type { IMyPendingMealReq } from "@/modules/meal-request/types/mealRequest.types";
 import { Badge } from "@/shared/components/ui/Badge";
+import { formatMealValue } from "@/shared/utils/format.utils";
 
 const MEAL_BADGES = [
   { key: "breakfast", label: "Breakfast", variant: "soft-success" },
@@ -20,7 +21,7 @@ export const MealBadges = ({
   <div className={className}>
     {MEAL_BADGES.map(({ key, label, variant }) => (
       <Badge key={key} variant={variant} size="sm">
-        {label}: {meals[key]}
+        {label}: {formatMealValue(meals[key])}
       </Badge>
     ))}
   </div>

@@ -14,3 +14,8 @@ export const formatAmount = (value: number | string): string => {
   const amount = Number(value);
   return Number.isFinite(amount) ? amount.toFixed(2) : "0.00";
 };
+
+export const formatMealValue = (value: string): string => {
+  const num = Number(value);
+  return Number.isInteger(num) ? String(num) : value;
+};
