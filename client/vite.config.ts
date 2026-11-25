@@ -19,8 +19,8 @@ export default defineConfig({
       },
 
       manifest: {
-        name: "Smart Mess Management",
-        short_name: "Mess",
+        name: "Smart Mess",
+        short_name: "Smart Mess",
         description: "Multi-Tenant Smart Mess Management System",
         theme_color: "#ffffff",
         background_color: "#ffffff",
