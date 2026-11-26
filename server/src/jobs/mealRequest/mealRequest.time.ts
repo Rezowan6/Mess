@@ -53,17 +53,22 @@ export const getMaghribTimeForDate = (date: Date | string): Date => {
   return prayerTimes.maghrib;
 };
 
-export const getMealAutomationRunAt = (date: Date | string): Date => {
-  const runAt = appTime(getMaghribTimeForDate(date))
+// The calculation alone, with no logging. The due check runs every 10 seconds.
+const calculateMealAutomationRunAt = (date: Date | string): Date =>
+  appTime(getMaghribTimeForDate(date))
     .add(MAGHRIB_DELAY_MINUTES, "minute")
     .toDate();
 
-  logger.info(
+export const getMealAutomationRunAt = (date: Date | string): Date => {
+  const maghribTime = getMaghribTimeForDate(date);
+  const runAt = appTime(maghribTime)
+    .add(MAGHRIB_DELAY_MINUTES, "minute")
+    .toDate();
+
+  logger.debug(
     {
       date: appTime(date).format("YYYY-MM-DD"),
-      maghribTime: appTime(getMaghribTimeForDate(date)).format(
-        "YYYY-MM-DD HH:mm:ss",
-      ),
+      maghribTime: appTime(maghribTime).format("YYYY-MM-DD HH:mm:ss"),
       delayMinutes: MAGHRIB_DELAY_MINUTES,
       runAt: appTime(runAt).format("YYYY-MM-DD HH:mm:ss"),
       timezone: APP_TIMEZONE,
@@ -74,6 +79,12 @@ export const getMealAutomationRunAt = (date: Date | string): Date => {
   return runAt;
 };
 
+export const isMealAutomationDue = (
+  now: Date | string,
+  date: Date | string,
+): boolean =>
+  !appTime(now).isBefore(appTime(calculateMealAutomationRunAt(date)));
+
 export const getMealAutomationRunAtForTargetDate = (
   targetDate: Date | string,
 ): Date => {
@@ -82,13 +93,6 @@ export const getMealAutomationRunAtForTargetDate = (
     .format("YYYY-MM-DD");
 
   return getMealAutomationRunAt(automationDate);
-};
-
-export const isMealAutomationDue = (
-  now: Date | string,
-  date: Date | string,
-): boolean => {
-  return !appTime(now).isBefore(appTime(getMealAutomationRunAt(date)));
 };
 
 export const getTodayMaghribTime = (): Date => {

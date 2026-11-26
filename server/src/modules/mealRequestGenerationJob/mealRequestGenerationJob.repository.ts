@@ -111,33 +111,8 @@ export class MealRequestGenerationJobRepository {
           p.dinner,
           p.guest_meal AS guestMeal
         FROM meal_preferences p
-        INNER JOIN tenants t
-          ON t.id = p.tenant_id
-          AND t.status = 'active'
-          AND t.deleted_at IS NULL
-        INNER JOIN meal_sessions s
-          ON s.id = :mealSessionId
-          AND s.id = p.meal_session_id
-          AND s.tenant_id = p.tenant_id
-          AND s.status = 'open'
-          AND s.deleted_at IS NULL
-          AND s.id = (
-            SELECT MIN(open_session.id)
-            FROM meal_sessions open_session
-            WHERE open_session.tenant_id = p.tenant_id
-              AND open_session.status = 'open'
-              AND open_session.deleted_at IS NULL
-          )
-        INNER JOIN users u
-          ON u.id = p.user_id
-          AND u.deleted_at IS NULL
-          AND u.status = 'active'
-        INNER JOIN tenant_memberships m
-          ON m.tenant_id = p.tenant_id
-          AND m.user_id = p.user_id
-          AND m.status = 'active'
-          AND m.deleted_at IS NULL
         WHERE p.tenant_id = :tenantId
+          AND p.meal_session_id = :mealSessionId
           AND p.id > :afterId
           AND p.is_active = 1
           AND p.deleted_at IS NULL
@@ -145,6 +120,43 @@ export class MealRequestGenerationJobRepository {
           AND p.lunch >= 0
           AND p.dinner >= 0
           AND p.guest_meal >= 0
+          -- Every meal is OFF: the member is not eating, so no empty request is created
+          AND (p.breakfast + p.lunch + p.dinner + p.guest_meal) > 0
+          -- The checks below are subqueries, so FOR UPDATE locks only the preference rows
+          -- and not the tenant, session, user and membership rows as the joins used to
+          AND EXISTS (
+            SELECT 1 FROM tenants t
+            WHERE t.id = p.tenant_id
+              AND t.status = 'active'
+              AND t.deleted_at IS NULL
+          )
+          AND EXISTS (
+            SELECT 1 FROM meal_sessions s
+            WHERE s.id = p.meal_session_id
+              AND s.tenant_id = p.tenant_id
+              AND s.status = 'open'
+              AND s.deleted_at IS NULL
+              AND s.id = (
+                SELECT MIN(open_session.id)
+                FROM meal_sessions open_session
+                WHERE open_session.tenant_id = p.tenant_id
+                  AND open_session.status = 'open'
+                  AND open_session.deleted_at IS NULL
+              )
+          )
+          AND EXISTS (
+            SELECT 1 FROM users u
+            WHERE u.id = p.user_id
+              AND u.deleted_at IS NULL
+              AND u.status = 'active'
+          )
+          AND EXISTS (
+            SELECT 1 FROM tenant_memberships m
+            WHERE m.tenant_id = p.tenant_id
+              AND m.user_id = p.user_id
+              AND m.status = 'active'
+              AND m.deleted_at IS NULL
+          )
         ORDER BY p.id ASC
         LIMIT :limit
         FOR UPDATE

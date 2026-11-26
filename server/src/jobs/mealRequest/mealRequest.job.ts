@@ -25,8 +25,13 @@ const LOCK_KEY = "daily-meal-scheduler";
 const LOCK_LEASE_MS = 45_000;
 const SCHEDULER_ID = `${hostname().slice(0, 40)}:${process.pid}:${randomUUID()}`;
 
+const FAILED_RUN_RETRY_DELAY_MS = 60_000;
+
 let schedulerTask: ReturnType<typeof cron.schedule> | null = null;
 let activeTick: Promise<void> | null = null;
+
+// After a failed run the scheduler waits a little, so one broken run does not repeat every 10 seconds
+let retryNotBefore = 0;
 
 const acquireSchedulerLease = async (now: Date): Promise<boolean> => {
   return sequelize.transaction(async (transaction: Transaction) => {
@@ -70,6 +75,8 @@ const releaseSchedulerLease = async (): Promise<void> => {
 };
 
 const runSchedulerTick = async (): Promise<void> => {
+  if (Date.now() < retryNotBefore) return;
+
   const now = new Date();
   let hasLease: boolean;
   try {
@@ -100,25 +107,47 @@ const runSchedulerTick = async (): Promise<void> => {
     const runAt = getMealAutomationRunAt(automationDate);
     logMealAutomationSchedule(runAt);
 
-    // automationDate is the date whose Maghrib triggers this automation run.
-    // At this run we must:
-    // 1. APPROVE meal requests for automationDate (today's requests)
-    // 2. GENERATE meal requests for automationDate + 1 day (tomorrow's requests)
-
+    // automationDate is the date whose Maghrib triggers this run:
+    // 1. APPROVE the requests that already exist for automationDate (today)
+    // 2. GENERATE the requests for automationDate + 1 day (tomorrow), they stay PENDING
     const approvalDate = automationDate;
     const generationDate = appTime(automationDate)
       .add(1, "day")
       .format("YYYY-MM-DD");
 
-    // Enqueue approval job for today's requests (automationDate)
-    await mealRequestApprovalJobService.enqueueForDateRange({
-      fromDate: appTime(approvalDate).startOf("day").toDate(),
-      toDate: appTime(approvalDate).endOf("day").toDate(),
-    });
+    // The two jobs do not depend on each other and both are idempotent (unique keys).
+    // One failing must never stop the other. A run that failed is not recorded below,
+    // so it is tried again later and nothing is created twice.
+    const [approval, generation] = await Promise.allSettled([
+      mealRequestApprovalJobService.enqueueForDateRange({
+        fromDate: appTime(approvalDate).startOf("day").toDate(),
+        toDate: appTime(approvalDate).endOf("day").toDate(),
+      }),
+      runMealRequestGeneration(appTime(generationDate).startOf("day").toDate()),
+    ]);
 
-    // Enqueue generation job for tomorrow's requests (automationDate + 1 day)
-    const targetDate = appTime(generationDate).startOf("day").toDate();
-    const result = await runMealRequestGeneration(targetDate);
+    if (approval.status === "rejected" || generation.status === "rejected") {
+      if (approval.status === "rejected") {
+        logger.error(
+          { error: approval.reason, approvalDate, schedulerId: SCHEDULER_ID },
+          "Daily meal approval enqueue failed",
+        );
+      }
+
+      if (generation.status === "rejected") {
+        logger.error(
+          {
+            error: generation.reason,
+            generationDate,
+            schedulerId: SCHEDULER_ID,
+          },
+          "Daily meal generation enqueue failed",
+        );
+      }
+
+      retryNotBefore = Date.now() + FAILED_RUN_RETRY_DELAY_MS;
+      return;
+    }
 
     const [updated] = await MealRequestSchedulerLock.update(
       { lastScheduledDate: automationDate },
@@ -134,13 +163,16 @@ const runSchedulerTick = async (): Promise<void> => {
       {
         automationDate,
         approvalDate,
-        generationDate: appTime(result.date).format("YYYY-MM-DD"),
-        jobsAffectedCount: result.jobsAffectedCount,
+        approvalJobsAffectedCount: approval.value,
+        generationDate: appTime(generation.value.date).format("YYYY-MM-DD"),
+        jobsAffectedCount: generation.value.jobsAffectedCount,
         timezone: APP_TIMEZONE,
       },
       "Daily meal automation work enqueued",
     );
   } catch (error) {
+    retryNotBefore = Date.now() + FAILED_RUN_RETRY_DELAY_MS;
+
     logger.error(
       { error, schedulerId: SCHEDULER_ID },
       "Daily meal scheduler tick failed",

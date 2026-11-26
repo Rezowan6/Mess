@@ -2,7 +2,10 @@ import { env } from "@/configs/env.js";
 import sequelize from "@/configs/db.js";
 import { canAcquireSchedulerLease } from "@/jobs/mealRequest/mealRequest.scheduler.logic.js";
 import { MealRequestAutomationOutbox } from "@/modules/mealRequest/mealRequestAutomationOutbox.model.js";
-import { MealRequestGenerationOutbox } from "@/modules/mealRequestGenerationJob/mealRequestGenerationOutbox.model.js";
+import {
+  MealRequestGenerationOutbox,
+  MealRequestGenerationOutboxStatus,
+} from "@/modules/mealRequestGenerationJob/mealRequestGenerationOutbox.model.js";
 import { MealRequestRealtimeRelayState } from "@/modules/mealRequest/mealRequestRealtimeRelayState.model.js";
 import {
   RealtimeAction,
@@ -149,6 +152,7 @@ const emitInvalidations = (
         },
       );
     } else {
+      // The new requests show in the planning, and they are new rows in the request lists too
       socketService.emitToMealSession(
         event.tenantId,
         event.mealSessionId,
@@ -156,6 +160,18 @@ const emitInvalidations = (
         {
           resource: RealtimeResource.MEAL_PLANNING,
           action: RealtimeAction.UPDATED,
+          tenantId: event.tenantId,
+          mealSessionId: event.mealSessionId,
+          date: event.targetDate,
+        },
+      );
+      socketService.emitToMealSession(
+        event.tenantId,
+        event.mealSessionId,
+        SocketEvent.DATA_UPDATED,
+        {
+          resource: RealtimeResource.MEAL_REQUEST,
+          action: RealtimeAction.CREATED,
           tenantId: event.tenantId,
           mealSessionId: event.mealSessionId,
           date: event.targetDate,
@@ -175,12 +191,15 @@ const relayCommittedEvents = async (): Promise<void> => {
       throw new Error("Meal request realtime relay lease was lost.");
     }
 
-    let generationCursor = state.generationCursor;
+    const generationCursor = state.generationCursor;
     let approvalCursor = state.approvalCursor;
-    let notificationCursor = state.notificationCursor;
+    const notificationCursor = state.notificationCursor;
 
+    // Generation events are taken by status, not by id. An id is given out when a row is
+    // inserted, but the row is visible only after its transaction commits. With several
+    // workers a lower id can appear after a higher one, and a cursor would skip it for good.
     const createdRequests = await MealRequestGenerationOutbox.findAll({
-      where: { id: { [Op.gt]: generationCursor } },
+      where: { status: MealRequestGenerationOutboxStatus.PENDING },
       attributes: ["id", "tenantId", "mealSessionId", "targetDate"],
       order: [["id", "ASC"]],
       limit: BATCH_SIZE,
@@ -188,13 +207,23 @@ const relayCommittedEvents = async (): Promise<void> => {
 
     if (createdRequests.length > 0) {
       emitInvalidations(createdRequests, false);
-      generationCursor = createdRequests[createdRequests.length - 1]!.id;
-      await persistRelayCursors({
-        generationCursor,
-        approvalCursor,
-        notificationCursor,
-      });
+
+      await MealRequestGenerationOutbox.update(
+        {
+          status: MealRequestGenerationOutboxStatus.COMPLETED,
+          completedAt: new Date(),
+          lockedAt: null,
+        },
+        {
+          where: {
+            id: { [Op.in]: createdRequests.map((event) => event.id) },
+            status: MealRequestGenerationOutboxStatus.PENDING,
+          },
+        },
+      );
     }
+
+    // ...the approvals part below stays as it is
 
     const approvals = await MealRequestAutomationOutbox.findAll({
       where: { id: { [Op.gt]: approvalCursor } },

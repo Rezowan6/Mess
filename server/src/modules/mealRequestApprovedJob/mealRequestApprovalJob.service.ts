@@ -175,6 +175,15 @@ class MealRequestApprovalJobService {
     fromDate: Date;
     toDate: Date;
   }): Promise<number> {
+    // Whole days in the application timezone. These are real moments (Date objects), so the
+    // database compares them exactly the same way it compares meal_requests.date.
+    const rangeStart = appTime(fromDate).startOf("day").toDate();
+    const rangeEnd = appTime(toDate).endOf("day").toDate();
+
+    // Part of the idempotency key: one automatic job per tenant, session and day.
+    // The format is the same as before, so jobs that already exist are still recognised.
+    const dayKey = appTime(fromDate).format("YYYY-MM-DD");
+
     interface MissingAdminCountRow {
       missing_admin_count: number | string;
     }
@@ -208,18 +217,19 @@ class MealRequestApprovalJobService {
           AND u.deleted_at IS NULL
       )
   `,
-      {
-        type: QueryTypes.SELECT,
-      },
+      { type: QueryTypes.SELECT },
     );
 
     const missingAdminCount = Number(
       missingAdminRows[0]?.missing_admin_count ?? 0,
     );
 
+    // One tenant with a problem must not stop the automation of every other tenant.
+    // These tenants are left out of the insert below.
     if (missingAdminCount > 0) {
-      throw new Error(
-        `Meal automation cannot enqueue approval jobs: ${missingAdminCount} active tenant(s) have no active admin.`,
+      logger.warn(
+        { missingAdminCount },
+        "Meal automation skipped approval jobs for active tenants that have no active admin",
       );
     }
 
@@ -255,45 +265,42 @@ class MealRequestApprovalJobService {
         created_at,
         updated_at
       )
-
-SELECT
-  t.id,
-  s.id,
-  (
-    SELECT tm.user_id
-    FROM tenant_memberships tm
-    INNER JOIN users u ON u.id = tm.user_id
-    WHERE tm.tenant_id = t.id
-      AND tm.role = 'admin'
-      AND tm.status = 'active'
-      AND tm.deleted_at IS NULL
-      AND u.status = 'active'
-      AND u.deleted_at IS NULL
-    ORDER BY tm.id ASC
-    LIMIT 1
-  ),
-  'ELIGIBLE',
-
-        :fromDate,
-        :toDate,
-        CONCAT('auto-approval:', t.id, ':', s.id, ':', DATE(:fromDate)),
+      SELECT
+        t.id,
+        s.id,
+        (
+          SELECT tm.user_id
+          FROM tenant_memberships tm
+          INNER JOIN users u ON u.id = tm.user_id
+          WHERE tm.tenant_id = t.id
+            AND tm.role = 'admin'
+            AND tm.status = 'active'
+            AND tm.deleted_at IS NULL
+            AND u.status = 'active'
+            AND u.deleted_at IS NULL
+          ORDER BY tm.id ASC
+          LIMIT 1
+        ),
+        :scope,
+        :rangeStart,
+        :rangeEnd,
+        CONCAT('auto-approval:', t.id, ':', s.id, ':', :dayKey),
         'pending',
+        0, 0, 0, 0, 0,
+        0,
+        -- The newest request of this day that exists right now. Without it the job
+        -- thinks there is nothing to read and finishes without approving anything.
+        COALESCE((
+          SELECT MAX(r.id)
+          FROM meal_requests r
+          WHERE r.tenant_id = t.id
+            AND r.meal_session_id = s.id
+            AND r.deleted_at IS NULL
+            AND r.date BETWEEN :rangeStart AND :rangeEnd
+        ), 0),
         0,
         0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        NULL,
-        NULL,
-        NULL,
-        NULL,
-        NULL,
-        NULL,
-        NULL,
+        NULL, NULL, NULL, NULL, NULL, NULL, NULL,
         0,
         NULL,
         NOW(),
@@ -312,15 +319,28 @@ SELECT
         )
       WHERE t.status = 'active'
         AND t.deleted_at IS NULL
+        AND EXISTS (
+          SELECT 1
+          FROM tenant_memberships tm
+          INNER JOIN users u ON u.id = tm.user_id
+          WHERE tm.tenant_id = t.id
+            AND tm.role = 'admin'
+            AND tm.status = 'active'
+            AND tm.deleted_at IS NULL
+            AND u.status = 'active'
+            AND u.deleted_at IS NULL
+        )
       ON DUPLICATE KEY UPDATE
         updated_at = meal_request_approval_jobs.updated_at
     `,
       {
         replacements: {
-          fromDate: appTime(fromDate).format("YYYY-MM-DD"),
-          toDate: appTime(toDate).format("YYYY-MM-DD"),
+          scope: MealRequestApprovalScope.ELIGIBLE,
+          rangeStart,
+          rangeEnd,
+          dayKey,
         },
-        type: "INSERT",
+        type: QueryTypes.INSERT,
       },
     );
 
