@@ -1,5 +1,5 @@
 import { useDeleteRice } from "../hooks/useDeleteRice";
-import { RicePaymentStatus, type IRice } from "../types/rice.types";
+import { type IRice } from "../types/rice.types";
 import { canAddRicePayment } from "../utils/rice.utils";
 
 import { Button } from "@/shared/components/ui/Button";
@@ -47,7 +47,6 @@ export const RiceSummaryActions = ({ rice, onPay, onEdit }: Props) => {
   return (
     <RecordActions
       updatePermission={PERMISSIONS.EXPENSE_UPDATE}
-      showEditDelete={rice.paymentStatus === RicePaymentStatus.DUE}
       locked={isRecordLocked(rice.createdAt)}
       onEdit={() => onEdit(rice)}
       onDelete={() => deleteMutation.mutateAsync(rice.id)}
