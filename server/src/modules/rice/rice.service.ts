@@ -453,8 +453,6 @@ class RiceService {
     paymentDate?: Date | undefined;
     note?: string | null | undefined;
   }) {
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
     if (!RICE_PAYMENT_METHODS.includes(paymentMethod)) {
       throw new ApiError(400, "Invalid rice payment method.");
     }

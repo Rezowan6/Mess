@@ -6,7 +6,6 @@ import {
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { ApiError } from "@/utils/ApiError.js";
-import { Attributes } from "sequelize";
 
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { riceRepository } from "../rice/rice.repository.js";
@@ -31,8 +30,6 @@ class RicePaymentService {
       paymentDate,
       note,
     } = data;
-
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
 
     const rice = await riceRepository.getRiceById(
       tenantId,
@@ -165,8 +162,6 @@ class RicePaymentService {
     id: number;
     data: IUpdateRicePaymentDto;
   }) {
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
     const payment = await this.ensurePaymentAccessible(
       tenantId,
       mealSessionId,
@@ -267,8 +262,6 @@ class RicePaymentService {
     riceId: number;
     id: number;
   }) {
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
     await this.ensurePaymentAccessible(tenantId, mealSessionId, riceId, id);
 
     await sequelize.transaction(async (transaction) => {
