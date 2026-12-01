@@ -1,6 +1,7 @@
 import {
   settlementAdminAccess,
   settlementAllAccess,
+  settlementManagerAccess,
 } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import express from "express";
@@ -83,7 +84,7 @@ router.post(
 
 router.get(
   "/:settlementId/history",
-  ...settlementAllAccess,
+  ...settlementManagerAccess,
   validate({
     params: settlementIdParamSchema,
     query: settlementConfirmationListQuerySchema,
@@ -93,7 +94,7 @@ router.get(
 
 router.get(
   "/:settlementId",
-  ...settlementAllAccess,
+  ...settlementManagerAccess,
   validate({
     params: settlementIdParamSchema,
     query: settlementConfirmationListQuerySchema,
