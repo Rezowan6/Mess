@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 import { useTenantStore } from "@/modules/tenant/store/tenant.store";
 
@@ -10,11 +11,22 @@ interface DashboardSessionState {
 }
 
 export const useDashboardSessionStore = create<DashboardSessionState>()(
-  (set) => ({
-    mealSessionId: undefined,
-    select: (mealSessionId) => set({ mealSessionId }),
-    reset: () => set({ mealSessionId: undefined }),
-  }),
+  persist(
+    (set) => ({
+      mealSessionId: undefined,
+
+      select: (mealSessionId) => set({ mealSessionId }),
+
+      reset: () => set({ mealSessionId: undefined }),
+    }),
+    {
+      name: "dashboard-session-storage",
+
+      partialize: (state) => ({
+        mealSessionId: state.mealSessionId,
+      }),
+    },
+  ),
 );
 
 // Tenant বদলালে (বা logout-এ) নির্বাচন মুছে যাবে।
