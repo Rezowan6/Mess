@@ -8,7 +8,6 @@ import { AddRicePaymentModal } from "@/modules/rice-payment/components/AddRicePa
 import { PayAllRiceDueModal } from "@/modules/rice-payment/components/PayAllRiceDueModal";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { useRBAC } from "@/shared/hooks/useRBAC";
-import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
 import { Wallet } from "lucide-react";
 
 import { RICE_MESSAGES } from "../configs/rice.message";
@@ -28,9 +27,6 @@ const SEARCH_PLACEHOLDERS = [
 export const RiceSummaryTable = () => {
   const { can } = useRBAC();
   const canManage = can(PERMISSIONS.EXPENSE_CREATE);
-
-  // Session status (production-safe)
-  const { isOpen, isStatusKnown } = useMealSessionStatus();
 
   const {
     rice,
@@ -68,8 +64,7 @@ export const RiceSummaryTable = () => {
   // 2. No active search
   // 3. There is due amount
   // 4. Meal session is OPEN
-  const showPayAll =
-    canManage && search === "" && hasDue && isStatusKnown && isOpen;
+  const showPayAll = canManage && search === "" && hasDue;
 
   return (
     <div className="space-y-4">
