@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { UniqueConstraintError } from "sequelize";
+import { IAutoMealPreference } from "../src/modules/mealRequestGenerationJob/mealRequestGenerationJob.interface";
 import {
   buildAutoMealRequestBatch,
   filterExistingAutoMealRequests,
   getGenerationRetryDelayMs,
   isMealRequestUniqueConflict,
-} from "../src/modules/mealRequest/mealRequestGenerationJob.logic.js";
-import { IAutoMealPreference } from "../src/modules/mealRequest/mealRequestGenerationJob.interface.js";
+} from "../src/modules/mealRequestGenerationJob/mealRequestGenerationJob.logic.js";
 
 const preference = (
   id: number,
@@ -97,7 +97,10 @@ test("only recognizes the meal request calendar-day unique constraints", () => {
 
   assert.equal(isMealRequestUniqueConflict(calendarDateConflict), true);
   assert.equal(isMealRequestUniqueConflict(unrelatedConflict), false);
-  assert.equal(isMealRequestUniqueConflict(new Error("Database unavailable")), false);
+  assert.equal(
+    isMealRequestUniqueConflict(new Error("Database unavailable")),
+    false,
+  );
 });
 
 test("generation retries use bounded exponential backoff", () => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { MealRequestNotificationEventType } from "../src/modules/mealRequestNotification/mealRequestNotification.constants";
 import {
   buildMealNotificationInvalidationPayload,
   emitMealNotificationInvalidations,
@@ -7,8 +8,7 @@ import {
   buildMealRequestNotificationEvent,
   groupMealNotificationInvalidations,
   shouldRetryMealNotificationPush,
-} from "../src/modules/mealRequest/mealRequestNotification.logic.js";
-import { MealRequestNotificationEventType } from "../src/modules/mealRequest/mealRequestNotification.constants.js";
+} from "../src/modules/mealRequestNotification/mealRequestNotification.logic.js";
 
 test("builds stable, recipient-scoped request notification events", () => {
   const event = buildMealRequestNotificationEvent({

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MealRequestApprovalJobStatus as Status } from "../src/modules/mealRequest/mealRequestApprovalJob.interface.js";
-import { calculateApprovalJobProgress } from "../src/modules/mealRequest/mealRequestApprovalJob.progress.js";
+import { calculateApprovalJobProgress } from "../src/modules/mealRequestApprovedJob/mealRequestApprovalJob.progress";
+import { MealRequestApprovalJobStatus as Status } from "../src/modules/mealRequestApprovedJob/mealRequestApprovalJob.interface";
 
 test("empty approval jobs report complete only after scanning finishes", () => {
   assert.equal(

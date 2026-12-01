@@ -1,7 +1,6 @@
 import sequelize from "@/configs/db.js";
 import { MemberRole } from "@/constans/index.js";
 import { settlementRepository } from "@/modules/settlement/settlement.repository.js";
-import type { MemberShipRole } from "@/modules/tenantMembership/tenantMembership.interface.js";
 import { auditLogService } from "@/modules/auditLog/auditLog.service.js";
 import { Notification } from "@/modules/notification/notification.interface.js";
 import { notificationService } from "@/modules/notification/notification.service.js";
@@ -27,14 +26,18 @@ import type {
   SettlementPartyRole,
 } from "./settlementConfirmation.interface.js";
 import { settlementConfirmationRepository } from "./settlementConfirmation.repository.js";
+import { resolveSettlementPayerRole } from "@/modules/settlement/settlement.authority.js";
+import {
+  checkActor,
+  checkTransition,
+  getPolicyDenialStatus,
+  type SettlementAction,
+} from "@/modules/settlement/settlement.policy.js";
 
 interface IConfirmationOperation {
   action: SettlementConfirmationAction;
   status: SettlementConfirmationStatus;
-  requiredRole?: SettlementPartyRole;
-  requiredContextRole?: MemberShipRole;
-  allowedSettlementStatuses: SettlementStatus[];
-  nextSettlementStatus: SettlementStatus;
+  policyAction: SettlementAction;
   note: string | null;
   transactionReference?: string;
   reason?: string;
@@ -146,21 +149,24 @@ class SettlementConfirmationService {
           throw new ApiError(404, "Settlement not found.");
         }
 
-        if (
-          operation.requiredContextRole &&
-          context.role !== operation.requiredContextRole
-        ) {
-          throw new ApiError(
-            403,
-            "Only an authorized admin can approve this payment.",
-          );
-        }
-
         const partyRole = resolvePartyRole(settlement, context.userId);
-        if (operation.requiredRole && partyRole !== operation.requiredRole) {
+
+        const payerRole = await resolveSettlementPayerRole(
+          context.tenantId,
+          settlement.payerId,
+          transaction,
+        );
+        const actorDecision = checkActor(operation.policyAction, {
+          actorId: context.userId,
+          actorRole: context.role,
+          payerId: settlement.payerId,
+          payeeId: settlement.payeeId,
+          payerRole,
+        });
+        if (!actorDecision.allowed) {
           throw new ApiError(
-            403,
-            `Only the settlement ${operation.requiredRole.toLowerCase()} can submit this action.`,
+            getPolicyDenialStatus(actorDecision.code),
+            actorDecision.message,
           );
         }
 
@@ -179,10 +185,15 @@ class SettlementConfirmationService {
           );
         }
 
-        if (!operation.allowedSettlementStatuses.includes(settlement.status)) {
+        const transition = checkTransition(
+          operation.policyAction,
+          settlement.status,
+        );
+
+        if (!transition.allowed) {
           throw new ApiError(
-            409,
-            `This action is not allowed while the settlement is ${settlement.status}.`,
+            getPolicyDenialStatus(transition.code),
+            transition.message,
           );
         }
 
@@ -206,7 +217,7 @@ class SettlementConfirmationService {
 
         const previousStatus = settlement.status;
         const updates: Record<string, unknown> = {
-          status: operation.nextSettlementStatus,
+          status: transition.next,
         };
 
         if (operation.action === "MARKED_PAID") {
@@ -241,7 +252,7 @@ class SettlementConfirmationService {
             entityId: String(settlement.id),
             oldValues: { status: previousStatus },
             newValues: {
-              status: operation.nextSettlementStatus,
+              status: transition.next,
               confirmationAction: operation.action,
               partyRole,
             },
@@ -263,7 +274,7 @@ class SettlementConfirmationService {
           partyRole,
           action: operation.action,
           status: operation.status,
-          settlementStatus: operation.nextSettlementStatus,
+          settlementStatus: transition.next,
         };
       });
     } catch (error) {
@@ -348,9 +359,7 @@ class SettlementConfirmationService {
     return this.submitAction(settlementId, context, {
       action: "MARKED_PAID",
       status: "PENDING",
-      requiredRole: "PAYER",
-      allowedSettlementStatuses: ["PENDING"],
-      nextSettlementStatus: "AWAITING_CONFIRMATION",
+      policyAction: "MARK_PAID",
       note: input.note?.trim() || null,
       ...(input.transactionReference !== undefined && {
         transactionReference: input.transactionReference,
@@ -367,9 +376,7 @@ class SettlementConfirmationService {
     return this.submitAction(settlementId, context, {
       action: "CONFIRMED_RECEIVED",
       status: "CONFIRMED",
-      requiredRole: "PAYEE",
-      allowedSettlementStatuses: ["AWAITING_CONFIRMATION"],
-      nextSettlementStatus: "COMPLETED",
+      policyAction: "CONFIRM_RECEIVED",
       note: input.note?.trim() || null,
       auditAction: "SETTLEMENT_CONFIRMED",
     });
@@ -380,24 +387,10 @@ class SettlementConfirmationService {
     context: ISettlementConfirmationContext,
     input: ISettlementConfirmationNoteInput,
   ) {
-    const settlement = await this.findSettlement(settlementId, context);
-    if (!settlement) {
-      throw new ApiError(404, "Settlement not found.");
-    }
-    if (settlement.memberId !== settlement.payerId) {
-      throw new ApiError(
-        403,
-        "This settlement is not a manager approval request.",
-      );
-    }
-
     return this.submitAction(settlementId, context, {
       action: "ADMIN_APPROVED",
       status: "CONFIRMED",
-      requiredRole: "PAYEE",
-      requiredContextRole: MemberRole.ADMIN,
-      allowedSettlementStatuses: ["AWAITING_CONFIRMATION"],
-      nextSettlementStatus: "COMPLETED",
+      policyAction: "ADMIN_APPROVE",
       note: input.note?.trim() || null,
       auditAction: "SETTLEMENT_CONFIRMED",
     });
@@ -411,9 +404,7 @@ class SettlementConfirmationService {
     return this.submitAction(settlementId, context, {
       action: "REJECTED",
       status: "REJECTED",
-      requiredRole: "PAYEE",
-      allowedSettlementStatuses: ["AWAITING_CONFIRMATION"],
-      nextSettlementStatus: "DISPUTED",
+      policyAction: "REJECT",
       note: input.reason,
       reason: input.reason,
       auditAction: "SETTLEMENT_DISPUTED",
@@ -428,8 +419,7 @@ class SettlementConfirmationService {
     return this.submitAction(settlementId, context, {
       action: "DISPUTED",
       status: "DISPUTED",
-      allowedSettlementStatuses: ["PENDING", "PAID", "AWAITING_CONFIRMATION"],
-      nextSettlementStatus: "DISPUTED",
+      policyAction: "DISPUTE",
       note: input.reason,
       reason: input.reason,
       auditAction: "SETTLEMENT_DISPUTED",

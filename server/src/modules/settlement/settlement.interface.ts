@@ -25,6 +25,15 @@ export const SETTLEMENT_PAYMENT_METHOD = [
 export type SettlementPaymentMethod =
   (typeof SETTLEMENT_PAYMENT_METHOD)[number];
 
+export const SETTLEMENT_RESOLUTION_OUTCOME = [
+  "VERIFIED_COMPLETED",
+  "CANCELLED_NO_PAYMENT",
+  "REFUNDED_OR_REVERSED",
+] as const;
+
+export type SettlementResolutionOutcome =
+  (typeof SETTLEMENT_RESOLUTION_OUTCOME)[number];
+
 export interface ICreateSettlementInput {
   memberId: number;
   payerId: number;
@@ -73,8 +82,7 @@ export interface ISettlementListQuery {
   endDate?: Date;
 }
 
-export interface ISettlementSummaryQuery
-  extends Omit<
-    ISettlementListQuery,
-    "page" | "limit" | "sortBy" | "sortOrder" | "search"
-  > {}
+export interface ISettlementSummaryQuery extends Omit<
+  ISettlementListQuery,
+  "page" | "limit" | "sortBy" | "sortOrder" | "search"
+> {}

@@ -1,0 +1,650 @@
+SMART MESS MANAGEMENT SYSTEM SETTLEMENT & SETTLEMENT CONFIRMATION
+PRODUCTION-READY IMPLEMENTATION REQUIREMENTS ভাষা: বাংলা | Target:
+Claude Code
+
+============================================================ 0. PROJECT
+CONTEXT ও কাজের উদ্দেশ্য
+============================================================
+
+আপনি একটি বিদ্যমান Multi-Tenant SaaS Mess Management System-এ কাজ করবেন।
+
+Backend: - Node.js, Express.js, TypeScript - MySQL, Sequelize ORM - Zod
+validation - Existing BaseRepository /
+repository-service-controller-route architecture - Tenant context
+middleware, RBAC, audit log, notification ও Socket.IO realtime system
+
+Frontend: - React, TypeScript, Tailwind CSS - React Router, Axios -
+TanStack Query - Zustand - Existing reusable UI components, modal,
+table, form, toast, RBAC ও tenant-aware query architecture
+
+Repository: - GitHub: Rezowan6/Mess - Settlement modules-সহ পরিচিত
+reference branch: module/monthly-settlement-payments - তবে অবশ্যই বর্তমান
+local checkout-এর branch ও code-ই source of truth হবে। কোনো branch বা
+পুরোনো implementation ধরে নিয়ে কাজ করবেন না।
+
+Project-এর অন্যান্য অনেক module ইতোমধ্যে implemented। Settlement এবং
+Settlement Confirmation-কে production-ready করতে হবে; কিন্তু বিদ্যমান
+working feature, business rule, authentication, login, tenant switching,
+RBAC, payment gateway abstraction, notification, audit log, realtime
+event ও monthly calculation-এর আচরণ অকারণে পরিবর্তন করা যাবে না।
+
+মূল লক্ষ্য: 1. Settlement lifecycle যেন শুরু থেকে শেষ পর্যন্ত নির্ভরযোগ্যভাবে কাজ
+করে। 2. কোনো confirmation reject/dispute হলেই member-এর settlement
+permanently blocked হয়ে থাকা যাবে না। 3. একটি settlement attempt
+ব্যর্থ/rejected/disputed হলে যথাযথ review ও resolution-এর পর নতুন
+settlement attempt তৈরি করার বাস্তবসম্মত পথ থাকতে হবে। 4. Settlement
+COMPLETED না হওয়া পর্যন্ত user/manager-এর সামনে পরবর্তী বৈধ action থাকতে
+হবে; dead-end state রাখা যাবে না। 5. একই financial obligation যেন ভুল করে
+একাধিকবার collect/settle না হয়। 6. সব financial state change
+transactional, auditable, tenant-scoped ও concurrency-safe হতে হবে। 7.
+Existing login/authentication requirements ও behavior 100% অক্ষত রাখতে
+হবে।
+
+গুরুত্বপূর্ণ: “কোনো bug হবে না” বাস্তবে শতভাগ guarantee করা সম্ভব নয়। তাই
+অনুমানভিত্তিক code change নয়; automated tests, regression tests, migration
+verification, concurrency tests এবং acceptance criteria পাস করেই কাজ
+complete ঘোষণা করতে হবে।
+
+============================================================ 1.
+CLAUDE-এর জন্য বাধ্যতামূলক কাজের নিয়ম
+============================================================
+
+1.  প্রথমে repository audit করবেন। সঙ্গে সঙ্গে implementation শুরু করবেন না।
+2.  শুরুতেই নিচের বিষয়গুলো inspect করবেন:
+    -   git status, current branch, latest commit
+    -   server/client AGENTS.md, PLAN.md (যদি থাকে)
+    -   root package scripts, server/client package scripts
+    -   Settlement ও Settlement Confirmation-এর সব model, interface,
+        validation, repository, service, controller, route
+    -   সংশ্লিষ্ট migrations এবং migration history
+    -   model associations ও central model exports
+    -   permission constants, role mapping, permission middleware
+    -   tenant/session context middleware
+    -   monthly calculation service/repository
+    -   paymentMethod ও payment gateway abstraction
+    -   auditLog, notification, Socket.IO realtime invalidation
+    -   client-এর settlement ও confirmation API, hooks, query keys,
+        pages, components, types, schemas, routes, RBAC guards
+    -   বিদ্যমান tests, fixtures, factories, test setup
+3.  কোনো ফাইলের নাম বা behavior অনুমান করবেন না। আগে actual code
+    search/fetch করে নিশ্চিত হবেন।
+4.  একই feature-এর duplicate service, duplicate route, duplicate
+    validation বা conflicting business rule তৈরি করবেন না।
+5.  Existing architecture follow করবেন। নতুন pattern আনতে হলে কেন দরকার
+    তা plan-এ লিখবেন।
+6.  Existing code-এর বড় rewrite করবেন না। Small, focused, reviewable
+    changes করবেন।
+7.  User স্পষ্টভাবে না বললে Auth/Login/Signup/Refresh Token/Auth
+    Middleware/Auth Provider/Protected Route-এর code পরিবর্তন করবেন না।
+8.  Existing API contract বদলানোর প্রয়োজন হলে server ও client একসঙ্গে
+    update করবেন; backward compatibility এবং migration strategy লিখবেন।
+9.  Database migration ছাড়া production schema পরিবর্তন করবেন না।
+    Migration idempotent, safe ও rollback-aware হতে হবে।
+10. টাকা/amount calculation-এ JavaScript floating-point arithmetic
+    ব্যবহার করবেন না। Decimal string/DECIMAL অথবা integer minor-unit
+    strategy ব্যবহার করুন।
+11. প্রতিটি Phase শেষে:
+    -   changed files
+    -   কী পরিবর্তন হয়েছে
+    -   কেন হয়েছে
+    -   migration impact
+    -   tests ও command output
+    -   known issue / remaining work লিখে report দেবেন।
+12. একটি Phase-এর test fail করলে পরবর্তী Phase-এ যাবেন না; আগে root cause
+    ঠিক করবেন।
+13. Unrelated lint/test failure থাকলে তা আলাদা করে report করবেন; নিজের
+    পরিবর্তনের failure আড়াল করবেন না।
+14. কোনো destructive migration, production data deletion, settlement
+    history deletion বা audit record deletion করবেন না।
+15. কাজের আগে এবং প্রতিটি Phase-এর আগে git status দেখে user-এর
+    uncommitted changes preserve করবেন। User-এর কাজ
+    overwrite/reset/stash করবেন না।
+16. কোনো secret, payment credential, access token, personal data বা
+    sensitive financial data log করবেন না।
+17. Final implementation-এ “সব ঠিক” বলার আগে বাস্তবে command চালিয়ে
+    verify করবেন। যে test চালানো হয়নি, সেটি passed দাবি করবেন না।
+
+============================================================ 2. বর্তমান
+কোডে যাচাইযোগ্য ঝুঁকি / প্রথমে যেগুলো পুনরায় যাচাই করতে হবে
+============================================================
+
+Reference branch-এর পূর্বে inspect করা implementation-এ নিচের behavior
+দেখা গেছে। Current checkout-এ এগুলো আবার verify করবেন:
+
+A. Settlement create duplicate guard: -
+settlementRepository.findSettlementForMember() বর্তমানে status NOT IN
+[CANCELLED, EXPIRED] দিয়ে existing settlement খোঁজে। - ফলে DISPUTED
+settlement একই member/session-এর নতুন settlement create আটকে দিতে পারে। -
+DISPUTED অবস্থায় একই obligation permanently blocked থাকা চলবে না। - তবে
+disputed payment-এর টাকা সত্যিই transfer হয়েছে কি না যাচাই না করে নতুন
+payable তৈরি করাও যাবে না। এতে double payment/double collection হতে
+পারে।
+
+B. Default idempotency key: - createFromCalculation() এ client key না
+দিলে settlement:${mealSessionId}:${memberId}-এর মতো deterministic key
+তৈরি হওয়ার implementation দেখা গেছে। - cancelled পুরোনো attempt-এর key
+একই থাকলে নতুন attempt request পুরোনো record return করতে পারে। -
+Tenant-scoped unique idempotency index থাকলে একই key reuse conflict/old
+record return করতে পারে। - Idempotency key-কে request attempt-এর unique
+identity হিসেবে design করতে হবে। একই request retry-তে একই key; নতুন
+attempt-এ নতুন key। - একই financial obligation-এর জন্য একাধিক active
+attempt যেন তৈরি না হয়।
+
+C. Dispute transition: - Confirmation reject করলে settlement DISPUTED
+হয়। - Member-side dispute-ও DISPUTED status-এ নিতে পারে। - Existing
+resolve workflow-এ COMPLETED বা CANCELLED outcome আছে কি না যাচাই করতে
+হবে। - CANCELLED করার পর নতুন settlement create, নতুন idempotency key,
+calculation revalidation ও audit trail সঠিকভাবে কাজ করছে কি না নিশ্চিত
+করতে হবে।
+
+D. Confirmation action uniqueness: - Confirmation table-এ
+(settlement_id, user_id, action)-এর unique constraint দেখা গেছে। - এটি
+duplicate action ঠেকায়; কিন্তু নতুন settlement attempt-এর জন্য নতুন
+settlement ID দরকার। - পুরোনো confirmation history মুছে বা overwrite করে
+retry implement করা যাবে না।
+
+E. Status semantics: - Settlement status ও confirmation status আলাদা
+entity/state। - PENDING, PAID, AWAITING_CONFIRMATION, COMPLETED,
+CANCELLED, DISPUTED, EXPIRED এবং confirmation action/status-এর অর্থ এক
+জায়গায় সংজ্ঞায়িত করতে হবে। - একই action-এ contradictory state বা
+impossible transition চলবে না।
+
+F. Database constraints: - Model index এবং actual migration constraint
+এক কি না যাচাই করুন। - বিশেষ করে member/session-এর জন্য active settlement
+uniqueness database স্তরে enforce করা যায় কি না বিশ্লেষণ করুন। - শুধু
+application-level “আগে query করে দেখি” concurrency-safe নয়।
+
+============================================================ 3. BUSINESS
+RULES: SETTLEMENT LIFECYCLE
+============================================================
+
+প্রথমে বর্তমান domain rules inspect করে নিচের target workflow-এর সঙ্গে
+মিলিয়ে নিন। Existing valid rules বজায় রেখে প্রয়োজনীয় পরিবর্তনের প্রস্তাব
+দিন।
+
+3.1 Settlement create - Settlement অবশ্যই authenticated user ও validated
+tenant context-এর অধীনে হবে। - tenantId, mealSessionId client body থেকে
+বিশ্বাস করা যাবে না; trusted middleware context থেকে নিতে হবে। -
+Settlement সংশ্লিষ্ট CLOSED meal session এবং সঠিক tenant/session scope-এ
+হবে (বর্তমান business rule যাচাই করে)। - member, payer, payee—সবাই
+সংশ্লিষ্ট tenant-এর active membership কি না যাচাই করতে হবে। - payer ও
+payee একই user হতে পারবে না। - Member-এর বর্তমান monthly calculation থেকে
+amount derive করতে হবে; client-supplied amount বিশ্বাস করা যাবে না। -
+Calculation balance zero হলে settlement create হবে না। - Balance
+direction অনুযায়ী payer/payee validate করতে হবে। - Currency বর্তমানে BDT
+হলে BDT-ই enforce করতে হবে; ভবিষ্যৎ multi-currency scope ছাড়া currency
+silently পরিবর্তন নয়। - Calculation snapshot immutable financial evidence
+হিসেবে সংরক্ষণ করতে হবে। - একই member + tenant + mealSession-এর একই
+obligation-এর জন্য এক সময়ে সর্বোচ্চ একটি active settlement attempt থাকবে। -
+Create endpoint retry-safe হবে; idempotency key ছাড়া duplicate
+settlement তৈরি হবে না। - নতুন attempt create করার আগে আগের attempt-এর
+terminal state এবং payment/refund/reversal status validate করতে হবে।
+
+3.2 Payment mark করা - শুধু authorized payer (অথবা বিদ্যমান manager/admin
+approval workflow-এর অনুমোদিত actor) payment mark করতে পারবে। -
+MARKED_PAID action-এর পর settlement AWAITING_CONFIRMATION হবে। -
+Transaction reference optional/required কোন ক্ষেত্রে হবে তা payment method
+অনুযায়ী নির্ধারণ করুন। - CASH payment-এর ক্ষেত্রে transaction reference
+বাধ্যতামূলক করবেন না; digital payment-এর জন্য বর্তমান business requirement
+যাচাই করে validation করুন। - একই payment attempt একাধিকবার mark-paid করা
+যাবে না। - paidAt ও transactionReference একই DB transaction-এ persist
+হবে। - payment gateway integration এখনো real bKash API নয়; mock/manual
+provider-কে real verified payment হিসেবে দেখাবেন না।
+
+3.3 Receipt confirmation - শুধু authorized payee receipt confirm করতে
+পারবে। - Valid confirmation হলে settlement COMPLETED হবে। - Confirmation
+record ও settlement status একই DB transaction-এ update হবে। - COMPLETED
+settlement terminal/immutable হবে; পরবর্তী update/cancel/dispute নিষিদ্ধ,
+যদি না explicit audited correction workflow থাকে। - একই user-এর
+duplicate confirmation request idempotent/409-safe হবে; race condition-এ
+duplicate confirmation তৈরি হবে না।
+
+3.4 Reject / dispute - Payee confirmation reject করলে reason বাধ্যতামূলক
+হবে। - Member payer বা payee হিসেবে dispute করতে পারবে কি না, বর্তমান
+policy ও role অনুযায়ী স্পষ্ট করুন। - Dispute reason, actor, actor party
+role, timestamp, related confirmation ID সংরক্ষণ করুন। - Settlement
+DISPUTED হলে: - পুরোনো confirmation/audit/payment evidence preserve
+হবে। - Settlement record delete করা যাবে না। - একই member-এর নতুন
+settlement attempt অনির্দিষ্টকালের জন্য block করা যাবে না। - কিন্তু পুরোনো
+payment বাস্তবে transfer হয়ে থাকলে refund/reversal/verification ছাড়া নতুন
+payable তৈরি করা যাবে না। - Disputed settlement-এর জন্য manager/admin
+resolution workflow থাকতে হবে। - Resolution action ও allowed outcomes
+স্পষ্টভাবে define করুন: 1. VERIFIED_COMPLETED: payment সত্যিই received
+হয়েছে—evidence/reason দিয়ে COMPLETED। 2. CANCELLED_NO_PAYMENT: payment
+হয়নি বা transaction failed/voided—পুরোনো attempt CANCELLED; তারপর নতুন
+settlement attempt allowed। 3. REFUNDED_OR_REVERSED: টাকা payer-কে
+ফেরত/পুরোনো transfer reverse হয়েছে—proof/reference সংরক্ষণ করে পুরোনো
+attempt close; এরপর replacement attempt allowed। 4. RETRY_SAME_ATTEMPT
+(যদি domain-এ নিরাপদ হয়): পুরোনো attempt-কে auditedভাবে PENDING বা
+AWAITING_CONFIRMATION-এ ফেরানো; নতুন record না বানিয়ে existing attempt
+continue করা। - কোন outcome কোন actor নিতে পারবে তা role policy-তে
+লিখুন। - শুধু “resolve dispute” নামে status update করলেই হবে না;
+outcome-specific validation এবং financial evidence দরকার। -
+CANCELLED/REFUNDED/VOIDED outcome ছাড়া পুরোনো টাকা unresolved থাকলে নতুন
+settlement create block করতে পারে, কিন্তু user-কে dead-end-এ রাখা যাবে না।
+Review/escalation action দেখাতে হবে।
+
+3.5 নতুন settlement attempt - Rejected/disputed attempt review করে
+validly closed হলে manager/member-এর জন্য “Create New Settlement Attempt”
+option থাকতে হবে, permission অনুযায়ী। - নতুন attempt-এ: - নতুন settlement
+ID - নতুন idempotency key - latest monthly calculation পুনরায় fetch -
+latest outstanding balance পুনরায় calculate - payer/payee পুনরায়
+validate - আগের attempt ID/reference link (previousAttemptId বা
+equivalent relation) সংরক্ষণ - আগের attempt ও confirmation history
+immutable রাখা - audit log-এ attempt number ও previous attempt reference
+রাখা - পুরোনো settlement-এর stale amount copy করে নতুন settlement create
+করা যাবে না। - একই obligation-এর একাধিক concurrent active attempt
+prevent করতে হবে। - Retry button double-click, browser refresh, network
+retry, simultaneous two-admin action—সব ক্ষেত্রে duplicate create ঠেকাতে
+হবে। - Attempt numbering database transaction/locking-এর মধ্যে নিরাপদে
+তৈরি করতে হবে। - Attempt history API/UI-তে পুরোনো ও নতুন attempt chain
+দেখাতে হবে।
+
+3.6 Cancel ও expire - PENDING settlement cancel করা যায় কি না existing
+business rules যাচাই করুন। - PAID/AWAITING_CONFIRMATION settlement সাধারণ
+cancel দিয়ে close করা যাবে না; dispute/refund/reversal workflow
+প্রয়োজন। - EXPIRED status থাকলে expiry condition, scheduler/cron,
+timezone এবং cleanup policy inspect করুন। - Expiry-র কারণে paid money
+evidence হারানো যাবে না। - EXPIRED attempt থেকে নতুন attempt তৈরি করা
+যাবে কি না তার explicit rule লিখুন।
+
+============================================================ 4.
+SETTLEMENT STATUS STATE MACHINE
+============================================================
+
+একটি centralized typed transition policy তৈরি করুন। Service, API, UI—সব
+জায়গায় একই valid transition semantics ব্যবহার করুন। নিচের matrix target
+proposal; actual existing code যাচাই করে final matrix স্থির করবেন।
+
+-   PENDING -> AWAITING_CONFIRMATION: authorized payer marks payment.
+-   PENDING -> CANCELLED: authorized manager/admin, valid reason এবং
+    policy অনুযায়ী।
+-   PENDING -> DISPUTED: authorized party dispute করলে, যদি policy অনুমতি
+    দেয়।
+-   PENDING -> EXPIRED: শুধু defined expiry rule অনুযায়ী।
+-   AWAITING_CONFIRMATION -> COMPLETED: authorized payee confirms
+    receipt।
+-   AWAITING_CONFIRMATION -> DISPUTED: payee rejects বা authorized party
+    disputes।
+-   PAID -> AWAITING_CONFIRMATION / DISPUTED: existing status semantics
+    অনুযায়ী normalize/verify করুন; PAID status যদি intermediate হয়, তার
+    অর্থ স্পষ্ট করুন।
+-   DISPUTED -> COMPLETED: manager/admin verifies actual receipt and
+    records evidence.
+-   DISPUTED -> CANCELLED: manager/admin verifies no payment / void /
+    refund / reversal and records evidence.
+-   DISPUTED -> PENDING or AWAITING_CONFIRMATION: only if safe
+    retry-same-attempt workflow exists.
+-   COMPLETED -> কোনো transition নয় (immutable terminal state)।
+-   CANCELLED -> কোনো transition নয়; নতুন attempt তৈরি হবে।
+-   EXPIRED -> কোনো transition নয়; policy অনুযায়ী নতুন attempt তৈরি হতে
+    পারে।
+
+বিশেষ নির্দেশ: - PAID ও AWAITING_CONFIRMATION-এর overlap/meaning পরিষ্কার
+করুন। অকারণে status enum রেখে ambiguous flow বানাবেন না। - Status
+transition validation centralized হবে। - Invalid transition সবসময়
+controlled 409 response দেবে। - Status history/audit record ছাড়া state
+change করা যাবে না। - একই transaction-এ settlement row lock,
+confirmation insert, settlement update, audit record insert করতে হবে।
+
+============================================================ 5. DATABASE
+/ MIGRATION REQUIREMENTS
+============================================================
+
+প্রথমে actual schema ও migration inspect করে gap list বানান। তারপর প্রয়োজন
+হলে ছোট, forward-only safe migration তৈরি করুন।
+
+সম্ভাব্য data model requirements: - Settlement attempt chain:
+previousAttemptId / rootSettlementId / attemptNumber বা equivalent
+normalized relation। - Resolution outcome ও evidence fields: resolution
+type, resolution reason, reference/proof metadata, resolvedBy,
+resolvedAt। - Payment reversal/refund details: status, reference,
+amount, timestamp, actor—যদি বাস্তবে supported হয়। - Status history table
+(যদি auditLog alone যথেষ্ট না হয়) অথবা structured audit events। -
+Idempotency request table/key strategy (যদি settlement table key যথেষ্ট
+না হয়)। - DB unique constraint: একই obligation-এর একাধিক active attempt
+prevent করতে হবে। MySQL-এ partial unique index না থাকায় generated column
+/ active-slot strategy / transaction locking / unique nullable key—যে
+design বেছে নেবেন তার trade-off ব্যাখ্যা করুন। - Foreign key,
+tenant/session consistency, index, delete/update policy যাচাই করুন। -
+DECIMAL financial precision বজায় রাখুন। - BIGINT ID response-এ string
+হিসেবে serialize করুন; JS number precision loss হতে দেবেন না। - DB-level
+check constraint support/version যাচাই করুন; application validation-এর
+ওপর একা নির্ভর করবেন না। - tenantId ও mealSessionId composite scoping
+নিশ্চিত করুন। - Confirmation history cascade delete করে financial evidence
+হারানো যাবে না।
+
+Migration rules: 1. Existing production rows-এর data migration strategy
+দিতে হবে। 2. নতুন NOT NULL field যোগ করলে safe default/backfill strategy
+লাগবে। 3. Existing duplicate/conflicting rows থাকলে migration fail-safe
+হবে; silently delete/merge নয়। 4. Up/down migration লিখুন; destructive
+rollback হলে সতর্কতা ও data-loss explanation দিন। 5. MySQL supported
+version-এ migration বাস্তবে test করুন। 6. Migration একাধিকবার run হলে
+migration tool-এর স্বাভাবিক tracking-এর বাইরে custom SQL idempotency
+প্রয়োজন কি না যাচাই করুন। 7. Production migration চালানোর আগে
+backup/restore plan লিখুন।
+
+============================================================ 6. API /
+VALIDATION / AUTHORIZATION
+============================================================
+
+Existing endpoint ও response convention preserve করুন। নতুন endpoint
+প্রয়োজন হলে current route naming অনুসরণ করুন।
+
+বর্তমান route family inspect করুন: - /settlements -
+/settlements/from-calculation -
+/settlements/self-service/from-calculation - /settlements/summary -
+/settlements/:id - /settlements/:id/cancel -
+/settlements/:id/resolve-dispute -
+/settlement-confirmations/:settlementId/mark-paid -
+/settlement-confirmations/:settlementId/confirm-received -
+/settlement-confirmations/:settlementId/reject -
+/settlement-confirmations/:settlementId/dispute -
+/settlement-confirmations/:settlementId/history -
+/settlement-confirmations/my
+
+এই endpoint-গুলোর actual registration path ও middleware order verify
+করবেন।
+
+API requirements: - Request body strict Zod schema হবে; unknown field
+reject হবে। - ID validation BIGINT-safe হবে। - Amount validation
+decimal-safe হবে। - Reason/note trim, min/max length enforce হবে। - Date
+range, pagination, sorting bounded হবে। - Client থেকে
+tenantId/mealSessionId/role/actorId override করা যাবে না। - 400
+validation, 401 unauthenticated, 403 forbidden, 404
+out-of-scope/not-found, 409 invalid state/duplicate—consistent status
+code। - Tenant A-এর user Tenant B-এর settlement/confirmation দেখতে বা
+mutate করতে পারবে না। - Manager/Admin permission শুধু route middleware-এ
+নয়, service-level business authorization-এও enforce হবে। - Member শুধু
+নিজের settlement/নিজের party role অনুযায়ী action নিতে পারবে। - Settlement
+payer/payee relation ও active tenant membership প্রতিবার যাচাই করতে
+হবে। - API response-এ password, token, secret, private payment
+credential, full account number, CVV/PIN, encrypted provider credential
+থাকবে না। - Error response-এ SQL, stack trace, raw DB error প্রকাশ করবেন
+না। - Idempotency key header/body strategy consistent করুন; key format,
+retention, scope ও retry semantics document করুন।
+
+============================================================ 7. AUDIT
+LOG, NOTIFICATION ও REALTIME
+============================================================
+
+প্রতিটি financial state transition-এর audit log বাধ্যতামূলক: -
+SETTLEMENT_CREATED - SETTLEMENT_PAYMENT_MARKED -
+SETTLEMENT_RECEIPT_CONFIRMED - SETTLEMENT_CONFIRMATION_REJECTED -
+SETTLEMENT_DISPUTED - SETTLEMENT_DISPUTE_RESOLVED -
+SETTLEMENT_CANCELLED - SETTLEMENT_RETRY_CREATED -
+SETTLEMENT_REFUND_RECORDED / SETTLEMENT_PAYMENT_REVERSED (যদি implement
+হয়)
+
+Audit record-এ: - tenantId - actorId - entityType/entityId - old
+status/new status - action/outcome - reason/note (sensitive data ছাড়া) -
+related confirmation ID - previous/new settlement attempt IDs -
+requestId, IP, userAgent (বর্তমান policy অনুযায়ী) - timestamp
+
+Rules: - Financial DB transaction-এর ভিতর audit insert হবে। - Audit
+insert fail করলে financial state change rollback হবে। - Audit log
+immutable; সাধারণ API দিয়ে update/delete নয়। - Sensitive key/value
+redaction বজায় রাখুন।
+
+Realtime: - Settlement
+create/update/paid/confirm/reject/dispute/resolve/cancel/retry event
+emit হবে। - Tenant + mealSession scope validate করতে হবে। -
+User-specific sensitive event শুধুমাত্র payer/payee/authorized
+manager/admin-কে পাঠাতে হবে। - Socket payload-এ sensitive payment data
+পাঠাবেন না। - Existing DATA_UPDATED event/resource/query invalidation
+architecture follow করুন। - Notification failure যেন committed financial
+transaction rollback না করে; বর্তমান post-commit failure handling pattern
+বজায় রাখুন। - Duplicate event/notification যেন retry-তে না হয়; প্রয়োজন হলে
+outbox/idempotent notification strategy বিবেচনা করুন। - Client cache
+invalidation tenant/session-aware হতে হবে।
+
+============================================================ 8. FRONTEND
+REQUIREMENTS
+============================================================
+
+Client-এ existing architecture অনুসরণ করুন। নতুন page/component বানানোর আগে
+reusable component ও existing settlement flow খুঁজুন।
+
+Settlement UI-তে থাকতে হবে: - Settlement list ও summary - Member-wise
+current settlement status - Settlement details - Payment method ও safe
+payment instructions - Mark as Paid action (payer permission) - Confirm
+Received action (payee permission) - Reject/Dispute action (reason
+required) - Dispute details ও resolution status - Manager/Admin
+resolution actions - Retry/Create New Attempt action (শুধু eligible
+terminal resolution-এর পর) - Attempt history/timeline; previous attempt
+ও current attempt link - Empty/loading/error/skeleton state -
+Pagination/filter/search/sort (existing patterns অনুযায়ী) -
+Permission-aware action buttons - Disabled state + clear reason; user
+যেন dead-end না দেখে - Mutation pending state, duplicate click
+prevention, error recovery - Success/error toast; duplicate toast নয় -
+Confirm modal for irreversible financial actions - Realtime cache
+invalidation / updates
+
+UI behavior: - DISPUTED দেখলে “কিছুই করা যাবে না” এমন অবস্থা নয়।
+Manager/Admin review বা escalation action দেখাতে হবে। - Payment সত্যিই
+হয়েছে কি না নিশ্চিত না হলে “Create New Settlement” button enable করবেন
+না। - Resolution CANCELLED_NO_PAYMENT বা verified refund/reversal হলে
+নতুন attempt action দেখান। - COMPLETED হলে সব payment/confirmation
+mutation hide/disable করুন এবং completed history দেখান। - নতুন attempt
+create করলে previous attempt-এর details/timeline preserve থাকবে। - Retry
+করলে new idempotency key তৈরি হবে; network retry করলে একই key reuse
+হবে। - Tenant switch করলে previous tenant-এর settlement cache/socket
+data leak হবে না। - Query keys tenantId + mealSessionId scoped হবে। -
+Socket event এলে list, details, summary, current member settlement ও
+attempt history cache যথাযথ invalidate/update হবে। - Frontend-এ amount
+নিজে calculate করে server amount overwrite করবেন না।
+
+============================================================ 9. SECURITY
+/ MULTI-TENANCY / CONCURRENCY
+============================================================
+
+-   প্রতিটি query/mutation-এ tenantId + mealSessionId scope বাধ্যতামূলক।
+-   Route param settlement ID দিয়ে cross-tenant object access সম্ভব হওয়া
+    চলবে না।
+-   IDOR test লিখুন।
+-   Client-provided role/userId/tenantId trust করবেন না।
+-   DB transaction + row-level locking ব্যবহার করুন।
+-   Lock acquisition order সব service-এ consistent রাখুন; deadlock risk
+    কমান।
+-   একই member-এর একই obligation নিয়ে parallel create request test করুন।
+-   একই settlement-এ payer mark-paid ও payee dispute/confirm
+    simultaneous request test করুন।
+-   Optimistic concurrency/version strategy প্রয়োজন কি না evaluate করুন।
+-   UniqueConstraintError ও deadlock/lock timeout controlledভাবে handle
+    করুন।
+-   Retry policy bounded হবে; blind retry নয়।
+-   Payment amount, balanceBefore, balanceAfter, calculationSnapshot
+    consistency যাচাই করুন।
+-   Financial record hard delete নয়।
+-   PII ও payment data log redaction নিশ্চিত করুন।
+-   Rate limit/abuse protection existing API architecture-এ কী আছে যাচাই
+    করুন।
+
+============================================================ 10. TESTING
+REQUIREMENTS — PASS না করলে COMPLETE নয়
+============================================================
+
+বর্তমান test framework inspect করে একই pattern ব্যবহার করুন। প্রয়োজন হলে
+unit, integration ও concurrency test যোগ করুন।
+
+A. Happy path: 1. Calculation থেকে settlement create। 2. Payer
+mark-paid। 3. Payee confirm received। 4. Settlement COMPLETED। 5.
+Confirmation history ও audit trail সঠিক।
+
+B. Reject/dispute: 1. Payer mark-paid -> AWAITING_CONFIRMATION। 2. Payee
+reject -> DISPUTED। 3. Manager/Admin dispute review। 4. Payment সত্যিই
+received হলে COMPLETED। 5. Payment না হলে valid cancel/void outcome। 6.
+Refund/reversal থাকলে evidence সহ close। 7. Eligible close-এর পর নতুন
+attempt create। 8. New attempt latest calculation amount ব্যবহার করে। 9.
+Old attempt ও confirmation history অক্ষত থাকে।
+
+C. Critical retry/idempotency: 1. Same request + same key -> duplicate
+settlement নয়। 2. Same key + different payload -> 409। 3. Cancelled old
+attempt-এর পর new key -> new settlement attempt। 4. Browser
+refresh/network retry -> duplicate attempt নয়। 5. Double-click -> single
+attempt। 6. Concurrent two-manager create -> single active attempt। 7.
+Concurrent duplicate confirmation -> one successful state transition।
+
+D. Authorization: 1. Member অন্য member-এর settlement mutate করতে পারে
+না। 2. Payer payee-only confirm করতে পারে না। 3. Payee payer-only
+mark-paid করতে পারে না। 4. Non-manager dispute resolve করতে পারে না। 5.
+Inactive membership user action নিতে পারে না। 6. Unauthorized role ->
+403।
+
+E. Multi-tenant: 1. Tenant A থেকে Tenant B settlement ID request ->
+404/403 policy-consistent। 2. Confirmation history cross-tenant access
+blocked। 3. Socket event অন্য tenant-এ যায় না। 4. Tenant switch-এর পর
+stale cache দেখা যায় না।
+
+F. Validation/security: - invalid/overflow BIGINT ID - invalid amount
+/ >2 decimal - negative/zero amount - invalid currency - payer ==
+payee - invalid reason/note - invalid date range - unknown request
+field - sensitive response redaction - SQL/stack trace leak নেই
+
+G. State machine: - প্রতিটি allowed transition test - প্রতিটি forbidden
+transition test - COMPLETED immutable - CANCELLED immutable - DISPUTED
+dead-end নয়; review/resolution action available - unresolved paid
+transaction-এর ক্ষেত্রে unsafe new attempt blocked with clear next action
+
+H. Migration: - Empty DB migration - Existing populated DB migration -
+Existing settlement/confirmation rows preserved - Rollback strategy
+tested (যেখানে নিরাপদ) - MySQL version compatibility
+
+I. Build quality: - Server TypeScript build/typecheck - Server lint
+(changed files + project lint) - Server unit/integration tests - Client
+TypeScript build - Client lint (changed files + project lint) - Client
+tests - No newly introduced warning/error - No ignored failing tests
+
+============================================================ 11.
+IMPLEMENTATION PHASE PLAN
+============================================================
+
+Claude প্রথমে repository audit করে এই phase plan-টি actual files অনুযায়ী
+refine করবে। প্রতিটি Phase ছোট ও independently reviewable হবে।
+
+PHASE 0 — Repository Audit & Baseline - Git status/branch check -
+Existing architecture ও all relevant files inspect - Existing API/UI
+flow document - Current migrations, constraints, indexes inspect -
+Current tests/build/lint run - Known bug/risk list - কোন requirement
+already satisfied, partial, missing—এমন matrix তৈরি Deliverable:
+SETTLEMENT_IMPLEMENTATION_PLAN.md-এ audit summary, file map, risks, test
+baseline। এই Phase-এ business code change নয়।
+
+PHASE 1 — Domain Rules & State Machine - Settlement ও confirmation
+status-এর authoritative definition - Allowed/forbidden transitions -
+Actor/role permission matrix - Dispute resolution outcome matrix -
+Payment/reversal safety rules Deliverable: documented state transition
+matrix + domain types/policy proposal। এই Phase review করে তারপর
+implementation।
+
+PHASE 2 — Idempotency & Settlement Attempt Lifecycle - Deterministic
+default idempotency key bug fix - Same request retry vs new attempt
+distinction - Previous attempt linkage / attempt number - Active attempt
+duplicate protection - Disputed/cancelled/expired record behavior -
+Latest calculation revalidation Deliverable: safe DB migration,
+repository/service changes, tests।
+
+PHASE 3 — Confirmation & Dispute Workflow - Mark paid - Confirm
+received - Reject - Dispute - Manager/Admin resolution - No-payment
+cancel / refund/reversal / retry-same-attempt outcome (domain অনুযায়ী) -
+Immutable confirmation history Deliverable: transaction-safe state
+transitions, validation, APIs, tests।
+
+PHASE 4 — Financial Integrity & Concurrency - Row locking ও consistent
+lock order - Race condition protection - Decimal precision - Payment
+snapshot consistency - Unique constraint / active-attempt enforcement -
+Error handling for duplicate/deadlock Deliverable:
+concurrency/integration tests ও DB constraints।
+
+PHASE 5 — Audit, Notification & Realtime - Every state transition
+audit - Notification recipient rules - Socket event payload & scope -
+Post-commit delivery handling - Duplicate notification protection/outbox
+প্রয়োজনীয়তা Deliverable: event/audit tests।
+
+PHASE 6 — API & Frontend Integration - API schema/response
+compatibility - Client types/API/hooks/query keys - Settlement
+list/detail/summary - Confirmation history/timeline - Dispute resolution
+& new attempt UI - RBAC-aware actions - Realtime cache updates
+Deliverable: responsive, accessible, permission-safe UI + client tests।
+
+PHASE 7 — Full Regression & Production Readiness - All test suites -
+Build/typecheck/lint - Migration on populated DB - API smoke tests -
+Cross-tenant tests - Concurrency tests - Manual QA checklist -
+Operational notes / rollback plan Deliverable: final QA report, changed
+file list, migration instructions, known limitations।
+
+Phase sequencing: - একসঙ্গে বড় implementation করবেন না। - প্রতিটি Phase-এর
+scope ও files আগে plan-এ লিখবেন। - Phase-এর test pass হলে পরের Phase শুরু
+করবেন। - কোনো Phase-এ architecture change দরকার হলে আগে plan update
+করুন। - কোনো requirement বর্তমান business logic-এর সঙ্গে conflict করলে নিজে
+অনুমান করে সিদ্ধান্ত নেবেন না; conflict, options, risk লিখে user-এর
+clarification চাইবেন। - Non-blocking ছোট সিদ্ধান্তে existing code
+convention follow করে decision log রাখবেন।
+
+============================================================ 12.
+AUTHENTICATION / LOGIN — STRICT DO NOT CHANGE
+============================================================
+
+বর্তমান authentication/login system completed এবং working ধরে নিতে হবে।
+
+নিচের অংশগুলো user-এর explicit approval ছাড়া modify/refactor/replace
+করবেন না: - Signup/Login API - Access token generation/validation -
+Refresh token flow, rotation, cookie settings - Auth middleware - Auth
+controller/service/validation/routes - User hydration / /auth/me - Auth
+Zustand store - AuthProvider - Axios auth/refresh interceptor -
+PublicRoute / ProtectedRoute - Password hashing/verification - Existing
+user role / tenant membership authentication behavior
+
+Settlement কাজের জন্য auth code change একান্তই প্রয়োজন হলে: 1. আগে exact
+dependency ও bug explain করুন। 2. minimal change proposal দিন। 3.
+existing auth regression tests run করুন। 4. user-এর approval ছাড়া
+auth-related file modify করবেন না।
+
+প্রতিটি Phase-এর regression test-এ নিশ্চিত করুন: - Login কাজ করে। - Refresh
+token cookie/rotation কাজ করে। - Browser reload-এর পর user hydration কাজ
+করে। - Expired access token refresh flow কাজ করে। - Logout কাজ করে। -
+Protected route ও permission guard ঠিক থাকে। - Tenant switch করলে
+authentication ভাঙে না।
+
+============================================================ 13.
+CLAUDE-এর FIRST RESPONSE ও EXECUTION RULE
+============================================================
+
+এই document পড়ার পর প্রথমে: 1. Current branch ও git status report করুন। 2.
+Server/client-এর settlement-related file map দিন। 3. Existing behavior
+বনাম required behavior gap analysis দিন। 4. বিশেষ করে disputed
+settlement-এর পরে নতুন attempt কেন block হয় এবং idempotency key reuse-এর
+ঝুঁকি বর্তমান code-এ আছে কি না evidence সহ confirm করুন। 5. Existing
+migrations/schema ও tests-এর অবস্থা জানান। 6.
+SETTLEMENT_IMPLEMENTATION_PLAN.md তৈরি করুন। এতে ছোট Phase, exact file
+list, migration, tests, acceptance criteria, risk ও dependency থাকবে। 7.
+Phase 0 audit শেষ না করে code modify করবেন না। 8. Plan তৈরি হলে user-কে
+সংক্ষেপে plan দেখান। এরপর user “Start Phase 1” বা equivalent approval
+দিলে Phase 1 শুরু করুন। User যদি শুরুতেই “Plan তৈরি করে তারপর সব Phase
+sequentially implement করো” বলেন, তাহলে প্রতিটি Phase-এর gate/test/report
+মেনে sequential implementation চালিয়ে যান। 9. Auth/Login code untouched
+রাখুন। 10. Final completion report-এ actual test command/output ও
+uncompleted requirements উল্লেখ করুন।
+
+============================================================ 14.
+DEFINITION OF DONE
+============================================================
+
+কাজ complete হবে কেবল তখনই যখন: - Settlement create, pay, confirm,
+reject, dispute, resolve, cancel, retry/replacement lifecycle
+coherent। - Rejected/disputed settlement-এর পর valid resolution থাকলে
+নতুন attempt করা যায়। - unresolved real payment থাকলে double collection
+ঠেকানো হয় এবং clear review action থাকে। - নতুন attempt-এর idempotency key
+নতুন; network retry একই key reuse করে। - একই member/session-এর একাধিক
+active attempt তৈরি হয় না। - পুরোনো attempt ও confirmation/audit history
+preserve থাকে। - Latest monthly calculation থেকে amount revalidate হয়। -
+Tenant isolation ও RBAC server-side enforce হয়। - All financial
+transitions atomic ও auditable। - Notifications/realtime events correct
+recipients-এ যায়। - Frontend-এ কোনো dead-end state নেই। - Server/client
+build, typecheck, lint ও relevant tests pass। - Existing
+login/authentication regression tests pass। - Migration existing data
+preserve করে। - কোনো unverified claim বা skipped critical test নেই।
+
+এটি production financial workflow। দ্রুত code লেখা নয়—correct state,
+correct money, correct permissions, immutable evidence এবং recoverable
+user journey-ই সর্বোচ্চ priority।
