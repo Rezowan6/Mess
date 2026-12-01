@@ -12,8 +12,8 @@ export const useOpenMealSession = () => {
   return useMutation({
     mutationFn: mealSessionApi.open,
 
-    onSuccess: () => {
-      invalidateMealSessionQueries(queryClient, { tenantId, });
+    onSuccess: async () => {
+      await invalidateMealSessionQueries(queryClient, { tenantId });
     },
   });
 };
