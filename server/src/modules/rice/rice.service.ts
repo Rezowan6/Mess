@@ -41,8 +41,6 @@ class RiceService {
       ...riceData
     } = data;
 
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
     this.validatePurchase({
       quantity,
       unitPrice,
@@ -234,8 +232,6 @@ class RiceService {
     id: number;
     data: IUpdateRiceDto;
   }) {
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
     const rice = await this.ensurePurchaseAccessible(
       tenantId,
       mealSessionId,
@@ -346,8 +342,6 @@ class RiceService {
     mealSessionId: number;
     id: number;
   }) {
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
     await this.ensurePurchaseAccessible(tenantId, mealSessionId, id);
 
     const payments = await ricePaymentRepository.getAllRicePayments(
