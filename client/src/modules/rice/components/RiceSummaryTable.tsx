@@ -63,7 +63,6 @@ export const RiceSummaryTable = () => {
   // 1. User has permission
   // 2. No active search
   // 3. There is due amount
-  // 4. Meal session is OPEN
   const showPayAll = canManage && search === "" && hasDue;
 
   return (
