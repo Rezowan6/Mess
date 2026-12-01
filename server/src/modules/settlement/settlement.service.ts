@@ -24,11 +24,18 @@ import type {
   ISettlementSummaryQuery,
   IUpdateSettlementInput,
   SettlementPaymentMethod,
+  SettlementResolutionOutcome,
   SettlementStatus,
 } from "./settlement.interface.js";
 import { settlementRepository } from "./settlement.repository.js";
 import type { Settlement } from "./settlement.model.js";
 import { getAppDate } from "@/utils/date.util.js";
+import { resolveSettlementPayerRole } from "./settlement.authority.js";
+import {
+  evaluateSettlementAction,
+  getPolicyDenialStatus,
+  requiresAdminConfirmation,
+} from "./settlement.policy.js";
 
 const MAX_SETTLEMENT_CENTS = 9_999_999_999n;
 const SENSITIVE_KEY_PATTERN =
@@ -216,7 +223,7 @@ class SettlementService {
       this.validateManager(context);
 
       if (
-        context.role === MemberRole.MANAGER &&
+        requiresAdminConfirmation(context.role) &&
         input.memberId === context.userId &&
         input.payerId === context.userId
       ) {
@@ -812,8 +819,32 @@ class SettlementService {
       if (!record) {
         throw new ApiError(404, "Settlement not found.");
       }
-      if (record.status !== "DISPUTED") {
-        throw new ApiError(409, "Only disputed settlements can be resolved.");
+      const payerRole = await resolveSettlementPayerRole(
+        context.tenantId,
+        record.payerId,
+        transaction,
+      );
+      // The current API still sends COMPLETED or CANCELLED; Phase 3 replaces
+      // this with the full outcome set.
+      const policyOutcome: SettlementResolutionOutcome =
+        outcome === "COMPLETED" ? "VERIFIED_COMPLETED" : "CANCELLED_NO_PAYMENT";
+      const decision = evaluateSettlementAction({
+        action: "RESOLVE_DISPUTE",
+        status: record.status,
+        outcome: policyOutcome,
+        context: {
+          actorId: context.userId,
+          actorRole: context.role,
+          payerId: record.payerId,
+          payeeId: record.payeeId,
+          payerRole,
+        },
+      });
+      if (!decision.allowed) {
+        throw new ApiError(
+          getPolicyDenialStatus(decision.code),
+          decision.message,
+        );
       }
 
       const now = new Date();
