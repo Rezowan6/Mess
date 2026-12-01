@@ -1,7 +1,4 @@
-import {
-  allTenantAccess,
-  adminAndManagerTenantAccess,
-} from "@/helpers/permission.js";
+import { allAccess, managerAccess } from "@/helpers/permission.js";
 
 import express from "express";
 
@@ -9,34 +6,22 @@ import { ricePaymentController } from "./ricePayment.controller.js";
 
 const router = express.Router();
 
-router.post("/", ...adminAndManagerTenantAccess, ricePaymentController.create);
+router.post("/", ...managerAccess, ricePaymentController.create);
 
-router.get("/:riceId", ...allTenantAccess, ricePaymentController.getAll);
+router.get("/:riceId", ...allAccess, ricePaymentController.getAll);
 
 router.get(
   "/:riceId/total-paid",
-  ...allTenantAccess,
+  ...allAccess,
   ricePaymentController.getTotalPaid,
 );
 
-router.get(
-  "/:riceId/due",
-  ...allTenantAccess,
-  ricePaymentController.getRemainingDue,
-);
+router.get("/:riceId/due", ...allAccess, ricePaymentController.getRemainingDue);
 
-router.get("/:riceId/:id", ...allTenantAccess, ricePaymentController.getById);
+router.get("/:riceId/:id", ...allAccess, ricePaymentController.getById);
 
-router.patch(
-  "/:riceId/:id",
-  ...adminAndManagerTenantAccess,
-  ricePaymentController.update,
-);
+router.patch("/:riceId/:id", ...managerAccess, ricePaymentController.update);
 
-router.delete(
-  "/:riceId/:id",
-  ...adminAndManagerTenantAccess,
-  ricePaymentController.delete,
-);
+router.delete("/:riceId/:id", ...managerAccess, ricePaymentController.delete);
 
 export default router;
