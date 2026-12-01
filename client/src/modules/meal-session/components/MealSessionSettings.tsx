@@ -14,11 +14,9 @@ import { OpenMealSessionButton } from "./OpenMealSessionButton";
 import { formatDateTime } from "@/shared/utils/time";
 
 export const MealSessionSettings = () => {
-  const { data, isLoading } = useMealSession();
+  const { data: session, isLoading } = useMealSession();
 
   const { can } = useRBAC();
-
-  const session = data?.data?.data;
 
   return (
     <PermissionGate permission={PERMISSIONS.MEAL_SESSION_VIEW}>
@@ -44,7 +42,7 @@ export const MealSessionSettings = () => {
                 </div>
 
                 <div className="text-theme-text-muted text-sm">
-                  Status:
+                  Status:{" "}
                   <Badge variant="soft-success" size="sm">
                     {session.status}
                   </Badge>
@@ -53,7 +51,9 @@ export const MealSessionSettings = () => {
                 <div>
                   <div className="text-sm text-theme-text-muted">
                     Opened At:
-                    <span className="ml-2">{formatDateTime(session.openedAt)}</span>
+                    <span className="ml-2">
+                      {formatDateTime(session.openedAt)}
+                    </span>
                   </div>
                 </div>
               </div>
