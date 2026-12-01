@@ -162,8 +162,6 @@ class RicePaymentService {
     id: number;
     data: IUpdateRicePaymentDto;
   }) {
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
     const payment = await this.ensurePaymentAccessible(
       tenantId,
       mealSessionId,
@@ -264,8 +262,6 @@ class RicePaymentService {
     riceId: number;
     id: number;
   }) {
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
     await this.ensurePaymentAccessible(tenantId, mealSessionId, riceId, id);
 
     await sequelize.transaction(async (transaction) => {
