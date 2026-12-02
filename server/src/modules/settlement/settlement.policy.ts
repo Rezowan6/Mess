@@ -7,8 +7,22 @@ import type { MemberShipRole } from "@/modules/tenantMembership/tenantMembership
 
 /**
  * Single source of truth for settlement state transitions and for who may
- * perform them. Pure functions only: no database, no HTTP, no logging.
- * Changing a business rule should only require changing this file.
+ * confirm payments and resolve disputes. Pure functions only: no database,
+ * no HTTP, no logging. Changing a business rule should only require changing
+ * this file.
+ *
+ * Confirmation authority (who may confirm or reject receipt):
+ * - payer is a manager: only an admin (the admin need not be a party)
+ * - otherwise: the payee
+ * - nobody confirms their own payment
+ *
+ * Dispute resolution authority:
+ * - payer is a manager: only an admin
+ * - payer is an admin: only a manager, never the same admin
+ * - otherwise: a manager or an admin (existing RBAC)
+ * - nobody resolves a dispute on their own payment
+ * - when nobody is eligible, the dispute is escalated manually and stays
+ *   DISPUTED. Nothing here ever resolves a dispute automatically.
  */
 
 const ROLE_ADMIN: MemberShipRole = "admin";
@@ -23,6 +37,7 @@ export const SETTLEMENT_ACTION = [
   "REJECT",
   "DISPUTE",
   "RESOLVE_DISPUTE",
+  "ESCALATE_DISPUTE",
 ] as const;
 
 export type SettlementAction = (typeof SETTLEMENT_ACTION)[number];
@@ -32,10 +47,13 @@ export type SettlementPolicyDenyCode =
   | "OUTCOME_REQUIRED"
   | "OUTCOME_NOT_ALLOWED"
   | "NEW_ATTEMPT_NOT_ALLOWED"
+  | "ESCALATION_NOT_NEEDED"
   | "ROLE_NOT_ALLOWED"
   | "NOT_A_PARTY"
   | "ADMIN_REQUIRED"
-  | "SELF_CONFIRMATION_NOT_ALLOWED";
+  | "MANAGER_REQUIRED"
+  | "SELF_CONFIRMATION_NOT_ALLOWED"
+  | "SELF_RESOLUTION_NOT_ALLOWED";
 
 export interface IPolicyDenied {
   allowed: false;
@@ -65,6 +83,7 @@ const STATE_DENY_CODES: readonly SettlementPolicyDenyCode[] = [
   "OUTCOME_REQUIRED",
   "OUTCOME_NOT_ALLOWED",
   "NEW_ATTEMPT_NOT_ALLOWED",
+  "ESCALATION_NOT_NEEDED",
 ];
 
 export const getPolicyDenialStatus = (
@@ -104,6 +123,8 @@ export const SETTLEMENT_TRANSITIONS: Readonly<
     to: "DISPUTED",
   },
   RESOLVE_DISPUTE: { from: ["DISPUTED"], to: null },
+  // Escalation records a manual review request; the status does not change
+  ESCALATE_DISPUTE: { from: ["DISPUTED"], to: "DISPUTED" },
 };
 
 // ---------- Dispute resolution outcomes ----------
@@ -174,19 +195,104 @@ export interface ISettlementPolicyContext {
   payeeId: number;
   // Tenant role of the payer. The payer's role decides who has authority.
   payerRole: MemberShipRole;
+  // Computed by the service from the active members (see
+  // getEligibleResolverIds). Escalation is allowed only when this is false.
+  hasEligibleResolver?: boolean;
 }
 
 const isManagerOrAdmin = (role: MemberShipRole): boolean =>
   role === ROLE_ADMIN || role === ROLE_MANAGER;
 
-/**
- * Confirmation authority by payer role:
- * - payer is a member or an admin: the manager (the payee) confirms
- * - payer is a manager: an admin confirms, and also resolves a dispute
- * Nobody confirms their own payment.
- */
+// A manager's own payment is never confirmed or resolved by a manager
 export const requiresAdminConfirmation = (payerRole: MemberShipRole): boolean =>
   payerRole === ROLE_MANAGER;
+
+// Used for both confirming and rejecting receipt
+const checkConfirmationAuthority = (
+  context: ISettlementPolicyContext,
+): IPolicyDenied | IActorAllowed => {
+  const { actorId, actorRole, payerId, payeeId, payerRole } = context;
+
+  if (actorId === payerId) {
+    return denied(
+      "SELF_CONFIRMATION_NOT_ALLOWED",
+      "The payer cannot confirm or reject their own payment.",
+    );
+  }
+
+  if (requiresAdminConfirmation(payerRole)) {
+    return actorRole === ROLE_ADMIN
+      ? ALLOWED
+      : denied(
+          "ADMIN_REQUIRED",
+          "Only an admin can confirm a payment made by a manager.",
+        );
+  }
+
+  return actorId === payeeId
+    ? ALLOWED
+    : denied("NOT_A_PARTY", "Only the settlement payee can confirm receipt.");
+};
+
+// The only place that decides who may resolve a dispute
+const checkResolutionAuthority = (
+  actorId: number,
+  actorRole: MemberShipRole,
+  payerId: number,
+  payerRole: MemberShipRole,
+): IPolicyDenied | IActorAllowed => {
+  if (!isManagerOrAdmin(actorRole)) {
+    return denied(
+      "ROLE_NOT_ALLOWED",
+      "Only tenant managers can resolve disputes.",
+    );
+  }
+  if (actorId === payerId) {
+    return denied(
+      "SELF_RESOLUTION_NOT_ALLOWED",
+      "The payer cannot resolve a dispute on their own payment.",
+    );
+  }
+  if (payerRole === ROLE_MANAGER && actorRole !== ROLE_ADMIN) {
+    return denied(
+      "ADMIN_REQUIRED",
+      "Only an admin can resolve a dispute on a payment made by a manager.",
+    );
+  }
+  if (payerRole === ROLE_ADMIN && actorRole !== ROLE_MANAGER) {
+    return denied(
+      "MANAGER_REQUIRED",
+      "Only a manager can resolve a dispute on a payment made by an admin.",
+    );
+  }
+  return ALLOWED;
+};
+
+export interface IResolverCandidate {
+  userId: number;
+  role: MemberShipRole;
+}
+
+/**
+ * Which of the given active members may resolve a dispute for this payer?
+ * An empty list means manual escalation is needed.
+ */
+export const getEligibleResolverIds = (input: {
+  payerId: number;
+  payerRole: MemberShipRole;
+  candidates: readonly IResolverCandidate[];
+}): number[] =>
+  input.candidates
+    .filter(
+      (candidate) =>
+        checkResolutionAuthority(
+          candidate.userId,
+          candidate.role,
+          input.payerId,
+          input.payerRole,
+        ).allowed,
+    )
+    .map((candidate) => candidate.userId);
 
 export const checkActor = (
   action: SettlementAction,
@@ -215,28 +321,11 @@ export const checkActor = (
           );
 
     case "CONFIRM_RECEIVED":
-      if (isPayer) {
-        return denied(
-          "SELF_CONFIRMATION_NOT_ALLOWED",
-          "The payer cannot confirm receipt of their own payment.",
-        );
-      }
-      if (!isPayee) {
-        return denied(
-          "NOT_A_PARTY",
-          "Only the settlement payee can confirm receipt.",
-        );
-      }
-      // A manager can never confirm a payment made by a manager. A member
-      // payee (a manager paying out a member's balance) keeps confirming.
-      if (requiresAdminConfirmation(payerRole) && actorRole === ROLE_MANAGER) {
-        return denied(
-          "ADMIN_REQUIRED",
-          "An admin must confirm a payment made by a manager.",
-        );
-      }
-      return ALLOWED;
+    case "REJECT":
+      return checkConfirmationAuthority(context);
 
+    // Kept for the existing approve endpoint: same authority as confirming,
+    // but only for a payment made by a manager.
     case "ADMIN_APPROVE":
       if (actorRole !== ROLE_ADMIN) {
         return denied(
@@ -250,27 +339,7 @@ export const checkActor = (
           "Admin approval applies only to a payment made by a manager.",
         );
       }
-      if (isPayer) {
-        return denied(
-          "SELF_CONFIRMATION_NOT_ALLOWED",
-          "The payer cannot approve their own payment.",
-        );
-      }
-      if (!isPayee) {
-        return denied(
-          "NOT_A_PARTY",
-          "Only the settlement payee can approve this payment.",
-        );
-      }
-      return ALLOWED;
-
-    case "REJECT":
-      return isPayee
-        ? ALLOWED
-        : denied(
-            "NOT_A_PARTY",
-            "Only the settlement payee can reject a payment.",
-          );
+      return checkConfirmationAuthority(context);
 
     case "DISPUTE":
       return isPayer || isPayee
@@ -278,16 +347,19 @@ export const checkActor = (
         : denied("NOT_A_PARTY", "Only a settlement party can raise a dispute.");
 
     case "RESOLVE_DISPUTE":
-      if (!isManagerOrAdmin(actorRole)) {
+      return checkResolutionAuthority(actorId, actorRole, payerId, payerRole);
+
+    case "ESCALATE_DISPUTE":
+      if (!isPayer && !isPayee && !isManagerOrAdmin(actorRole)) {
         return denied(
-          "ROLE_NOT_ALLOWED",
-          "Only tenant managers can resolve disputes.",
+          "NOT_A_PARTY",
+          "Only a settlement party or a tenant manager can escalate a dispute.",
         );
       }
-      if (requiresAdminConfirmation(payerRole) && actorRole !== ROLE_ADMIN) {
+      if (context.hasEligibleResolver !== false) {
         return denied(
-          "ADMIN_REQUIRED",
-          "An admin must resolve a dispute on a payment made by a manager.",
+          "ESCALATION_NOT_NEEDED",
+          "An eligible resolver exists, so the dispute cannot be escalated.",
         );
       }
       return ALLOWED;
