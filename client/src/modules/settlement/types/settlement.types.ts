@@ -19,6 +19,15 @@ export const SETTLEMENT_STATUSES = [
 
 export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number];
 
+export const SETTLEMENT_RESOLUTION_OUTCOMES = [
+  "VERIFIED_COMPLETED",
+  "CANCELLED_NO_PAYMENT",
+  "REFUNDED_OR_REVERSED",
+] as const;
+
+export type SettlementResolutionOutcome =
+  (typeof SETTLEMENT_RESOLUTION_OUTCOMES)[number];
+
 export interface ISettlementUserSummary {
   id: number;
   name: string;
@@ -67,6 +76,10 @@ export interface ISettlement {
   resolvedBy: number | null;
   resolvedAt: string | null;
   resolutionNote: string | null;
+  resolutionType: SettlementResolutionOutcome | null;
+  resolutionReference: string | null;
+  // Computed by the server policy for the signed-in user
+  allowedActions?: string[];
   createdAt: string;
   updatedAt: string;
   member?: ISettlementUserSummary;
@@ -133,6 +146,7 @@ export type ICancelSettlementDto = {
 };
 
 export type IResolveSettlementDisputeDto = {
-  outcome: "COMPLETED" | "CANCELLED";
+  outcome: SettlementResolutionOutcome;
   reason: string;
+  reference?: string;
 };

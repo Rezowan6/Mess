@@ -4,6 +4,7 @@ import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext"
 
 import { settlementApi } from "../api/settlement.api";
 import { invalidateSettlementQueries } from "../query/settlement.invalidation";
+import type { SettlementResolutionOutcome } from "../types/settlement.types";
 
 export const useResolveSettlementDispute = () => {
   const queryClient = useQueryClient();
@@ -14,11 +15,18 @@ export const useResolveSettlementDispute = () => {
       id,
       outcome,
       reason,
+      reference,
     }: {
       id: string | number;
-      outcome: "COMPLETED" | "CANCELLED";
+      outcome: SettlementResolutionOutcome;
       reason: string;
-    }) => settlementApi.resolveDispute(id, { outcome, reason }),
+      reference?: string;
+    }) =>
+      settlementApi.resolveDispute(id, {
+        outcome,
+        reason,
+        ...(reference && { reference }),
+      }),
     onSuccess: () => {
       void invalidateSettlementQueries(queryClient, tenantId, mealSessionId);
     },
