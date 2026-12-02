@@ -51,7 +51,7 @@ router.get(
   controller.getProcessingPayments,
 );
 
-router.patch("/:id/success", ...systemOwnerAccess, controller.markAsSuccess);
+// router.patch("/:id/success", ...systemOwnerAccess, controller.markAsSuccess);
 
 router.patch("/:id/failed", ...systemOwnerAccess, controller.markAsFailed);
 

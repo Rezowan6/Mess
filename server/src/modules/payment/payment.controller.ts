@@ -14,9 +14,16 @@ export class PaymentController {
   create = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId } = getTenantContext(req);
 
+    const idempotencyKey = req.get("Idempotency-Key")?.trim();
+
+    if (!idempotencyKey) {
+      throw new ApiError(400, "Idempotency-Key header is required.");
+    }
+
     const result = await service.create({
       ...req.body,
       tenantId,
+      idempotencyKey,
     });
 
     sendResponse(res, {

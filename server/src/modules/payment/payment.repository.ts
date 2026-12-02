@@ -1,4 +1,4 @@
-import { Op } from "sequelize";
+import { Op, Transaction } from "sequelize";
 
 import { BaseRepository } from "@/common/repo/base.repository.js";
 
@@ -9,6 +9,16 @@ import { PaymentStatus } from "./payment.interface.js";
 class PaymentRepository extends BaseRepository<Payment> {
   constructor() {
     super(Payment);
+  }
+
+  async findByTenantAndIdempotencyKey(
+    tenantId: number,
+    idempotencyKey: string,
+  ): Promise<Payment | null> {
+    return this.findOne({
+      tenantId,
+      idempotencyKey,
+    });
   }
 
   async findByTransactionId(transactionId: string): Promise<Payment | null> {
@@ -104,6 +114,19 @@ class PaymentRepository extends BaseRepository<Payment> {
         status: PaymentStatus.FAILED,
       },
     );
+  }
+
+  async findByIdForUpdate(
+    id: number,
+    transaction: Transaction,
+  ): Promise<Payment | null> {
+    return this.findOneWithOptions({
+      where: {
+        id,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
   }
 
   async markAsCancelled(id: number): Promise<[number]> {

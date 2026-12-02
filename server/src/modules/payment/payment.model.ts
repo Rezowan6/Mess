@@ -21,29 +21,20 @@ export class Payment extends Model<
   InferCreationAttributes<Payment>
 > {
   declare id: CreationOptional<number>;
-
   declare tenantId: number;
-
   declare subscriptionId: number;
-
   declare transactionId: string | null;
-
   declare gatewayPaymentId: string | null;
-
+  declare idempotencyKey: string | null;
   declare gateway: PaymentGatewayType;
-
   declare amount: string;
-
   declare status: PaymentStatusType;
-
   declare paidAt: Date | null;
 
   declare gatewayResponse: unknown | null;
-
   declare failureReason: string | null;
 
   declare createdAt: CreationOptional<Date>;
-
   declare updatedAt: CreationOptional<Date>;
 }
 
@@ -73,6 +64,12 @@ Payment.init(
     gatewayPaymentId: {
       type: DataTypes.STRING,
       allowNull: true,
+    },
+
+    idempotencyKey: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: "idempotency_key",
     },
 
     gateway: {

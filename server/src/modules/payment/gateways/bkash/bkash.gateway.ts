@@ -65,12 +65,36 @@ export class BkashGateway implements PaymentGatewayContract {
 
     const response = await bkashService.executePayment(gatewayPaymentId);
 
+    if (response.paymentID !== gatewayPaymentId) {
+      return {
+        success: false,
+        gatewayPaymentId,
+        message: "bKash payment ID mismatch.",
+      };
+    }
+
     if (response.transactionStatus !== "Completed") {
       return {
         success: false,
         gatewayPaymentId,
         message:
           response.transactionStatus || "bKash payment verification failed.",
+      };
+    }
+
+    if (!response.trxID?.trim()) {
+      return {
+        success: false,
+        gatewayPaymentId,
+        message: "bKash transaction ID is missing.",
+      };
+    }
+
+    if (!response.amount) {
+      return {
+        success: false,
+        gatewayPaymentId,
+        message: "bKash verified amount is missing.",
       };
     }
 

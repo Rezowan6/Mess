@@ -33,10 +33,9 @@ export type PaymentStatusType =
  */
 export interface ICreatePaymentInput {
   tenantId: number;
-
   subscriptionId: number;
-
   gateway: PaymentGatewayType;
+  idempotencyKey: string;
 }
 
 /**

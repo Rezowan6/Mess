@@ -1,22 +1,43 @@
 import { ApiError } from "@/utils/ApiError.js";
-
 import { PaymentGateway, PaymentStatus } from "./payment.interface.js";
-
+import { assertPaymentAmountMatches } from "./payment.amount.util.js";
 import { paymentRepository } from "./payment.repository.js";
-
 import { subscriptionRepository } from "../subscription/subscription.repository.js";
-
 import { SubscriptionStatus } from "../subscription/subscription.interface.js";
-
 import sequelize from "@/configs/db.js";
 import { PaymentGatewayFactory } from "./gateways/gateway.factory.js";
 import type {
   ICreatePaymentInput,
   PaymentGatewayType,
 } from "./payment.interface.js";
+import { Op } from "sequelize";
 
 export class PaymentService {
   async create(data: ICreatePaymentInput) {
+    if (
+      !data.idempotencyKey ||
+      data.idempotencyKey.length < 16 ||
+      data.idempotencyKey.length > 100
+    ) {
+      throw new ApiError(400, "Invalid idempotency key.");
+    }
+
+    const existingByIdempotency =
+      await paymentRepository.findByTenantAndIdempotencyKey(
+        data.tenantId,
+        data.idempotencyKey,
+      );
+
+    if (existingByIdempotency) {
+      return {
+        success: existingByIdempotency.status !== PaymentStatus.FAILED,
+        paymentId: existingByIdempotency.id,
+        gateway: existingByIdempotency.gateway,
+        gatewayPaymentId: existingByIdempotency.gatewayPaymentId ?? undefined,
+        message: "Payment request already exists for this idempotency key.",
+      };
+    }
+
     const subscription = await subscriptionRepository.findById(
       data.subscriptionId,
     );
@@ -79,6 +100,7 @@ export class PaymentService {
           gateway: data.gateway,
           amount: subscription.amount,
           status: PaymentStatus.PENDING,
+          idempotencyKey: data.idempotencyKey,
         },
         { transaction },
       );
@@ -187,12 +209,20 @@ export class PaymentService {
       );
     }
 
+    const gatewayResponse = response.gatewayResponse as
+      | {
+          amount?: string;
+          paymentID?: string;
+          trxID?: string;
+        }
+      | undefined;
+
+    assertPaymentAmountMatches(payment.amount, gatewayResponse?.amount);
+
     await sequelize.transaction(async (transaction) => {
-      const latestPayment = await paymentRepository.findByIdWithOptions(
+      const latestPayment = await paymentRepository.findByIdForUpdate(
         payment.id,
-        {
-          transaction,
-        },
+        transaction,
       );
 
       if (!latestPayment) {
@@ -203,8 +233,24 @@ export class PaymentService {
         return;
       }
 
+      if (
+        latestPayment.status !== PaymentStatus.PROCESSING &&
+        latestPayment.status !== PaymentStatus.PENDING
+      ) {
+        throw new ApiError(
+          409,
+          `Payment cannot be completed from ${latestPayment.status} status.`,
+        );
+      }
+
       await paymentRepository.update(
-        { id: latestPayment.id },
+        {
+          id: latestPayment.id,
+          tenantId: latestPayment.tenantId,
+          status: {
+            [Op.in]: [PaymentStatus.PENDING, PaymentStatus.PROCESSING],
+          },
+        },
         {
           status: PaymentStatus.SUCCESS,
           transactionId: response.transactionId ?? null,
@@ -215,8 +261,35 @@ export class PaymentService {
         { transaction },
       );
 
+      const subscription = await subscriptionRepository.findByIdWithOptions(
+        latestPayment.subscriptionId,
+        {
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        },
+      );
+
+      if (!subscription) {
+        throw new ApiError(404, "Subscription not found.");
+      }
+
+      if (subscription.tenantId !== latestPayment.tenantId) {
+        throw new ApiError(403, "Payment and subscription tenant mismatch.");
+      }
+
+      if (subscription.status !== SubscriptionStatus.PENDING) {
+        throw new ApiError(
+          409,
+          `Subscription cannot be activated from ${subscription.status} status.`,
+        );
+      }
+
       await subscriptionRepository.update(
-        { id: latestPayment.subscriptionId },
+        {
+          id: subscription.id,
+          tenantId: latestPayment.tenantId,
+          status: SubscriptionStatus.PENDING,
+        },
         {
           status: SubscriptionStatus.ACTIVE,
         },
@@ -234,8 +307,11 @@ export class PaymentService {
     };
   }
 
-  async verifyPayment(paymentId: number,tenantId: number) {
-    const payment = await paymentRepository.findOne({id: paymentId, tenantId});
+  async verifyPayment(paymentId: number, tenantId: number) {
+    const payment = await paymentRepository.findOne({
+      id: paymentId,
+      tenantId,
+    });
 
     if (!payment) {
       throw new ApiError(404, "Payment not found.");
@@ -278,12 +354,20 @@ export class PaymentService {
       );
     }
 
+    const gatewayResponse = response.gatewayResponse as
+      | {
+          amount?: string;
+          paymentID?: string;
+          trxID?: string;
+        }
+      | undefined;
+
+    assertPaymentAmountMatches(payment.amount, gatewayResponse?.amount);
+
     await sequelize.transaction(async (transaction) => {
-      const latestPayment = await paymentRepository.findByIdWithOptions(
+      const latestPayment = await paymentRepository.findByIdForUpdate(
         payment.id,
-        {
-          transaction,
-        },
+        transaction,
       );
 
       if (!latestPayment) {
@@ -292,6 +376,16 @@ export class PaymentService {
 
       if (latestPayment.status === PaymentStatus.SUCCESS) {
         return;
+      }
+
+      if (
+        latestPayment.status !== PaymentStatus.PROCESSING &&
+        latestPayment.status !== PaymentStatus.PENDING
+      ) {
+        throw new ApiError(
+          409,
+          `Payment cannot be verified from ${latestPayment.status} status.`,
+        );
       }
 
       await paymentRepository.update(

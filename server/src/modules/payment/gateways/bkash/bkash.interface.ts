@@ -6,26 +6,23 @@ export interface IBkashTokenResponse {
 
 export interface IBkashCreatePaymentResponse {
   paymentID: string;
-
   bkashURL: string;
-
   statusCode: string;
-
   statusMessage: string;
 }
 
 export interface IBkashExecutePaymentResponse {
   paymentID: string;
-
   trxID: string;
-
   transactionStatus: string;
+  amount?: string;
+  merchantInvoiceNumber?: string;
 }
 
 export interface IBkashQueryPaymentResponse {
   paymentID: string;
-
   trxID: string;
-
   transactionStatus: string;
+  amount?: string;
+  merchantInvoiceNumber?: string;
 }
