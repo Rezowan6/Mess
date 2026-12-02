@@ -15,15 +15,13 @@ export const AUDIT_LOG_ACTIONS = [
   "SETTLEMENT_DISPUTED",
   "SETTLEMENT_UPDATED",
   "SETTLEMENT_DISPUTE_RESOLVED",
+  "SETTLEMENT_DISPUTE_ESCALATED",
   "PAYMENT_METHOD_CREATED",
   "PAYMENT_METHOD_UPDATED",
   "PAYMENT_METHOD_DELETED",
 ] as const;
 
-export const AUDIT_LOG_ENTITY_TYPES = [
-  "SETTLEMENT",
-  "PAYMENT_METHOD",
-] as const;
+export const AUDIT_LOG_ENTITY_TYPES = ["SETTLEMENT", "PAYMENT_METHOD"] as const;
 
 export type AuditLogAction = (typeof AUDIT_LOG_ACTIONS)[number];
 export type AuditLogEntityType = (typeof AUDIT_LOG_ENTITY_TYPES)[number];
