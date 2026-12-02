@@ -127,6 +127,9 @@ class SubscriptionRepository extends BaseRepository<Subscription> {
       where: {
         tenantId,
         status: SubscriptionStatus.ACTIVE,
+        startDate: {
+          [Op.lte]: new Date(),
+        },
         endDate: {
           [Op.gte]: new Date(),
         },

@@ -1,7 +1,7 @@
 import { BaseRepository } from "@/common/repo/base.repository.js";
 
-import { Feature } from "@clerk/express";
 import { PlanFeature } from "./planFeature.model.js";
+import { Feature } from "../feature/feature.model.js";
 
 type PlanFeatureWithFeature = PlanFeature & {
   feature?: Feature;
@@ -27,6 +27,26 @@ class PlanFeatureRepository extends BaseRepository<PlanFeature> {
       include: [
         {
           association: "feature",
+        },
+      ],
+    });
+  }
+  async findByPlanAndFeatureSlug(
+    planId: number,
+    featureSlug: string,
+  ): Promise<PlanFeatureWithFeature[]> {
+    return this.findAll({
+      where: {
+        planId,
+      },
+      include: [
+        {
+          association: "feature",
+          where: {
+            slug: featureSlug,
+            isActive: true,
+          },
+          required: true,
         },
       ],
     });

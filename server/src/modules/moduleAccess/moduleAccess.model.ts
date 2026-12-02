@@ -29,6 +29,7 @@ export class ModuleAccessConfig extends Model<
   declare moduleKey: string;
   declare displayName: string;
   declare accessMode: ModuleAccessModeType;
+  declare entitlementKey: string | null;
   declare alwaysFree: CreationOptional<boolean>;
   declare isActive: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
@@ -59,6 +60,11 @@ ModuleAccessConfig.init(
       allowNull: false,
       defaultValue: ModuleAccessMode.FREE,
       field: "access_mode",
+    },
+    entitlementKey: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: "entitlement_key",
     },
     alwaysFree: {
       type: DataTypes.BOOLEAN,
