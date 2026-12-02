@@ -33,8 +33,10 @@ import { User } from "@/modules/user/user.model.js";
 import { PushSubscription } from "@/modules/pushSubscription/pushSubscription.model.js";
 import { CurrentBillJob } from "@/modules/currentBill/currentBillJob.model.js";
 import { CurrentBillBulkOutbox } from "@/modules/currentBill/currentBillBulkOutbox.model.js";
+import { ModuleAccessConfig } from "@/modules/moduleAccess/moduleAccess.model.js";
 
 export {
+  ModuleAccessConfig,
   CurrentBillBulkOutbox,
   CurrentBillJob,
   PushSubscription,
