@@ -26,7 +26,7 @@ import type {
   SettlementPartyRole,
 } from "./settlementConfirmation.interface.js";
 import { settlementConfirmationRepository } from "./settlementConfirmation.repository.js";
-import { resolveSettlementPayerRole } from "@/modules/settlement/settlement.authority.js";
+import { loadSettlementPolicyContext } from "@/modules/settlement/settlement.authority.js";
 import {
   checkActor,
   checkTransition,
@@ -69,14 +69,12 @@ const isSettlementParty = (
   userId: number,
 ) => settlement.payerId === userId || settlement.payeeId === userId;
 
-const resolvePartyRole = (
-  settlement: { payerId: number; payeeId: number },
+// Called only after the policy accepted the actor. A non-payer actor acts for
+// the payee side: the payee, or an admin confirming a manager's payment.
+const partyRoleOf = (
+  settlement: { payerId: number },
   userId: number,
-): SettlementPartyRole => {
-  if (settlement.payerId === userId) return "PAYER";
-  if (settlement.payeeId === userId) return "PAYEE";
-  throw new ApiError(403, "Only a settlement party can submit this action.");
-};
+): SettlementPartyRole => (settlement.payerId === userId ? "PAYER" : "PAYEE");
 
 const validateSettlementId = (id: string): void => {
   if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9_223_372_036_854_775_807n) {
@@ -149,20 +147,16 @@ class SettlementConfirmationService {
           throw new ApiError(404, "Settlement not found.");
         }
 
-        const partyRole = resolvePartyRole(settlement, context.userId);
-
-        const payerRole = await resolveSettlementPayerRole(
-          context.tenantId,
-          settlement.payerId,
-          transaction,
-        );
-        const actorDecision = checkActor(operation.policyAction, {
-          actorId: context.userId,
-          actorRole: context.role,
+        // Who may act comes only from the central policy
+        const policyContext = await loadSettlementPolicyContext({
+          tenantId: context.tenantId,
           payerId: settlement.payerId,
           payeeId: settlement.payeeId,
-          payerRole,
+          actorId: context.userId,
+          actorRole: context.role,
+          transaction,
         });
+        const actorDecision = checkActor(operation.policyAction, policyContext);
         if (!actorDecision.allowed) {
           throw new ApiError(
             getPolicyDenialStatus(actorDecision.code),
@@ -189,7 +183,6 @@ class SettlementConfirmationService {
           operation.policyAction,
           settlement.status,
         );
-
         if (!transition.allowed) {
           throw new ApiError(
             getPolicyDenialStatus(transition.code),
@@ -197,6 +190,7 @@ class SettlementConfirmationService {
           );
         }
 
+        const partyRole = partyRoleOf(settlement, context.userId);
         const now = new Date();
         const confirmation =
           await settlementConfirmationRepository.createConfirmation(
@@ -237,8 +231,13 @@ class SettlementConfirmationService {
           updates.disputeReason = operation.reason;
         }
 
-        if (operation.action === "CONFIRMED_RECEIVED") {
+        // Both completion paths record who completed it and when
+        if (
+          operation.action === "CONFIRMED_RECEIVED" ||
+          operation.action === "ADMIN_APPROVED"
+        ) {
           updates.resolvedAt = now;
+          updates.resolvedBy = context.userId;
         }
 
         await settlement.update(updates, { transaction });
@@ -324,30 +323,34 @@ class SettlementConfirmationService {
       }
     }
 
-    const recipientId =
-      result.actorId === result.payerId ? result.payeeId : result.payerId;
     const message = `Settlement ${result.settlementId} is now ${result.settlementStatus.toLowerCase().replaceAll("_", " ")}.`;
 
-    try {
-      await notificationService.create({
-        tenantId: result.tenantId,
-        mealSessionId: result.mealSessionId,
-        userId: recipientId,
-        createdBy: result.actorId,
-        title: "Settlement Updated",
-        message,
-        type: Notification.SETTLEMENT_UPDATED,
-      });
-    } catch (error) {
-      logger.error(
-        {
-          error,
+    // Every party except the actor. An admin confirming a manager's payment
+    // is not a party, so both parties are told.
+    for (const recipientId of new Set([result.payerId, result.payeeId])) {
+      if (recipientId === result.actorId) continue;
+
+      try {
+        await notificationService.create({
           tenantId: result.tenantId,
+          mealSessionId: result.mealSessionId,
           userId: recipientId,
-          settlementId: result.settlementId,
-        },
-        "Settlement confirmation notification failed",
-      );
+          createdBy: result.actorId,
+          title: "Settlement Updated",
+          message,
+          type: Notification.SETTLEMENT_UPDATED,
+        });
+      } catch (error) {
+        logger.error(
+          {
+            error,
+            tenantId: result.tenantId,
+            userId: recipientId,
+            settlementId: result.settlementId,
+          },
+          "Settlement confirmation notification failed",
+        );
+      }
     }
   }
 
