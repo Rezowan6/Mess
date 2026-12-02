@@ -7,6 +7,7 @@ import { SubscriptionService } from "./subscription.service.js";
 
 import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
 import { getIdParam } from "@/helpers/getIdParam.helper.js";
+import { subscriptionAccessService } from "./subscriptionAccess.service.js";
 
 const service = new SubscriptionService();
 
@@ -63,6 +64,19 @@ export class SubscriptionController {
 
       message: "Subscriptions retrieved successfully.",
 
+      data: result,
+    });
+  });
+
+  getAccessSnapshot = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId } = getTenantContext(req);
+
+    const result =
+      await subscriptionAccessService.getModuleAccessSnapshot(tenantId);
+
+    sendResponse(res, {
+      statusCode: 200,
+      message: "Module access snapshot retrieved successfully.",
       data: result,
     });
   });

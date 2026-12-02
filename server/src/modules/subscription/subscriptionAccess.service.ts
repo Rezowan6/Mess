@@ -49,6 +49,65 @@ export class SubscriptionAccessService {
     }
   }
 
+  async getModuleAccessSnapshot(tenantId: number) {
+    const configs = await moduleAccessRepository.findAllActive();
+
+    const subscription =
+      await subscriptionRepository.findCurrentSubscription(tenantId);
+
+    const modules = await Promise.all(
+      configs.map(async (config) => {
+        if (config.accessMode === "FREE") {
+          return {
+            moduleKey: config.moduleKey,
+            displayName: config.displayName,
+            accessMode: config.accessMode,
+            entitlementKey: config.entitlementKey,
+            hasAccess: true,
+          };
+        }
+
+        if (!subscription) {
+          return {
+            moduleKey: config.moduleKey,
+            displayName: config.displayName,
+            accessMode: config.accessMode,
+            entitlementKey: config.entitlementKey,
+            hasAccess: false,
+          };
+        }
+
+        const entitlementKey = config.entitlementKey ?? config.moduleKey;
+
+        const entitlement =
+          await planFeatureRepository.findByPlanAndFeatureSlug(
+            subscription.planId,
+            entitlementKey,
+          );
+
+        return {
+          moduleKey: config.moduleKey,
+          displayName: config.displayName,
+          accessMode: config.accessMode,
+          entitlementKey,
+          hasAccess: entitlement.length > 0,
+        };
+      }),
+    );
+
+    return {
+      subscription: subscription
+        ? {
+            id: subscription.id,
+            planId: subscription.planId,
+            status: subscription.status,
+            endDate: subscription.endDate,
+          }
+        : null,
+      modules,
+    };
+  }
+
   /**
    * Backward-compatible feature access.
    * Existing callers can continue using featureCode

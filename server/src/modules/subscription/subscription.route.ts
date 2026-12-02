@@ -19,6 +19,7 @@ const router = Router();
 
 // Tenant buy plan
 router.post("/", ...adminAndManagerAccess, controller.create);
+router.get("/access", ...allAccess, controller.getAccessSnapshot);
 
 // Get current active subscription
 router.get("/current", ...allAccess, controller.getCurrent);
