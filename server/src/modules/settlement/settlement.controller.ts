@@ -19,6 +19,7 @@ import {
   settlementListQuerySchema,
   settlementSummaryQuerySchema,
   updateSettlementSchema,
+  escalateSettlementDisputeSchema,
 } from "./settlement.validation.js";
 
 class SettlementController {
@@ -48,6 +49,10 @@ class SettlementController {
   private getScope(req: Request) {
     const { tenantId, mealSessionId } = getTenantContext(req);
     return { tenantId, mealSessionId };
+  }
+  private getViewer(req: Request) {
+    const { userId, role } = getTenantContext(req);
+    return { userId, role };
   }
 
   create = asyncHandler(async (req: Request, res: Response) => {
@@ -170,6 +175,7 @@ class SettlementController {
     const result = await settlementService.getSettlements(
       this.getScope(req),
       listQuery,
+      this.getViewer(req),
     );
 
     return sendResponse(res, {
@@ -208,6 +214,7 @@ class SettlementController {
     const settlement = await settlementService.getSettlementById(
       id,
       this.getScope(req),
+      this.getViewer(req),
     );
 
     return sendResponse(res, {
@@ -257,17 +264,36 @@ class SettlementController {
 
   resolveDispute = asyncHandler(async (req: Request, res: Response) => {
     const { id } = settlementIdParamSchema.parse(req.params);
-    const { outcome, reason } = resolveSettlementDisputeSchema.parse(req.body);
+    const body = resolveSettlementDisputeSchema.parse(req.body);
     const settlement = await settlementService.resolveSettlementDispute(
       id,
-      outcome,
-      reason,
+      {
+        outcome: body.outcome,
+        reason: body.reason,
+        ...(body.reference !== undefined && { reference: body.reference }),
+      },
       this.getContext(req),
     );
 
     return sendResponse(res, {
       statusCode: 200,
       message: "Settlement dispute resolved successfully.",
+      data: settlement,
+    });
+  });
+
+  escalateDispute = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = settlementIdParamSchema.parse(req.params);
+    const { reason } = escalateSettlementDisputeSchema.parse(req.body);
+    const settlement = await settlementService.escalateSettlementDispute(
+      id,
+      reason,
+      this.getContext(req),
+    );
+
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Settlement dispute escalated for manual review.",
       data: settlement,
     });
   });

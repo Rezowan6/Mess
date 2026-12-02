@@ -9,6 +9,7 @@ import {
   cancelSettlementSchema,
   createSettlementFromCalculationSchema,
   createSettlementSchema,
+  escalateSettlementDisputeSchema,
   resolveSettlementDisputeSchema,
   settlementIdParamSchema,
   settlementListQuerySchema,
@@ -68,6 +69,15 @@ router.post(
     body: resolveSettlementDisputeSchema,
   }),
   settlementController.resolveDispute,
+);
+router.post(
+  "/:id/escalate-dispute",
+  ...settlementAllAccess,
+  validate({
+    params: settlementIdParamSchema,
+    body: escalateSettlementDisputeSchema,
+  }),
+  settlementController.escalateDispute,
 );
 
 router.get(

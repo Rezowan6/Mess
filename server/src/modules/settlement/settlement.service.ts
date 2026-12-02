@@ -18,10 +18,12 @@ import { logger } from "@/utils/logger.js";
 import { UniqueConstraintError, type Transaction } from "sequelize";
 import type {
   ICreateSettlementInput,
+  IResolveSettlementDisputeInput,
   ISettlementContext,
   ISettlementListQuery,
   ISettlementScope,
   ISettlementSummaryQuery,
+  ISettlementViewer,
   IUpdateSettlementInput,
   SettlementPaymentMethod,
   SettlementResolutionOutcome,
@@ -30,16 +32,28 @@ import type {
 import { settlementRepository } from "./settlement.repository.js";
 import type { Settlement } from "./settlement.model.js";
 import { getAppDate } from "@/utils/date.util.js";
-import { resolveSettlementPayerRole } from "./settlement.authority.js";
+import {
+  getAllowedActionsForSettlements,
+  listActiveResolverCandidates,
+  loadSettlementPolicyContext,
+} from "./settlement.authority.js";
 import {
   evaluateSettlementAction,
   getPolicyDenialStatus,
+  isResolutionReferenceRequired,
   requiresAdminConfirmation,
+  type SettlementAction,
 } from "./settlement.policy.js";
 
 const MAX_SETTLEMENT_CENTS = 9_999_999_999n;
 const SENSITIVE_KEY_PATTERN =
   /password|passphrase|token|secret|credential|authorization|cookie|account|encrypted|privatekey|apikey|accesskey|cardnumber|cvv|pin/i;
+
+const RESOLUTION_LABELS = {
+  VERIFIED_COMPLETED: "completed",
+  CANCELLED_NO_PAYMENT: "cancelled, no payment",
+  REFUNDED_OR_REVERSED: "cancelled, refunded or reversed",
+} as const;
 
 const parseCents = (value: unknown, allowNegative = false): bigint => {
   const raw = typeof value === "number" ? String(value) : String(value ?? "");
@@ -89,7 +103,10 @@ const redactSnapshot = (value: unknown): unknown => {
   return value;
 };
 
-const serializeSettlement = (settlement: Settlement) => {
+const serializeSettlement = (
+  settlement: Settlement,
+  allowedActions?: SettlementAction[],
+) => {
   return {
     id: String(settlement.id),
     tenantId: settlement.tenantId,
@@ -127,8 +144,11 @@ const serializeSettlement = (settlement: Settlement) => {
     resolvedBy: settlement.resolvedBy,
     resolvedAt: settlement.resolvedAt,
     resolutionNote: settlement.resolutionNote,
+    resolutionType: settlement.resolutionType,
+    resolutionReference: settlement.resolutionReference,
     createdAt: settlement.createdAt,
     updatedAt: settlement.updatedAt,
+    ...(allowedActions !== undefined && { allowedActions }),
     ...(settlement.member !== undefined && { member: settlement.member }),
     ...(settlement.payer !== undefined && { payer: settlement.payer }),
     ...(settlement.payee !== undefined && { payee: settlement.payee }),
@@ -153,6 +173,7 @@ interface IPostCommitSettlement {
   message: string;
   notificationType: string;
   action: "created" | "updated";
+  extraRecipientIds?: number[];
 }
 
 class SettlementService {
@@ -570,21 +591,46 @@ class SettlementService {
     return this.createFromCalculation(input, context, mode);
   }
 
-  async getSettlements(scope: ISettlementScope, query: ISettlementListQuery) {
+  async getSettlements(
+    scope: ISettlementScope,
+    query: ISettlementListQuery,
+    viewer?: ISettlementViewer,
+  ) {
     const result = await settlementRepository.findSettlements(scope, query);
+    const allowed = viewer
+      ? await getAllowedActionsForSettlements(
+          scope.tenantId,
+          viewer,
+          result.data,
+        )
+      : undefined;
+
     return {
       ...result,
-      data: result.data.map(serializeSettlement),
+      data: result.data.map((settlement) =>
+        serializeSettlement(settlement, allowed?.get(String(settlement.id))),
+      ),
     };
   }
 
-  async getSettlementById(id: string, scope: ISettlementScope) {
+  async getSettlementById(
+    id: string,
+    scope: ISettlementScope,
+    viewer?: ISettlementViewer,
+  ) {
     validateSettlementId(id);
     const settlement = await settlementRepository.findSettlementById(id, scope);
     if (!settlement) {
       throw new ApiError(404, "Settlement not found.");
     }
-    return serializeSettlement(settlement);
+
+    const allowed = viewer
+      ? await getAllowedActionsForSettlements(scope.tenantId, viewer, [
+          settlement,
+        ])
+      : undefined;
+
+    return serializeSettlement(settlement, allowed?.get(String(settlement.id)));
   }
 
   async getSettlementSummary(
@@ -800,14 +846,21 @@ class SettlementService {
 
   async resolveSettlementDispute(
     id: string,
-    outcome: "COMPLETED" | "CANCELLED",
-    reason: string,
+    input: IResolveSettlementDisputeInput,
     context: ISettlementContext,
   ) {
     validateSettlementId(id);
-    this.validateManager(context);
-    if (!reason.trim() || reason.length > 2_000) {
+
+    const reason = input.reason.trim();
+    const reference = normalizeOptionalText(input.reference);
+    if (!reason || reason.length > 2_000) {
       throw new ApiError(400, "A valid dispute resolution reason is required.");
+    }
+    if (isResolutionReferenceRequired(input.outcome) && !reference) {
+      throw new ApiError(
+        400,
+        "A reference is required for this resolution outcome.",
+      );
     }
 
     const settlement = await sequelize.transaction(async (transaction) => {
@@ -819,26 +872,21 @@ class SettlementService {
       if (!record) {
         throw new ApiError(404, "Settlement not found.");
       }
-      const payerRole = await resolveSettlementPayerRole(
-        context.tenantId,
-        record.payerId,
+
+      // Authority and state both come from the central policy
+      const policyContext = await loadSettlementPolicyContext({
+        tenantId: context.tenantId,
+        payerId: record.payerId,
+        payeeId: record.payeeId,
+        actorId: context.userId,
+        actorRole: context.role,
         transaction,
-      );
-      // The current API still sends COMPLETED or CANCELLED; Phase 3 replaces
-      // this with the full outcome set.
-      const policyOutcome: SettlementResolutionOutcome =
-        outcome === "COMPLETED" ? "VERIFIED_COMPLETED" : "CANCELLED_NO_PAYMENT";
+      });
       const decision = evaluateSettlementAction({
         action: "RESOLVE_DISPUTE",
         status: record.status,
-        outcome: policyOutcome,
-        context: {
-          actorId: context.userId,
-          actorRole: context.role,
-          payerId: record.payerId,
-          payeeId: record.payeeId,
-          payerRole,
-        },
+        outcome: input.outcome,
+        context: policyContext,
       });
       if (!decision.allowed) {
         throw new ApiError(
@@ -849,15 +897,17 @@ class SettlementService {
 
       const now = new Date();
       const updates: Partial<Settlement> = {
-        status: outcome,
+        status: decision.next,
         resolvedBy: context.userId,
         resolvedAt: now,
-        resolutionNote: reason.trim(),
+        resolutionNote: reason,
+        resolutionType: input.outcome,
+        resolutionReference: reference,
       };
-      if (outcome === "CANCELLED") {
+      if (decision.next === "CANCELLED") {
         updates.cancelledBy = context.userId;
         updates.cancelledAt = now;
-        updates.cancelReason = reason.trim();
+        updates.cancelReason = reason;
       }
 
       await record.update(updates, { transaction });
@@ -869,7 +919,11 @@ class SettlementService {
           entityType: "SETTLEMENT",
           entityId: String(record.id),
           oldValues: { status: "DISPUTED" },
-          newValues: { status: outcome },
+          newValues: {
+            status: decision.next,
+            outcome: input.outcome,
+            reference,
+          },
           requestId: context.requestId,
           ipAddress: context.ipAddress,
           userAgent: context.userAgent,
@@ -888,12 +942,109 @@ class SettlementService {
       actorId: context.userId,
       status: settlement.status,
       title: "Settlement Dispute Resolved",
-      message: `Settlement ${settlement.id} dispute resolved as ${outcome.toLowerCase()}.`,
+      message: `Settlement ${settlement.id} dispute resolved: ${RESOLUTION_LABELS[input.outcome]}.`,
       notificationType: Notification.SETTLEMENT_UPDATED,
       action: "updated",
     });
 
     return serializeSettlement(settlement);
+  }
+
+  /**
+   * Manual escalation when nobody is eligible to resolve the dispute.
+   * It only records the request (audit + notification). The settlement stays
+   * DISPUTED and is never resolved automatically.
+   */
+  async escalateSettlementDispute(
+    id: string,
+    reason: string,
+    context: ISettlementContext,
+  ) {
+    validateSettlementId(id);
+
+    const normalizedReason = reason.trim();
+    if (!normalizedReason || normalizedReason.length > 2_000) {
+      throw new ApiError(400, "A valid escalation reason is required.");
+    }
+
+    const result = await sequelize.transaction(async (transaction) => {
+      const record = await settlementRepository.findSettlementByIdForUpdate(
+        id,
+        this.getScope(context),
+        transaction,
+      );
+      if (!record) {
+        throw new ApiError(404, "Settlement not found.");
+      }
+
+      const policyContext = await loadSettlementPolicyContext({
+        tenantId: context.tenantId,
+        payerId: record.payerId,
+        payeeId: record.payeeId,
+        actorId: context.userId,
+        actorRole: context.role,
+        withResolverCheck: true,
+        transaction,
+      });
+      const decision = evaluateSettlementAction({
+        action: "ESCALATE_DISPUTE",
+        status: record.status,
+        context: policyContext,
+      });
+      if (!decision.allowed) {
+        throw new ApiError(
+          getPolicyDenialStatus(decision.code),
+          decision.message,
+        );
+      }
+
+      await auditLogService.createAuditLog(
+        {
+          tenantId: context.tenantId,
+          actorId: context.userId,
+          action: "SETTLEMENT_DISPUTE_ESCALATED",
+          entityType: "SETTLEMENT",
+          entityId: String(record.id),
+          oldValues: { status: record.status },
+          newValues: {
+            status: decision.next,
+            reason: normalizedReason,
+            requiresManualReview: true,
+          },
+          requestId: context.requestId,
+          ipAddress: context.ipAddress,
+          userAgent: context.userAgent,
+        },
+        transaction,
+      );
+
+      const candidates = await listActiveResolverCandidates(
+        context.tenantId,
+        transaction,
+      );
+
+      return {
+        record,
+        reviewerIds: candidates.map((candidate) => candidate.userId),
+      };
+    });
+
+    await this.dispatchPostCommit({
+      settlementId: String(result.record.id),
+      tenantId: context.tenantId,
+      mealSessionId: context.mealSessionId,
+      payerId: result.record.payerId,
+      payeeId: result.record.payeeId,
+      actorId: context.userId,
+      status: result.record.status,
+      title: "Settlement Dispute Needs Manual Review",
+      message: `Settlement ${result.record.id} has a dispute with no eligible resolver and needs manual review.`,
+      notificationType: Notification.SETTLEMENT_UPDATED,
+      action: "updated",
+      extraRecipientIds: result.reviewerIds,
+    });
+
+    return serializeSettlement(result.record);
   }
 
   async deleteSettlement(_id: string, _context: ISettlementContext) {
@@ -933,7 +1084,11 @@ class SettlementService {
       );
     }
 
-    for (const userId of new Set([result.payerId, result.payeeId])) {
+    for (const userId of new Set([
+      result.payerId,
+      result.payeeId,
+      ...(result.extraRecipientIds ?? []),
+    ])) {
       if (userId === result.actorId) continue;
 
       try {
