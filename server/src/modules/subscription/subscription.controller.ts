@@ -6,6 +6,7 @@ import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { SubscriptionService } from "./subscription.service.js";
 
 import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
+import { getIdParam } from "@/helpers/getIdParam.helper.js";
 
 const service = new SubscriptionService();
 
@@ -100,12 +101,45 @@ export class SubscriptionController {
     });
   });
 
+  renew = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId } = getTenantContext(req);
+
+    const result = await service.createRenewal(tenantId, Number(req.params.id));
+
+    sendResponse(res, {
+      statusCode: 201,
+      message: "Renewal request created successfully.",
+      data: result,
+    });
+  });
+
+  changePlan = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId } = getTenantContext(req);
+
+    const result = await service.createPlanChange(
+      tenantId,
+      Number(req.params.id),
+      Number(req.body.planId),
+    );
+
+    sendResponse(res, {
+      statusCode: 201,
+      message: "Plan change request created successfully.",
+      data: result,
+    });
+  });
+
   /**
    * Cancel Subscription
    */
   cancel = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId } = getTenantContext(req);
-    const result = await service.cancel(Number(req.params.id), tenantId);
+
+    const result = await service.cancel(
+      getIdParam(req),
+      tenantId,
+      req.body.reason ?? null,
+    );
 
     sendResponse(res, {
       statusCode: 200,

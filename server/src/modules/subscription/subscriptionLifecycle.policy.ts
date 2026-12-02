@@ -16,7 +16,6 @@ const allowedTransitions: Record<
 
   [SubscriptionStatus.PENDING]: [
     SubscriptionStatus.ACTIVE,
-    SubscriptionStatus.PENDING,
     SubscriptionStatus.CANCELLED,
   ],
 

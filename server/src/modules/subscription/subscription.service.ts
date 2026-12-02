@@ -1,6 +1,4 @@
 import { ApiError } from "@/utils/ApiError.js";
-import sequelize from "@/configs/db.js";
-import type { Transaction } from "sequelize";
 
 import { Subscription } from "./subscription.model.js";
 import { subscriptionRepository } from "./subscription.repository.js";
@@ -47,16 +45,13 @@ export class SubscriptionService {
     return subscriptionRepository.create({
       tenantId: payload.tenantId,
       planId: payload.planId,
-
       amount: plan.monthlyPrice,
-
       status: SubscriptionStatus.PENDING,
-
       isFreeTrial: false,
-
       startDate,
-
       endDate,
+      changeType: payload.changeType ?? SubscriptionChangeType.INITIAL,
+      replacesSubscriptionId: payload.replacesSubscriptionId ?? null,
     });
   }
 
