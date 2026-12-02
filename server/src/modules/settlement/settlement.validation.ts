@@ -1,14 +1,20 @@
 import { z } from "zod";
 import {
   SETTLEMENT_PAYMENT_METHOD,
+  SETTLEMENT_RESOLUTION_OUTCOME,
   SETTLEMENT_STATUS,
+  type SettlementResolutionOutcome,
 } from "./settlement.interface.js";
+import { isResolutionReferenceRequired } from "./settlement.policy.js";
 
 const userIdSchema = z.number().int().positive().max(4_294_967_295);
-const settlementIdSchema = z.string().regex(/^[1-9]\d{0,18}$/).refine(
-  (id) => BigInt(id) <= 9_223_372_036_854_775_807n,
-  "Invalid settlement ID.",
-);
+const settlementIdSchema = z
+  .string()
+  .regex(/^[1-9]\d{0,18}$/)
+  .refine(
+    (id) => BigInt(id) <= 9_223_372_036_854_775_807n,
+    "Invalid settlement ID.",
+  );
 const paymentMethodIdSchema = z
   .union([
     z.string().regex(/^[1-9]\d{0,18}$/),
@@ -89,9 +95,40 @@ export const cancelSettlementSchema = z
   })
   .strict();
 
+// The old UI sent COMPLETED or CANCELLED; both are still accepted and mapped
+const LEGACY_RESOLUTION_OUTCOME = {
+  COMPLETED: "VERIFIED_COMPLETED",
+  CANCELLED: "CANCELLED_NO_PAYMENT",
+} as const;
+
+const resolutionOutcomeSchema = z
+  .enum([...SETTLEMENT_RESOLUTION_OUTCOME, "COMPLETED", "CANCELLED"] as const)
+  .transform(
+    (value): SettlementResolutionOutcome =>
+      value === "COMPLETED" || value === "CANCELLED"
+        ? LEGACY_RESOLUTION_OUTCOME[value]
+        : value,
+  );
+
 export const resolveSettlementDisputeSchema = z
   .object({
-    outcome: z.enum(["COMPLETED", "CANCELLED"]),
+    outcome: resolutionOutcomeSchema,
+    reason: z.string().trim().min(1).max(2_000),
+    reference: z.string().trim().min(1).max(150).nullable().optional(),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (isResolutionReferenceRequired(value.outcome) && !value.reference) {
+      context.addIssue({
+        code: "custom",
+        path: ["reference"],
+        message: "A reference is required for this resolution outcome.",
+      });
+    }
+  });
+
+export const escalateSettlementDisputeSchema = z
+  .object({
     reason: z.string().trim().min(1).max(2_000),
   })
   .strict();
@@ -155,4 +192,7 @@ export type UpdateSettlementBody = z.infer<typeof updateSettlementSchema>;
 export type CancelSettlementBody = z.infer<typeof cancelSettlementSchema>;
 export type ResolveSettlementDisputeBody = z.infer<
   typeof resolveSettlementDisputeSchema
+>;
+export type EscalateSettlementDisputeBody = z.infer<
+  typeof escalateSettlementDisputeSchema
 >;
