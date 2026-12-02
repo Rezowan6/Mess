@@ -6,6 +6,7 @@ import {
   Calculator,
   ClipboardCheck,
   ClipboardList,
+  CreditCard,
   Crown,
   HandCoins,
   House,
@@ -165,23 +166,23 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       desktop: "more",
     },
 
-    // {
-    //   title: "Subscription",
-    //   path: ROUTES.SUBSCRIPTION,
-    //   icon: CreditCard,
-    //   permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
-    //   mobile: "more",
-    //   desktop: "more",
-    // },
+    {
+      title: "Subscription",
+      path: ROUTES.SUBSCRIPTION,
+      icon: CreditCard,
+      permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
+      mobile: "more",
+      desktop: "more",
+    },
 
-    // {
-    //   title: "Payment",
-    //   path: ROUTES.PAYMENT,
-    //   icon: HandCoins,
-    //   permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
-    //   mobile: "more",
-    //   desktop: "more",
-    // },
+    {
+      title: "Payment",
+      path: ROUTES.PAYMENT,
+      icon: HandCoins,
+      permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
+      mobile: "more",
+      desktop: "more",
+    },
 
     {
       title: "Audit Log",
