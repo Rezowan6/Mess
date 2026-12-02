@@ -1,4 +1,3 @@
-import sequelize from "@/configs/db.js";
 import { MemberRole } from "@/constans/index.js";
 import { settlementRepository } from "@/modules/settlement/settlement.repository.js";
 import { auditLogService } from "@/modules/auditLog/auditLog.service.js";
@@ -33,6 +32,7 @@ import {
   getPolicyDenialStatus,
   type SettlementAction,
 } from "@/modules/settlement/settlement.policy.js";
+import { runSettlementTransaction } from "../settlement/settlement.transaction.js";
 
 interface IConfirmationOperation {
   action: SettlementConfirmationAction;
@@ -136,7 +136,7 @@ class SettlementConfirmationService {
 
     let committed: ICommittedConfirmation;
     try {
-      committed = await sequelize.transaction(async (transaction) => {
+      committed = await runSettlementTransaction(async (transaction) => {
         const settlement = await this.findSettlement(
           settlementId,
           context,
