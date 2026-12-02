@@ -1,13 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
+import { Input } from "@/shared/components/ui/Input";
 import { Modal } from "@/shared/components/ui/Modal";
 import { Select } from "@/shared/components/ui/Select";
 import { Textarea } from "@/shared/components/ui/Textarea";
 
 import { useCancelSettlement } from "../hooks/useCancelSettlement";
 import { useResolveSettlementDispute } from "../hooks/useResolveSettlementDispute";
-import type { ISettlement } from "../types/settlement.types";
+import type {
+  ISettlement,
+  SettlementResolutionOutcome,
+} from "../types/settlement.types";
 import type { SettlementActionMode } from "./SettlementActions";
 
 interface Props {
@@ -16,15 +20,31 @@ interface Props {
   onClose: () => void;
 }
 
+const OUTCOME_OPTIONS: { label: string; value: SettlementResolutionOutcome }[] =
+  [
+    {
+      label: "Payment verified, complete settlement",
+      value: "VERIFIED_COMPLETED",
+    },
+    {
+      label: "No payment was made, cancel settlement",
+      value: "CANCELLED_NO_PAYMENT",
+    },
+    {
+      label: "Refunded or reversed, cancel settlement",
+      value: "REFUNDED_OR_REVERSED",
+    },
+  ];
+
 export const SettlementStatusActionModal = ({
   settlement,
   mode,
   onClose,
 }: Props) => {
   const [reason, setReason] = useState("");
-  const [outcome, setOutcome] = useState<"COMPLETED" | "CANCELLED">(
-    "COMPLETED",
-  );
+  const [reference, setReference] = useState("");
+  const [outcome, setOutcome] =
+    useState<SettlementResolutionOutcome>("VERIFIED_COMPLETED");
 
   const cancelMutation = useCancelSettlement();
   const resolveMutation = useResolveSettlementDispute();
@@ -34,7 +54,8 @@ export const SettlementStatusActionModal = ({
   useEffect(() => {
     if (settlement && mode) {
       setReason("");
-      setOutcome("COMPLETED");
+      setReference("");
+      setOutcome("VERIFIED_COMPLETED");
     }
   }, [settlement, mode]);
 
@@ -59,11 +80,13 @@ export const SettlementStatusActionModal = ({
       return;
     }
 
+    // The server decides when a reference is required and says so in its error
     resolveMutation.mutate(
       {
         id: settlement.id,
         outcome,
         reason: normalizedReason,
+        reference: reference.trim(),
       },
       { onSuccess: onClose },
     );
@@ -82,17 +105,25 @@ export const SettlementStatusActionModal = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {mode === "resolve" && (
-          <Select
-            label="Resolution outcome"
-            value={outcome}
-            onChange={(event) =>
-              setOutcome(event.target.value as "COMPLETED" | "CANCELLED")
-            }
-            options={[
-              { label: "Complete settlement", value: "COMPLETED" },
-              { label: "Cancel settlement", value: "CANCELLED" },
-            ]}
-          />
+          <>
+            <Select
+              label="Resolution outcome"
+              value={outcome}
+              onChange={(event) =>
+                setOutcome(event.target.value as SettlementResolutionOutcome)
+              }
+              options={OUTCOME_OPTIONS}
+            />
+
+            <Input
+              label="Evidence reference"
+              placeholder="Transaction or refund reference (required when money moved)"
+              autoComplete="off"
+              maxLength={150}
+              value={reference}
+              onChange={(event) => setReference(event.target.value)}
+            />
+          </>
         )}
 
         <Textarea
