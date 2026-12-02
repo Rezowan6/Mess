@@ -1,4 +1,6 @@
 import { ApiError } from "@/utils/ApiError.js";
+import sequelize from "@/configs/db.js";
+import type { Transaction } from "sequelize";
 
 import { Subscription } from "./subscription.model.js";
 import { subscriptionRepository } from "./subscription.repository.js";
@@ -8,7 +10,11 @@ import { planRepository } from "../plan/plan.repository.js";
 import { ICreateSubscriptionInput } from "./subscription.interface.js";
 
 import { getAppDate } from "@/utils/date.util.js";
-import { SubscriptionStatus } from "./subscription.interface.js";
+import {
+  SubscriptionChangeType,
+  SubscriptionStatus,
+} from "./subscription.interface.js";
+import { assertSubscriptionStatusTransition } from "./subscriptionLifecycle.policy.js";
 
 export class SubscriptionService {
   async create(payload: ICreateSubscriptionInput): Promise<Subscription> {
@@ -55,7 +61,7 @@ export class SubscriptionService {
   }
 
   async getById(id: number, tenantId: number): Promise<Subscription> {
-    const subscription = await subscriptionRepository.findActiveSubscriptionId(
+    const subscription = await subscriptionRepository.findByIdForTenant(
       id,
       tenantId,
     );
@@ -68,13 +74,7 @@ export class SubscriptionService {
   }
 
   async getTenantSubscriptions(tenantId: number): Promise<Subscription[]> {
-    const result = await subscriptionRepository.findByTenant(tenantId);
-
-    if (!result.length) {
-      throw new ApiError(404, "Subscriptions not found.");
-    }
-
-    return result;
+    return subscriptionRepository.findByTenant(tenantId);
   }
 
   async getCurrentSubscription(tenantId: number) {
@@ -88,34 +88,168 @@ export class SubscriptionService {
     return subscription;
   }
 
-  async activate(subscriptionId: number, tenantId: number) {
+  async activate(
+    subscriptionId: number,
+    tenantId: number,
+  ): Promise<Subscription> {
     const subscription = await this.getById(subscriptionId, tenantId);
 
-    await subscriptionRepository.updateStatus(
-      subscription.id,
-      tenantId,
+    assertSubscriptionStatusTransition(
+      subscription.status,
       SubscriptionStatus.ACTIVE,
     );
 
-    return this.getById(subscription.id, tenantId);
-  }
-
-  async expire(subscriptionId: number, tenantId: number) {
-    const subscription = await this.getById(subscriptionId, tenantId);
-
-    await subscriptionRepository.updateStatus(
-      subscription.id,
-      tenantId,
-      SubscriptionStatus.EXPIRED,
+    await subscriptionRepository.update(
+      {
+        id: subscription.id,
+        tenantId,
+        status: SubscriptionStatus.PENDING,
+      },
+      {
+        status: SubscriptionStatus.ACTIVE,
+      },
     );
 
     return this.getById(subscription.id, tenantId);
   }
 
-  async cancel(subscriptionId: number, tenantId: number) {
+  async createRenewal(
+    tenantId: number,
+    subscriptionId: number,
+  ): Promise<Subscription> {
+    const currentSubscription = await this.getById(subscriptionId, tenantId);
+
+    if (currentSubscription.status !== SubscriptionStatus.ACTIVE) {
+      throw new ApiError(409, "Only an active subscription can be renewed.");
+    }
+
+    const existingPending = await subscriptionRepository.findPendingChange(
+      tenantId,
+      currentSubscription.id,
+    );
+
+    if (existingPending) {
+      throw new ApiError(
+        409,
+        "A pending renewal already exists for this subscription.",
+      );
+    }
+
+    const plan = await planRepository.findById(currentSubscription.planId);
+
+    if (!plan || !plan.isActive) {
+      throw new ApiError(404, "The current plan is not available.");
+    }
+
+    const startDate = currentSubscription.endDate ?? new Date();
+    const endDate = new Date(startDate);
+    endDate.setDate(endDate.getDate() + plan.durationDays);
+
+    return subscriptionRepository.create({
+      tenantId,
+      planId: plan.id,
+      amount: plan.monthlyPrice,
+      status: SubscriptionStatus.PENDING,
+      isFreeTrial: false,
+      startDate,
+      endDate,
+      changeType: SubscriptionChangeType.RENEWAL,
+      replacesSubscriptionId: currentSubscription.id,
+    });
+  }
+
+  async createPlanChange(
+    tenantId: number,
+    subscriptionId: number,
+    targetPlanId: number,
+  ): Promise<Subscription> {
+    const currentSubscription = await this.getById(subscriptionId, tenantId);
+
+    if (currentSubscription.status !== SubscriptionStatus.ACTIVE) {
+      throw new ApiError(409, "Only an active subscription can change plans.");
+    }
+
+    const targetPlan = await planRepository.findById(targetPlanId);
+
+    if (!targetPlan || !targetPlan.isActive) {
+      throw new ApiError(404, "Target plan not found or inactive.");
+    }
+
+    if (targetPlan.id === currentSubscription.planId) {
+      throw new ApiError(409, "The target plan is already active.");
+    }
+
+    const existingPending = await subscriptionRepository.findPendingChange(
+      tenantId,
+      currentSubscription.id,
+    );
+
+    if (existingPending) {
+      throw new ApiError(409, "A pending plan change already exists.");
+    }
+
+    const changeType =
+      targetPlan.monthlyPrice > currentSubscription.amount
+        ? SubscriptionChangeType.UPGRADE
+        : SubscriptionChangeType.DOWNGRADE;
+
+    const startDate = new Date();
+    const endDate = new Date(startDate);
+    endDate.setDate(endDate.getDate() + targetPlan.durationDays);
+
+    return subscriptionRepository.create({
+      tenantId,
+      planId: targetPlan.id,
+      amount: targetPlan.monthlyPrice,
+      status: SubscriptionStatus.PENDING,
+      isFreeTrial: false,
+      startDate,
+      endDate,
+      changeType,
+      replacesSubscriptionId: currentSubscription.id,
+    });
+  }
+
+  async expire(
+    subscriptionId: number,
+    tenantId: number,
+  ): Promise<Subscription> {
     const subscription = await this.getById(subscriptionId, tenantId);
 
-    await subscriptionRepository.cancelSubscription(subscription.id, tenantId);
+    assertSubscriptionStatusTransition(
+      subscription.status,
+      SubscriptionStatus.EXPIRED,
+    );
+
+    await subscriptionRepository.markExpired(subscription.id, tenantId);
+
+    return this.getById(subscription.id, tenantId);
+  }
+
+  async cancel(
+    subscriptionId: number,
+    tenantId: number,
+    reason?: string | null,
+  ): Promise<Subscription> {
+    const subscription = await this.getById(subscriptionId, tenantId);
+
+    assertSubscriptionStatusTransition(
+      subscription.status,
+      SubscriptionStatus.CANCELLED,
+    );
+
+    await subscriptionRepository.update(
+      {
+        id: subscription.id,
+        tenantId,
+        status: SubscriptionStatus.ACTIVE,
+      },
+      {
+        status: SubscriptionStatus.CANCELLED,
+        cancelledAt: new Date(),
+        cancelReason: reason ?? null,
+      },
+    );
 
     return this.getById(subscription.id, tenantId);
   }

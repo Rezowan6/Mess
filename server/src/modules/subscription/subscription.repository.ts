@@ -7,12 +7,29 @@ import {
   SubscriptionStatusType,
 } from "./subscription.interface.js";
 
-import { Op } from "sequelize";
+import { Op, Transaction } from "sequelize";
 import { Plan } from "../plan/plan.model.js";
 
 class SubscriptionRepository extends BaseRepository<Subscription> {
   constructor() {
     super(Subscription);
+  }
+
+  async findByIdForTenant(
+    id: number,
+    tenantId: number,
+  ): Promise<Subscription | null> {
+    return this.findOneWithOptions({
+      where: {
+        id,
+        tenantId,
+      },
+      include: [
+        {
+          association: "plan",
+        },
+      ],
+    });
   }
 
   async findActiveByTenant(tenantId: number): Promise<Subscription | null> {
@@ -55,7 +72,6 @@ class SubscriptionRepository extends BaseRepository<Subscription> {
     return this.findAll({
       where: {
         tenantId,
-        status: SubscriptionStatus.ACTIVE,
       },
       include: [
         {
@@ -64,6 +80,17 @@ class SubscriptionRepository extends BaseRepository<Subscription> {
         },
       ],
       order: [["createdAt", "DESC"]],
+    });
+  }
+
+  async findPendingChange(
+    tenantId: number,
+    replacesSubscriptionId: number,
+  ): Promise<Subscription | null> {
+    return this.findOne({
+      tenantId,
+      replacesSubscriptionId,
+      status: SubscriptionStatus.PENDING,
     });
   }
 
@@ -92,7 +119,6 @@ class SubscriptionRepository extends BaseRepository<Subscription> {
       planId,
     });
   }
-
   async findExpiredSubscriptions(date: Date): Promise<Subscription[]> {
     return this.findAll({
       where: {
@@ -141,6 +167,24 @@ class SubscriptionRepository extends BaseRepository<Subscription> {
         },
       ],
     });
+  }
+
+  async markExpired(
+    id: number,
+    tenantId: number,
+    transaction?: Transaction,
+  ): Promise<[number]> {
+    return this.update(
+      {
+        id,
+        tenantId,
+        status: SubscriptionStatus.ACTIVE,
+      },
+      {
+        status: SubscriptionStatus.EXPIRED,
+      },
+      transaction ? { transaction } : undefined,
+    );
   }
 
   async cancelSubscription(id: number, tenantId: number): Promise<[number]> {
