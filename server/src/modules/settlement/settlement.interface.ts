@@ -86,3 +86,15 @@ export interface ISettlementSummaryQuery extends Omit<
   ISettlementListQuery,
   "page" | "limit" | "sortBy" | "sortOrder" | "search"
 > {}
+
+export interface IResolveSettlementDisputeInput {
+  outcome: SettlementResolutionOutcome;
+  reason: string;
+  reference?: string | null;
+}
+
+// The signed-in user viewing settlements, used to compute allowed actions
+export interface ISettlementViewer {
+  userId: number;
+  role: MemberShipRole;
+}

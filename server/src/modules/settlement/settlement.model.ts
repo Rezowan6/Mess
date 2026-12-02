@@ -12,8 +12,10 @@ import type { SettlementConfirmation } from "@/modules/settlementConfirmation/se
 import type { User } from "@/modules/user/user.model.js";
 import {
   SETTLEMENT_PAYMENT_METHOD,
+  SETTLEMENT_RESOLUTION_OUTCOME,
   SETTLEMENT_STATUS,
   SettlementPaymentMethod,
+  SettlementResolutionOutcome,
   SettlementStatus,
 } from "./settlement.interface.js";
 
@@ -66,6 +68,9 @@ export class Settlement extends Model<
   declare resolvedBy: CreationOptional<number | null>;
   declare resolvedAt: CreationOptional<Date | null>;
   declare resolutionNote: CreationOptional<string | null>;
+
+  declare resolutionType: CreationOptional<SettlementResolutionOutcome | null>;
+  declare resolutionReference: CreationOptional<string | null>;
 
   declare member?: NonAttribute<User>;
   declare payer?: NonAttribute<User>;
@@ -256,6 +261,16 @@ Settlement.init(
 
     resolutionNote: {
       type: DataTypes.TEXT,
+      allowNull: true,
+    },
+
+    resolutionType: {
+      type: DataTypes.ENUM(...SETTLEMENT_RESOLUTION_OUTCOME),
+      allowNull: true,
+    },
+
+    resolutionReference: {
+      type: DataTypes.STRING(150),
       allowNull: true,
     },
   },
