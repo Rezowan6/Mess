@@ -1,6 +1,5 @@
 import { auditLogRepository } from "./auditLog.repository.js";
 import type {
-  AuditLogAction,
   AuditLogEntityType,
   IAuditLogCreateInput,
   IAuditLogPagination,
@@ -64,7 +63,10 @@ const normalizeAuditValues = (
 const validateCreateInput = (
   input: IAuditLogCreateInput,
 ): IAuditLogCreateInput => {
-  if (!Number.isSafeInteger(input.tenantId) || input.tenantId <= 0) {
+  if (
+    input.tenantId !== null &&
+    (!Number.isSafeInteger(input.tenantId) || input.tenantId <= 0)
+  ) {
     throw new ApiError(400, "Invalid audit tenant.");
   }
 
@@ -133,10 +135,7 @@ const normalizePagination = (
 };
 
 class AuditLogService {
-  async createAuditLog(
-    input: IAuditLogCreateInput,
-    transaction?: Transaction,
-  ) {
+  async createAuditLog(input: IAuditLogCreateInput, transaction?: Transaction) {
     const data = validateCreateInput(input);
 
     return auditLogRepository.createWithOptions(

@@ -19,9 +19,14 @@ export const AUDIT_LOG_ACTIONS = [
   "PAYMENT_METHOD_CREATED",
   "PAYMENT_METHOD_UPDATED",
   "PAYMENT_METHOD_DELETED",
+  "MODULE_ACCESS_MODE_UPDATED",
 ] as const;
 
-export const AUDIT_LOG_ENTITY_TYPES = ["SETTLEMENT", "PAYMENT_METHOD"] as const;
+export const AUDIT_LOG_ENTITY_TYPES = [
+  "SETTLEMENT",
+  "PAYMENT_METHOD",
+  "MODULE_ACCESS_CONFIG",
+] as const;
 
 export type AuditLogAction = (typeof AUDIT_LOG_ACTIONS)[number];
 export type AuditLogEntityType = (typeof AUDIT_LOG_ENTITY_TYPES)[number];
@@ -31,7 +36,7 @@ export class AuditLog extends Model<
   InferCreationAttributes<AuditLog, { omit: "createdAt" }>
 > {
   declare id: CreationOptional<string>;
-  declare tenantId: number;
+  declare tenantId: number | null;
   declare actorId: number | null;
   declare action: AuditLogAction;
   declare entityType: AuditLogEntityType;

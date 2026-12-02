@@ -11,7 +11,7 @@ export const AUDIT_ENTITY_TYPE = AUDIT_LOG_ENTITY_TYPES;
 export type { AuditLogAction, AuditLogEntityType };
 
 export interface IAuditLogCreateInput {
-  tenantId: number;
+  tenantId: number | null;
   actorId: number | null;
   action: AuditLogAction;
   entityType: AuditLogEntityType;
