@@ -48,6 +48,7 @@ import {
   tenantMembershipRouter,
   tenantRoute,
   pushSubscriptionRouter,
+  moduleAccessRouter,
 } from "@/routes/index.js";
 
 const app: Application = express();
@@ -100,11 +101,14 @@ app.use("/api/v1/deposits", depositRouter);
 app.use("/api/v1/monthly-calculations", monthlyCalculationRouter);
 app.use("/api/v1/dashboards", dashboardRouter);
 app.use("/api/v1/notices", noticesRouter);
+
 app.use("/api/v1/plans", planRouter);
 app.use("/api/v1/features", featureRouter);
 app.use("/api/v1/plan-features", planFeatureRouter);
+app.use("/api/v1/module-access", moduleAccessRouter);
 app.use("/api/v1/subscriptions", subscriptionRouter);
 app.use("/api/v1/payments", paymentRouter);
+
 app.use("/api/v1/notifications", notificationRouter);
 app.use("/api/v1/meal-settings", mealSettingRouter);
 app.use("/api/v1/meal-preferences", mealPreferenceRouter);

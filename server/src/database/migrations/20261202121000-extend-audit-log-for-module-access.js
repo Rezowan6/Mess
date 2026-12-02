@@ -4,12 +4,33 @@ import { DataTypes } from "sequelize";
 
 export default {
   async up(queryInterface) {
+    const [constraints] = await queryInterface.sequelize.query(`
+  SELECT CONSTRAINT_NAME
+  FROM information_schema.KEY_COLUMN_USAGE
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'audit_logs'
+    AND COLUMN_NAME = 'tenant_id'
+    AND REFERENCED_TABLE_NAME = 'tenants'
+`);
+
+    for (const constraint of constraints) {
+      await queryInterface.sequelize.query(
+        `ALTER TABLE audit_logs DROP FOREIGN KEY \`${constraint.CONSTRAINT_NAME}\``,
+      );
+    }
+
     await queryInterface.changeColumn("audit_logs", "tenant_id", {
       type: DataTypes.INTEGER.UNSIGNED,
       allowNull: true,
+    });
+
+    await queryInterface.addConstraint("audit_logs", {
+      fields: ["tenant_id"],
+      type: "foreign key",
+      name: "fk_audit_logs_tenant_id",
       references: {
-        model: "tenants",
-        key: "id",
+        table: "tenants",
+        field: "id",
       },
       onUpdate: "CASCADE",
       onDelete: "SET NULL",
@@ -44,12 +65,33 @@ export default {
   },
 
   async down(queryInterface) {
+    const [constraints] = await queryInterface.sequelize.query(`
+  SELECT CONSTRAINT_NAME
+  FROM information_schema.KEY_COLUMN_USAGE
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'audit_logs'
+    AND COLUMN_NAME = 'tenant_id'
+    AND REFERENCED_TABLE_NAME = 'tenants'
+`);
+
+    for (const constraint of constraints) {
+      await queryInterface.sequelize.query(
+        `ALTER TABLE audit_logs DROP FOREIGN KEY \`${constraint.CONSTRAINT_NAME}\``,
+      );
+    }
+
     await queryInterface.changeColumn("audit_logs", "tenant_id", {
       type: DataTypes.INTEGER.UNSIGNED,
       allowNull: false,
+    });
+
+    await queryInterface.addConstraint("audit_logs", {
+      fields: ["tenant_id"],
+      type: "foreign key",
+      name: "audit_logs_ibfk_3",
       references: {
-        model: "tenants",
-        key: "id",
+        table: "tenants",
+        field: "id",
       },
       onUpdate: "CASCADE",
       onDelete: "RESTRICT",
