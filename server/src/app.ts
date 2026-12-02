@@ -9,7 +9,7 @@ import { env } from "./configs/env.js";
 
 // internal import
 import { globalErrorHandler } from "./middlewares/globalErrorHandler.js";
-
+import { moduleSubscriptionAccess } from "@/middlewares/subscription.middleware.js";
 // router:
 import {
   auditLogRouter,
@@ -83,24 +83,91 @@ app.use(
 
 // ------------- router -------------
 app.use("/api/v1/auth", authRouter);
+
 app.use("/api/v1/tenants", tenantRoute);
 app.use("/api/v1/invites", invitesRouter);
 app.use("/api/v1/tenant-memberships", tenantMembershipRouter);
-app.use("/api/v1/meal-sessions", mealSessionRouter);
-app.use("/api/v1/meal-requests", mealRequestRouter);
-app.use("/api/v1/meal-entries", mealEntriesRouter);
-app.use("/api/v1/meal-plannings", mealPlanningRouter);
-app.use("/api/v1/expenses", expensesRouter);
-app.use("/api/v1/party-expenses", partyExpenseRouter);
-app.use("/api/v1/eggs", eggRouter);
-app.use("/api/v1/rices", riceRouter);
-app.use("/api/v1/rice-payments", ricePaymentRouter);
-app.use("/api/v1/egg-rates", eggRateRouter);
-app.use("/api/v1/sold-products", soldProductRouter);
-app.use("/api/v1/deposits", depositRouter);
-app.use("/api/v1/monthly-calculations", monthlyCalculationRouter);
-app.use("/api/v1/dashboards", dashboardRouter);
-app.use("/api/v1/notices", noticesRouter);
+
+app.use(
+  "/api/v1/meal-sessions",
+  ...moduleSubscriptionAccess("mealSession"),
+  mealSessionRouter,
+);
+app.use(
+  "/api/v1/meal-requests",
+  ...moduleSubscriptionAccess("mealRequest"),
+  mealRequestRouter,
+);
+app.use(
+  "/api/v1/meal-entries",
+  ...moduleSubscriptionAccess("mealEntry"),
+  mealEntriesRouter,
+);
+app.use(
+  "/api/v1/meal-plannings",
+  ...moduleSubscriptionAccess("mealPlanning"),
+  mealPlanningRouter,
+);
+app.use(
+  "/api/v1/meal-preferences",
+  ...moduleSubscriptionAccess("mealPreference"),
+  mealPreferenceRouter,
+);
+app.use(
+  "/api/v1/meal-settings",
+  ...moduleSubscriptionAccess("mealSetting"),
+  mealSettingRouter,
+);
+
+app.use(
+  "/api/v1/expenses",
+  ...moduleSubscriptionAccess("expenses"),
+  expensesRouter,
+);
+app.use(
+  "/api/v1/party-expenses",
+  ...moduleSubscriptionAccess("partyExpense"),
+  partyExpenseRouter,
+);
+app.use("/api/v1/eggs", ...moduleSubscriptionAccess("egg"), eggRouter);
+app.use("/api/v1/rices", ...moduleSubscriptionAccess("rice"), riceRouter);
+app.use(
+  "/api/v1/rice-payments",
+  ...moduleSubscriptionAccess("ricePayment"),
+  ricePaymentRouter,
+);
+app.use("/api/v1/egg-rates", ...moduleSubscriptionAccess("egg"), eggRateRouter);
+app.use(
+  "/api/v1/sold-products",
+  ...moduleSubscriptionAccess("soldProduct"),
+  soldProductRouter,
+);
+app.use(
+  "/api/v1/deposits",
+  ...moduleSubscriptionAccess("deposit"),
+  depositRouter,
+);
+
+app.use(
+  "/api/v1/monthly-calculations",
+  ...moduleSubscriptionAccess("deposit"),
+  monthlyCalculationRouter,
+);
+app.use(
+  "/api/v1/dashboards",
+  ...moduleSubscriptionAccess("dashboard"),
+  dashboardRouter,
+);
+app.use(
+  "/api/v1/notices",
+  ...moduleSubscriptionAccess("notice"),
+  noticesRouter,
+);
+app.use(
+  "/api/v1/notifications",
+  ...moduleSubscriptionAccess("notification"),
+  notificationRouter,
+);
 
 app.use("/api/v1/plans", planRouter);
 app.use("/api/v1/features", featureRouter);
@@ -109,18 +176,47 @@ app.use("/api/v1/module-access", moduleAccessRouter);
 app.use("/api/v1/subscriptions", subscriptionRouter);
 app.use("/api/v1/payments", paymentRouter);
 
-app.use("/api/v1/notifications", notificationRouter);
-app.use("/api/v1/meal-settings", mealSettingRouter);
-app.use("/api/v1/meal-preferences", mealPreferenceRouter);
-app.use("/api/v1/my-profile", myProfileRouter);
-app.use("/api/v1/payment-methods", paymentMethodRouter);
-app.use("/api/v1/audit-logs", auditLogRouter);
-app.use("/api/v1/settlements", settlementRouter);
-app.use("/api/v1/settlement-confirmations", settlementConfirmationRouter);
+app.use(
+  "/api/v1/my-profile",
+  ...moduleSubscriptionAccess("myProfile"),
+  myProfileRouter,
+);
+app.use(
+  "/api/v1/payment-methods",
+  ...moduleSubscriptionAccess("paymentMethod"),
+  paymentMethodRouter,
+);
+app.use(
+  "/api/v1/audit-logs",
+  ...moduleSubscriptionAccess("auditLog"),
+  auditLogRouter,
+);
+app.use(
+  "/api/v1/settlements",
+  ...moduleSubscriptionAccess("settlement"),
+  settlementRouter,
+);
+app.use(
+  "/api/v1/settlement-confirmations",
+  ...moduleSubscriptionAccess("settlementConfirmation"),
+  settlementConfirmationRouter,
+);
 
-app.use("/api/v1/current-bills", currentBillRouter);
-app.use("/api/v1/khala-bills", khalaBillRouter);
-app.use("/api/v1/monthly-charges", monthlyChargeRouter);
+app.use(
+  "/api/v1/current-bills",
+  ...moduleSubscriptionAccess("currentBill"),
+  currentBillRouter,
+);
+app.use(
+  "/api/v1/khala-bills",
+  ...moduleSubscriptionAccess("khalaBill"),
+  khalaBillRouter,
+);
+app.use(
+  "/api/v1/monthly-charges",
+  ...moduleSubscriptionAccess("monthlyCharge"),
+  monthlyChargeRouter,
+);
 
 app.use("/api/v1/push-subscriptions", pushSubscriptionRouter);
 

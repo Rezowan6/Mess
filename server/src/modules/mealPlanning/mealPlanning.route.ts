@@ -12,7 +12,6 @@ router.get(
   "/daily",
   ...managerAccess,
   validate({ query: dailyMealPlanningQuerySchema }),
-  moduleSubscriptionGuard("mealPlanning"),
   mealPlanningController.getDailyMealPlanning,
 );
 
