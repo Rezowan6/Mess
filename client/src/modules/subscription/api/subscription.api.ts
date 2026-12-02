@@ -2,12 +2,23 @@ import { API_ENDPOINTS } from "@/shared/constants/api";
 import { API } from "@/shared/lib/axios";
 import type { ApiResponse } from "@/shared/types/api.types";
 import type { ISubscription } from "../types/subscription.types";
+import type { IModuleAccessSnapshot } from "../types/moduleAccess.types";
 
 export const subscriptionApi = {
-  create: async (payload: Partial<ISubscription>): Promise<ApiResponse<ISubscription>> => {
+  create: async (
+    payload: Partial<ISubscription>,
+  ): Promise<ApiResponse<ISubscription>> => {
     const { data } = await API.post<ApiResponse<ISubscription>>(
       API_ENDPOINTS.SUBSCRIPTION.CREATE,
       payload,
+    );
+
+    return data;
+  },
+
+  getAccessSnapshot: async (): Promise<ApiResponse<IModuleAccessSnapshot>> => {
+    const { data } = await API.get<ApiResponse<IModuleAccessSnapshot>>(
+      API_ENDPOINTS.SUBSCRIPTION.ACCESS,
     );
 
     return data;

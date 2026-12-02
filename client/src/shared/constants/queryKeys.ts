@@ -81,7 +81,8 @@ export const queryKeys = {
   // ============================================================
   subscriptions: {
     all: (tenantId?: number) => ["subscriptions", tenantId] as const,
-
+    access: (tenantId?: number) =>
+      ["subscriptions", tenantId, "access"] as const,
     current: (tenantId?: number) =>
       ["subscriptions", tenantId, "current"] as const,
 
