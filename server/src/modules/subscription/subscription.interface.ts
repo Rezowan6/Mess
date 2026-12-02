@@ -6,6 +6,16 @@ export const SubscriptionStatus = {
   CANCELLED: "CANCELLED",
 } as const;
 
+export const SubscriptionChangeType = {
+  INITIAL: "INITIAL",
+  RENEWAL: "RENEWAL",
+  UPGRADE: "UPGRADE",
+  DOWNGRADE: "DOWNGRADE",
+} as const;
+
+export type SubscriptionChangeTypeValue =
+  (typeof SubscriptionChangeType)[keyof typeof SubscriptionChangeType];
+
 export const SUBSCRIPTION_STATUSES = Object.values(SubscriptionStatus);
 
 export type SubscriptionStatusType =
@@ -14,12 +24,16 @@ export type SubscriptionStatusType =
 export interface ICreateSubscriptionInput {
   tenantId: number;
   planId: number;
+  changeType?: SubscriptionChangeTypeValue;
+  replacesSubscriptionId?: number | null;
 }
 
 export interface IUpdateSubscriptionInput {
   status?: SubscriptionStatusType;
   startDate?: Date;
   endDate?: Date | null;
+  cancelledAt?: Date | null;
+  cancelReason?: string | null;
 }
 
 export interface ISubscriptionFilters {

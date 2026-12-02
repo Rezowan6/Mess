@@ -11,6 +11,8 @@ import {
   SUBSCRIPTION_STATUSES,
   SubscriptionStatus,
   SubscriptionStatusType,
+  SubscriptionChangeType,
+  SubscriptionChangeTypeValue,
 } from "./subscription.interface.js";
 
 export class Subscription extends Model<
@@ -23,23 +25,20 @@ export class Subscription extends Model<
   InferCreationAttributes<Subscription>
 > {
   declare id: CreationOptional<number>;
-
   declare tenantId: number;
-
   declare planId: number;
-
   declare status: SubscriptionStatusType;
-  
   declare amount: string;
-
   declare isFreeTrial: boolean;
-
   declare startDate: Date;
-
   declare endDate: Date | null;
 
-  declare createdAt: CreationOptional<Date>;
+  declare replacesSubscriptionId: number | null;
+  declare changeType: SubscriptionChangeTypeValue;
+  declare cancelledAt: Date | null;
+  declare cancelReason: string | null;
 
+  declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
 
@@ -87,6 +86,30 @@ Subscription.init(
     endDate: {
       type: DataTypes.DATE,
       allowNull: true,
+    },
+    replacesSubscriptionId: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: true,
+      field: "replaces_subscription_id",
+    },
+
+    changeType: {
+      type: DataTypes.ENUM(...Object.values(SubscriptionChangeType)),
+      allowNull: false,
+      defaultValue: SubscriptionChangeType.INITIAL,
+      field: "change_type",
+    },
+
+    cancelledAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "cancelled_at",
+    },
+
+    cancelReason: {
+      type: DataTypes.STRING(500),
+      allowNull: true,
+      field: "cancel_reason",
     },
   },
   {
