@@ -1,0 +1,40 @@
+// Imported first by tests that load services, so the env validation passes
+const testEnvironment: Record<string, string> = {
+  NODE_ENV: "test",
+  APP_URL: "http://localhost",
+  APP_TIMEZONE: "Asia/Dhaka",
+  DB_NAME: "test",
+  DB_USER: "test",
+  DB_PASS: "test",
+  DB_HOST: "localhost",
+  DB_PORT: "3306",
+  DB_CA: "test",
+  PORT: "3000",
+  ACCESS_TOKEN_SECRET: "test",
+  ACCESS_TOKEN_EXPIRE: "1h",
+  REFRESH_TOKEN_SECRET: "test",
+  REFRESH_TOKEN_EXPIRE: "1h",
+  VERIFY_TOKEN_SECRET: "test",
+  VERIFY_TOKEN_EXPIRE: "1h",
+  FRONTEND_URL: "http://localhost",
+  EMAIL_SECRET: "test",
+  SMTP_HOST: "localhost",
+  SMTP_PORT: "25",
+  SMTP_EMAIL: "test@example.com",
+  SMTP_PASS: "test",
+  RESEND_API_KEY: "test",
+  EMAIL_FROM: "test@example.com",
+  BKASH_USERNAME: "test",
+  BKASH_PASSWORD: "test",
+  BKASH_APP_KEY: "test",
+  BKASH_APP_SECRET: "test",
+  CLOUDINARY_CLOUD_NAME: "test",
+  CLOUDINARY_API_KEY: "test",
+  CLOUDINARY_API_SECRET: "test",
+  ACCOUNT_ENCRYPTION_KEY: "test",
+  PUSH_ENABLED: "false",
+};
+
+for (const [key, value] of Object.entries(testEnvironment)) {
+  process.env[key] = value;
+}
