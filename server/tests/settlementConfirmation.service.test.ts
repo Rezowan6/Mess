@@ -427,3 +427,51 @@ test("concurrent confirm and reject cannot leave the settlement in two states", 
   assert.equal(confirmations.length, 1);
   assert.ok(["COMPLETED", "DISPUTED"].includes(settlement.status));
 });
+
+test("concurrent payee confirm and payer dispute leave exactly one outcome", async () => {
+  const results = await Promise.allSettled([
+    settlementConfirmationService.confirmSettlementReceived(
+      "1",
+      ctx(20, "manager"),
+      {},
+    ),
+    settlementConfirmationService.disputeSettlement("1", ctx(10, "member"), {
+      reason: "I already paid",
+    }),
+  ]);
+
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  const failure = results.find((r) => r.status === "rejected");
+  assert.equal(statusOf((failure as PromiseRejectedResult).reason), 409);
+  assert.equal(confirmations.length, 1);
+  assert.equal(audits.length, 1);
+  assert.ok(["COMPLETED", "DISPUTED"].includes(settlement.status));
+});
+
+test("concurrent mark-paid and dispute by the payer never leave a broken state", async () => {
+  settlement = makeSettlement({ status: "PENDING" });
+
+  const results = await Promise.allSettled([
+    settlementConfirmationService.markSettlementAsPaid(
+      "1",
+      ctx(10, "member"),
+      {},
+    ),
+    settlementConfirmationService.disputeSettlement("1", ctx(10, "member"), {
+      reason: "Changed my mind",
+    }),
+  ]);
+
+  const succeeded = results.filter((r) => r.status === "fulfilled").length;
+  // Either order is valid, but every success is fully recorded, and the
+  // settlement always ends disputed
+  assert.ok(succeeded >= 1);
+  assert.equal(confirmations.length, succeeded);
+  assert.equal(audits.length, succeeded);
+  assert.equal(settlement.status, "DISPUTED");
+  for (const result of results) {
+    if (result.status === "rejected") {
+      assert.equal(statusOf(result.reason), 409);
+    }
+  }
+});
