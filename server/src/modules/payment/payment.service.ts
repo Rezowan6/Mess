@@ -14,6 +14,9 @@ import { Op } from "sequelize";
 
 export class PaymentService {
   async create(data: ICreatePaymentInput) {
+    if (data.gateway !== PaymentGateway.BKASH) {
+      throw new ApiError(400, "Only bKash payment is enabled currently.");
+    }
     if (
       !data.idempotencyKey ||
       data.idempotencyKey.length < 16 ||
