@@ -8,8 +8,9 @@ import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
 export const usePaymentsBySubscription = (subscriptionId: number) => {
   const tenantId = useCurrentTenantId();
   return useQuery({
-    queryKey: queryKeys.payments.bySubscriptionId(tenantId,subscriptionId),
+    queryKey: queryKeys.payments.bySubscriptionId(tenantId, subscriptionId),
     queryFn: () => paymentApi.getBySubscriptionId(subscriptionId),
-    enabled: !!subscriptionId,
+
+    enabled: Boolean(tenantId && subscriptionId),
   });
 };

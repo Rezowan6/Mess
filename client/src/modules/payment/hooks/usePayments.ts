@@ -10,5 +10,7 @@ export const usePayments = () => {
   return useQuery({
     queryKey: queryKeys.payments.list(tenantId),
     queryFn: paymentApi.getAll,
+
+    enabled: Boolean(tenantId),
   });
 };
