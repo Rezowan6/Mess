@@ -10,13 +10,6 @@ const payments = [
     gateway: "bKash",
     status: "success",
   },
-  {
-    id: "TXN-1002",
-    date: "01 Jul 2026",
-    amount: "৳299",
-    gateway: "rocket",
-    status: "success",
-  },
 ];
 
 export const PaymentHistoryTable = () => {
