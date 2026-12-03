@@ -12,6 +12,7 @@ import type {
   ISettlementListResponse,
   ISettlementSummaryResponse,
   IUpdateSettlementDto,
+  INewSettlementAttemptDto,
 } from "../types/settlement.types";
 
 export const settlementApi = {
@@ -25,7 +26,16 @@ export const settlementApi = {
 
     return data;
   },
-
+  createNewAttempt: async (
+    id: string | number,
+    payload: INewSettlementAttemptDto = {},
+  ): Promise<ISettlementDetailResponse> => {
+    const { data } = await API.post<ISettlementDetailResponse>(
+      API_ENDPOINTS.SETTLEMENT.NEW_ATTEMPT(id),
+      payload,
+    );
+    return data;
+  },
   getSummary: async (
     params: Omit<
       ISettlementListParams,

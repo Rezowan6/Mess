@@ -163,3 +163,9 @@ export type IResolveSettlementDisputeDto = {
   reason: string;
   reference?: string;
 };
+export type INewSettlementAttemptDto = {
+  paymentMethod?: SettlementPaymentMethod;
+  paymentMethodId?: string | null;
+  note?: string | null;
+  idempotencyKey?: string;
+};

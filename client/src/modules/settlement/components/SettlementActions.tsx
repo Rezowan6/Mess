@@ -1,12 +1,10 @@
-import { Ban, Pencil, Scale } from "lucide-react";
+import { Ban, Pencil, RotateCcw, Scale } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/Button";
-import { PERMISSIONS } from "@/shared/constants/permissions";
-import { useRBAC } from "@/shared/hooks/useRBAC";
 
 import type { ISettlement } from "../types/settlement.types";
 
-export type SettlementActionMode = "cancel" | "resolve";
+export type SettlementActionMode = "cancel" | "resolve" | "new-attempt";
 
 interface Props {
   settlement: ISettlement;
@@ -19,43 +17,48 @@ export const SettlementActions = ({
   onEdit,
   onStatusAction,
 }: Props) => {
-  const { can } = useRBAC();
+  const actions = settlement.allowedActions ?? [];
 
-  const canManage = can(PERMISSIONS.SETTLEMENT_UPDATE);
-  const isPending = settlement.status === "PENDING";
-  const isDisputed = settlement.status === "DISPUTED";
-  const hasActions = canManage && (isPending || isDisputed);
+  const canUpdate = actions.includes("UPDATE");
+  const canCancel = actions.includes("CANCEL");
+  const canResolve = actions.includes("RESOLVE_DISPUTE");
+  // New attempt: cancelled + no active slot — server still decides; UI hint
+  const canNewAttempt =
+    settlement.status === "CANCELLED" &&
+    (settlement.resolutionType === "CANCELLED_NO_PAYMENT" ||
+      settlement.resolutionType === "REFUNDED_OR_REVERSED" ||
+      settlement.resolutionType === null);
 
-  // Do not leave an empty Actions cell when the user cannot manage settlements
-  // or the settlement has no available action.
-  if (!hasActions) return null;
+  if (!canUpdate && !canCancel && !canResolve && !canNewAttempt) {
+    return null;
+  }
 
   return (
     <div className="flex items-center justify-end gap-1">
-      {isPending && (
-        <>
-          <Button
-            type="button"
-            variant="ghost"
-            tooltip="Edit settlement"
-            aria-label="Edit settlement"
-            leftIcon={<Pencil size={16} />}
-            onClick={() => onEdit(settlement)}
-          />
-
-          <Button
-            type="button"
-            variant="ghost"
-            tooltip="Cancel settlement"
-            aria-label="Cancel settlement"
-            className="text-theme-danger"
-            leftIcon={<Ban size={16} />}
-            onClick={() => onStatusAction(settlement, "cancel")}
-          />
-        </>
+      {canUpdate && (
+        <Button
+          type="button"
+          variant="ghost"
+          tooltip="Edit settlement"
+          aria-label="Edit settlement"
+          leftIcon={<Pencil size={16} />}
+          onClick={() => onEdit(settlement)}
+        />
       )}
 
-      {isDisputed && (
+      {canCancel && (
+        <Button
+          type="button"
+          variant="ghost"
+          tooltip="Cancel settlement"
+          aria-label="Cancel settlement"
+          className="text-theme-danger"
+          leftIcon={<Ban size={16} />}
+          onClick={() => onStatusAction(settlement, "cancel")}
+        />
+      )}
+
+      {canResolve && (
         <Button
           type="button"
           variant="ghost"
@@ -63,6 +66,17 @@ export const SettlementActions = ({
           aria-label="Resolve dispute"
           leftIcon={<Scale size={16} />}
           onClick={() => onStatusAction(settlement, "resolve")}
+        />
+      )}
+
+      {canNewAttempt && (
+        <Button
+          type="button"
+          variant="ghost"
+          tooltip="Create new attempt"
+          aria-label="Create new attempt"
+          leftIcon={<RotateCcw size={16} />}
+          onClick={() => onStatusAction(settlement, "new-attempt")}
         />
       )}
     </div>

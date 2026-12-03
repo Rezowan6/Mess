@@ -243,6 +243,8 @@ export const API_ENDPOINTS = {
     RESOLVE_DISPUTE: (id: string | number) =>
       `/settlements/${encodeURIComponent(String(id))}/resolve-dispute`,
     SELF_SERVICE_FROM_CALCULATION: "/settlements/self-service/from-calculation",
+    NEW_ATTEMPT: (id: string | number) =>
+      `/settlements/${encodeURIComponent(String(id))}/new-attempt`,
   },
   SETTLEMENT_CONFIRMATION: {
     MY: "/settlement-confirmations/my",

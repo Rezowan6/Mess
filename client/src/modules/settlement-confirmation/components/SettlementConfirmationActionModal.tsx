@@ -74,7 +74,7 @@ export const SettlementConfirmationActionModal = ({
   }, [form, initialSettlementId, isOpen]);
 
   const handleSubmit = (values: SettlementConfirmationActionFormValues) => {
-    const settlementId = values.settlementId.trim();
+    const settlementId = (initialSettlementId ?? values.settlementId).trim();
     const payload: ISettlementConfirmationActionPayload =
       action === "mark-paid"
         ? {
@@ -212,14 +212,21 @@ export const SettlementConfirmationActionModal = ({
             </p>
           </div>
 
-          <Input
-            label="Settlement ID"
-            placeholder="Enter settlement ID"
-            autoComplete="off"
-            disabled={isPending}
-            error={form.formState.errors.settlementId?.message}
-            {...form.register("settlementId")}
-          />
+          {initialSettlementId ? (
+            <div className="rounded-theme-md border border-theme-border bg-theme-surface p-3 text-sm text-theme-text">
+              <span className="text-theme-text-muted">Settlement</span>
+              <p className="mt-0.5 font-medium">{initialSettlementId}</p>
+            </div>
+          ) : (
+            <Input
+              label="Settlement ID"
+              placeholder="Enter settlement ID"
+              autoComplete="off"
+              disabled={isPending}
+              error={form.formState.errors.settlementId?.message}
+              {...form.register("settlementId")}
+            />
+          )}
 
           {action === "mark-paid" && (
             <Input
