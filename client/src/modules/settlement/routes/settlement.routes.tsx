@@ -1,15 +1,21 @@
 import { ROUTES } from "@/shared/constants/routes";
+import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
 
 import { SettlementPage } from "../pages/SettlementPage";
 import { SettlementListPage } from "../pages/SettlementListPage";
 
 export const settlementRoutes = {
   path: ROUTES.SETTLEMENT,
-  element: <SettlementPage />,
+  element: <ModuleSubscriptionGuard moduleKey="settlement" />,
   children: [
     {
-      index: true,
-      element: <SettlementListPage />,
+      element: <SettlementPage />,
+      children: [
+        {
+          index: true,
+          element: <SettlementListPage />,
+        },
+      ],
     },
   ],
 };

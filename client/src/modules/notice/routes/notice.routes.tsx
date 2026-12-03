@@ -1,5 +1,6 @@
 import { ROLES } from "@/shared/constants/roles";
 import { ROUTES } from "@/shared/constants/routes";
+import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
 import { RoleGuard } from "@/shared/guards/role.guard";
 import { NoticePage } from "../pages/NoticeListPage";
 import { NoticeTable } from "../components/NoticeTable";
@@ -7,16 +8,19 @@ import { NoticeTable } from "../components/NoticeTable";
 export const noticeRoutes = {
   path: ROUTES.NOTICE,
 
-  element: <RoleGuard allowedRoles={[ROLES.ADMIN, ROLES.MANAGER, ROLES.MEMBER]} />,
-
+  element: <ModuleSubscriptionGuard moduleKey="notice" />,
   children: [
     {
-      element: <NoticePage />,
-
+      element: <RoleGuard allowedRoles={[ROLES.ADMIN, ROLES.MANAGER, ROLES.MEMBER]} />,
       children: [
         {
-          index: true,
-          element: <NoticeTable />,
+          element: <NoticePage />,
+          children: [
+            {
+              index: true,
+              element: <NoticeTable />,
+            },
+          ],
         },
       ],
     },

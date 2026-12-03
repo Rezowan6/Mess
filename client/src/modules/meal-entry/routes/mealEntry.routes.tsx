@@ -1,5 +1,6 @@
 import { ROLES } from "@/shared/constants/roles";
 import { ROUTES } from "@/shared/constants/routes";
+import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
 import { RoleGuard } from "@/shared/guards/role.guard";
 import { MealEntryPage } from "../pages/MealEntryPage";
 import { MealHistoryPage } from "../pages/MealHistoryPage";
@@ -9,32 +10,35 @@ import { TodayMealEntriesPage } from "../pages/TodayMealEntriesPage";
 export const mealEntryRoutes = {
   path: ROUTES.MEAL_ENTRY,
 
-  element: (
-    <RoleGuard
-      allowedRoles={[
-        ROLES.ADMIN,
-        ROLES.MANAGER,
-        ROLES.MESS_MALIK,
-      ]}
-    />
-  ),
-
+  element: <ModuleSubscriptionGuard moduleKey="mealEntry" />,
   children: [
     {
-      element: <MealEntryPage />,
-
+      element: (
+        <RoleGuard
+          allowedRoles={[
+            ROLES.ADMIN,
+            ROLES.MANAGER,
+            ROLES.MESS_MALIK,
+          ]}
+        />
+      ),
       children: [
         {
-          index: true,
-          element: <MembersMealSummaryPage />,
-        },
-        {
-          path: "history",
-          element: <MealHistoryPage />,
-        },
-        {
-          path: "today-meals",
-          element: <TodayMealEntriesPage />,
+          element: <MealEntryPage />,
+          children: [
+            {
+              index: true,
+              element: <MembersMealSummaryPage />,
+            },
+            {
+              path: "history",
+              element: <MealHistoryPage />,
+            },
+            {
+              path: "today-meals",
+              element: <TodayMealEntriesPage />,
+            },
+          ],
         },
       ],
     },

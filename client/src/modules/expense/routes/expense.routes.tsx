@@ -6,23 +6,28 @@ import { ExpensePage } from "../pages/ExpensePage";
 
 import { ROUTES } from "@/shared/constants/routes";
 import { riceRoutes } from "@/modules/rice/routes/rice.routes";
+import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
 
 export const expenseRoutes = {
   path: ROUTES.EXPENSE,
-  element: <ExpensePage />,
+  element: <ModuleSubscriptionGuard moduleKey="expenses" />,
   children: [
     {
-      element: <ExpenseListLayout />,
+      element: <ExpensePage />,
       children: [
         {
-          index: true,
-          element: <ExpenseTable />,
+          element: <ExpenseListLayout />,
+          children: [
+            {
+              index: true,
+              element: <ExpenseTable />,
+            },
+          ],
         },
+        partyExpenseRoutes,
+        eggRoutes,
+        riceRoutes,
       ],
     },
-
-    partyExpenseRoutes,
-    eggRoutes,
-    riceRoutes,
   ],
 };

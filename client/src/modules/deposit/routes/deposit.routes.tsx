@@ -1,6 +1,7 @@
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { ROLES } from "@/shared/constants/roles";
 import { ROUTES } from "@/shared/constants/routes";
+import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
 import { PermissionGuard } from "@/shared/guards/permission.guard";
 import { RoleGuard } from "@/shared/guards/role.guard";
 import { DepositTable } from "../components/DepositTable";
@@ -11,28 +12,31 @@ import { DepositPage } from "../pages/DepositPage";
 export const depositRoutes = {
   path: ROUTES.DEPOSIT,
 
-  element: <RoleGuard allowedRoles={[ROLES.ADMIN, ROLES.MANAGER]} />,
-
+  element: <ModuleSubscriptionGuard moduleKey="deposit" />,
   children: [
     {
-      element: <DepositPage />,
-
+      element: <RoleGuard allowedRoles={[ROLES.ADMIN, ROLES.MANAGER]} />,
       children: [
         {
-          index: true,
-          element: <DepositTable />,
-        },
-        {
-          path: "quick-add",
-          element: (
-            <PermissionGuard permission={PERMISSIONS.DEPOSIT_CREATE}>
-              <DepositAddPage />
-            </PermissionGuard>
-          ),
-        },
-        {
-          path: "history/:memberId",
-          element: <DepositHistoryPage />,
+          element: <DepositPage />,
+          children: [
+            {
+              index: true,
+              element: <DepositTable />,
+            },
+            {
+              path: "quick-add",
+              element: (
+                <PermissionGuard permission={PERMISSIONS.DEPOSIT_CREATE}>
+                  <DepositAddPage />
+                </PermissionGuard>
+              ),
+            },
+            {
+              path: "history/:memberId",
+              element: <DepositHistoryPage />,
+            },
+          ],
         },
       ],
     },

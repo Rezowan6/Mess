@@ -1,5 +1,6 @@
 import { MealSettingManagePage } from "@/modules/meal-setting/pages/MealSettingManagePage";
 import { ROUTES } from "@/shared/constants/routes";
+import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
 import { GeneralSettingsPage } from "../pages/GeneralSettingsPage";
 import { SettingsPage } from "../pages/SettingsPage";
 
@@ -13,7 +14,13 @@ export const settingRoutes = {
     },
     {
       path: "meal-setting",
-      element: <MealSettingManagePage />,
+      element: <ModuleSubscriptionGuard moduleKey="mealSetting" />,
+      children: [
+        {
+          index: true,
+          element: <MealSettingManagePage />,
+        },
+      ],
     },
   ],
 };

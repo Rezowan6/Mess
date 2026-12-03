@@ -5,18 +5,24 @@ import { PartyExpenseHistoryPage } from "@/modules/party-expense/pages/PartyExpe
 import { PartyExpenseListPage } from "@/modules/party-expense/pages/PartyExpenseListPage";
 
 import { ROUTES } from "@/shared/constants/routes";
+import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
 
 export const partyExpenseRoutes = {
   path: `${ROUTES.EXPENSE}/party`,
-  element: <PartyExpenseLayout />,
+  element: <ModuleSubscriptionGuard moduleKey="partyExpense" />,
   children: [
     {
-      index: true,
-      element: <PartyExpenseListPage />,
-    },
-    {
-      path: "history",
-      element: <PartyExpenseHistoryPage />,
+      element: <PartyExpenseLayout />,
+      children: [
+        {
+          index: true,
+          element: <PartyExpenseListPage />,
+        },
+        {
+          path: "history",
+          element: <PartyExpenseHistoryPage />,
+        },
+      ],
     },
   ],
 };

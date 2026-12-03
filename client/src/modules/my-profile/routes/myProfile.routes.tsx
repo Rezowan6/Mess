@@ -1,5 +1,6 @@
 import { ROLES } from "@/shared/constants/roles";
 import { ROUTES } from "@/shared/constants/routes";
+import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
 import { RoleGuard } from "@/shared/guards/role.guard";
 
 import { MyDepositHistoryPage } from "../pages/MyDepositHistoryPage";
@@ -13,48 +14,51 @@ import { MyKhalaBillHistoryPage } from "../pages/history/MyKhalaBillHistoryPage"
 export const myProfileRoutes = {
   path: ROUTES.MY_PROFILE,
 
-  element: (
-    <RoleGuard
-      allowedRoles={[
-        ROLES.ADMIN,
-        ROLES.MANAGER,
-        ROLES.MEMBER,
-        ROLES.SYSTEM_OWNER,
-        ROLES.MESS_MALIK,
-        ROLES.CURRENT_BILL_MANAGER,
-        ROLES.KHALA_BILL_MANAGER,
-      ]}
-    />
-  ),
-
+  element: <ModuleSubscriptionGuard moduleKey="myProfile" />,
   children: [
     {
-      element: <MyProfilePage />,
-
+      element: (
+        <RoleGuard
+          allowedRoles={[
+            ROLES.ADMIN,
+            ROLES.MANAGER,
+            ROLES.MEMBER,
+            ROLES.SYSTEM_OWNER,
+            ROLES.MESS_MALIK,
+            ROLES.CURRENT_BILL_MANAGER,
+            ROLES.KHALA_BILL_MANAGER,
+          ]}
+        />
+      ),
       children: [
         {
-          index: true,
-          element: <MyProfileOverviewPage />,
-        },
-        {
-          path: "deposit-history",
-          element: <MyDepositHistoryPage />,
-        },
-        {
-          path: "meal-history",
-          element: <MyMealHistoryPage />,
-        },
-        {
-          path: "eggs-history",
-          element: <MyEggHistoryPage />,
-        },
-        {
-          path: "current-bill-history",
-          element: <MyCurrentBillHistoryPage />,
-        },
-        {
-          path: "khala-bill-history",
-          element: <MyKhalaBillHistoryPage />,
+          element: <MyProfilePage />,
+          children: [
+            {
+              index: true,
+              element: <MyProfileOverviewPage />,
+            },
+            {
+              path: "deposit-history",
+              element: <MyDepositHistoryPage />,
+            },
+            {
+              path: "meal-history",
+              element: <MyMealHistoryPage />,
+            },
+            {
+              path: "eggs-history",
+              element: <MyEggHistoryPage />,
+            },
+            {
+              path: "current-bill-history",
+              element: <MyCurrentBillHistoryPage />,
+            },
+            {
+              path: "khala-bill-history",
+              element: <MyKhalaBillHistoryPage />,
+            },
+          ],
         },
       ],
     },

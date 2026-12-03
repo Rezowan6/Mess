@@ -1,6 +1,7 @@
 import { MealRequestLayout } from "@/modules/meal-request/layout/MealRequestLayout";
 import { ROLES } from "@/shared/constants/roles";
 import { ROUTES } from "@/shared/constants/routes";
+import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
 import { RoleGuard } from "@/shared/guards/role.guard";
 import { AllPendingMealReqPage } from "../pages/AllPendingMealReqPage";
 import { MealRequestSection } from "../pages/MealRequestSection";
@@ -8,20 +9,23 @@ import { MealRequestSection } from "../pages/MealRequestSection";
 export const mealRequestRoutes = {
   path: ROUTES.MEAL_REQUEST,
 
-  element: <RoleGuard allowedRoles={[ROLES.MANAGER]} />,
-
+  element: <ModuleSubscriptionGuard moduleKey="mealRequest" />,
   children: [
     {
-      element: <MealRequestLayout />,
-
+      element: <RoleGuard allowedRoles={[ROLES.MANAGER]} />,
       children: [
         {
-          index: true,
-          element: <MealRequestSection />,
-        },
-        {
-          path: "pending-meals",
-          element: <AllPendingMealReqPage />,
+          element: <MealRequestLayout />,
+          children: [
+            {
+              index: true,
+              element: <MealRequestSection />,
+            },
+            {
+              path: "pending-meals",
+              element: <AllPendingMealReqPage />,
+            },
+          ],
         },
       ],
     },
