@@ -10,6 +10,9 @@ import { PageLoader } from "@/shared/components/feedback/PageLoader";
 import { ActionLink } from "@/shared/components/ui/ActionLink";
 import { usePayment } from "../hooks/usePayment";
 
+import { useEffect } from "react";
+import { useCurrentSubscription } from "@/modules/subscription/hooks/useCurrentSubscription";
+
 export const PaymentResultPage = () => {
   const navigate = useNavigate();
   const { paymentId: paymentIdParam } = useParams();
@@ -17,6 +20,8 @@ export const PaymentResultPage = () => {
   const paymentId = Number(paymentIdParam);
 
   const { data, isPending, isError, refetch } = usePayment(paymentId);
+
+  const { refetch: refetchSubscription } = useCurrentSubscription();
 
   if (isPending) {
     return <PageLoader />;
@@ -36,6 +41,12 @@ export const PaymentResultPage = () => {
   const status = payment.status;
   const config = paymentResultConfig[status];
   const Icon = config.icon;
+
+  useEffect(() => {
+    if (data?.data.status === "success") {
+      void refetchSubscription();
+    }
+  }, [data?.data.status, refetchSubscription]);
 
   const handleViewPayments = () => {
     navigate(ROUTES.PAYMENT, {

@@ -7,6 +7,7 @@ import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
 
 import { ApiError } from "@/utils/ApiError.js";
 import { PaymentService } from "./payment.service.js";
+import { env } from "@/configs/env.js";
 
 const service = new PaymentService();
 
@@ -41,6 +42,11 @@ export class PaymentController {
     }
 
     const result = await service.webhook(gatewayName, req.body);
+
+    if (gatewayName.toUpperCase() === "BKASH" && result.paymentId) {
+      res.redirect(`${env.FRONTEND_URL}/payments/result/${result.paymentId}`);
+      return;
+    }
 
     sendResponse(res, {
       statusCode: 200,
