@@ -26,7 +26,6 @@ import type {
   ISettlementViewer,
   IUpdateSettlementInput,
   SettlementPaymentMethod,
-  SettlementResolutionOutcome,
   SettlementStatus,
 } from "./settlement.interface.js";
 import { settlementRepository } from "./settlement.repository.js";
@@ -44,6 +43,7 @@ import {
   requiresAdminConfirmation,
   type SettlementAction,
 } from "./settlement.policy.js";
+import { runSettlementTransaction } from "./settlement.transaction.js";
 
 const MAX_SETTLEMENT_CENTS = 9_999_999_999n;
 const SENSITIVE_KEY_PATTERN =
@@ -414,7 +414,7 @@ class SettlementService {
 
     let committed: { settlement: Settlement; created: boolean };
     try {
-      committed = await sequelize.transaction(async (transaction) => {
+      committed = await runSettlementTransaction(async (transaction) => {
         const session = await settlementRepository.lockMealSession(
           this.getScope(context),
           transaction,
@@ -721,7 +721,7 @@ class SettlementService {
     validateSettlementId(id);
     this.validateManager(context);
 
-    const result = await sequelize.transaction(async (transaction) => {
+    const result = await runSettlementTransaction(async (transaction) => {
       const settlement = await settlementRepository.findSettlementByIdForUpdate(
         id,
         this.getScope(context),
@@ -803,7 +803,7 @@ class SettlementService {
       throw new ApiError(400, "A valid cancellation reason is required.");
     }
 
-    const settlement = await sequelize.transaction(async (transaction) => {
+    const settlement = await runSettlementTransaction(async (transaction) => {
       const record = await settlementRepository.findSettlementByIdForUpdate(
         id,
         this.getScope(context),
@@ -883,7 +883,7 @@ class SettlementService {
       );
     }
 
-    const settlement = await sequelize.transaction(async (transaction) => {
+    const settlement = await runSettlementTransaction(async (transaction) => {
       const record = await settlementRepository.findSettlementByIdForUpdate(
         id,
         this.getScope(context),
@@ -987,7 +987,7 @@ class SettlementService {
       throw new ApiError(400, "A valid escalation reason is required.");
     }
 
-    const result = await sequelize.transaction(async (transaction) => {
+    const result = await runSettlementTransaction(async (transaction) => {
       const record = await settlementRepository.findSettlementByIdForUpdate(
         id,
         this.getScope(context),
@@ -1079,7 +1079,7 @@ class SettlementService {
     let committed: { settlement: Settlement; created: boolean };
 
     try {
-      committed = await sequelize.transaction(async (transaction) => {
+      committed = await runSettlementTransaction(async (transaction) => {
         const session = await settlementRepository.lockMealSession(
           this.getScope(context),
           transaction,
