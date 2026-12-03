@@ -28,6 +28,7 @@ import type {
   IUpdateSettlementDto,
 } from "../types/settlement.types";
 import type { IMonthlyCalculationMember } from "@/modules/monthly-calculation/types/monthlyCalculation.types";
+import { createSettlementIdempotencyKey } from "../utils/settlement.idempotency";
 
 interface Props {
   isOpen: boolean;
@@ -173,6 +174,7 @@ export const SettlementFormModal = ({
       currency: SETTLEMENT_CURRENCY,
       paymentMethod: values.paymentMethod,
       transactionReference,
+      idempotencyKey: createSettlementIdempotencyKey("manager-create"), // todo: ai ta bujinai koi add korbo pore solve korbo ai line ta
       note: toNullableText(values.note),
     };
 

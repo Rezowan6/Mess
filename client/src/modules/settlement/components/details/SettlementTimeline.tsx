@@ -16,6 +16,14 @@ export const SettlementTimeline = ({ settlement }: Props) => {
 
   return (
     <ol className="ml-1.5 space-y-4 border-l border-theme-border">
+      {settlement.attemptNumber > 1 && (
+        <p className="text-xs text-theme-text-muted">
+          Attempt {settlement.attemptNumber}
+          {settlement.previousAttemptId
+            ? ` · previous #${settlement.previousAttemptId}`
+            : ""}
+        </p>
+      )}
       {events.map((event) => (
         <li key={event.key} className="relative pl-6">
           <span

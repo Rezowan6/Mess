@@ -10,6 +10,7 @@ import { SETTLEMENT_PAYMENT_METHOD_OPTIONS } from "@/modules/settlement/schemas/
 import { useCreateSelfServiceSettlementFromCalculation } from "@/modules/settlement/hooks/useCreateSettlement";
 import { useSubmitSettlementConfirmationAction } from "@/modules/settlement-confirmation/hooks/useSubmitSettlementConfirmationAction";
 import type { IMyProfile } from "@/modules/my-profile/types/myProfile.types";
+import { createSettlementIdempotencyKey } from "@/modules/settlement/utils/settlement.idempotency";
 
 interface Props {
   isOpen: boolean;
@@ -38,6 +39,7 @@ export const MemberSettlementRequestModal = ({
         memberId: userId,
         payerId: userId,
         payeeId: recipientId,
+        idempotencyKey: createSettlementIdempotencyKey("self-service"), // todo: ai ta bujinai koi add korbo pore solve korbo ai line ta
         paymentMethod: paymentMethod as
           "CASH" | "BKASH" | "NAGAD" | "ROCKET" | "BANK" | "OTHER",
         note: "Settlement request submitted from My Profile.",
