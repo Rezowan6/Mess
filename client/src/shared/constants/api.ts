@@ -56,6 +56,8 @@ export const API_ENDPOINTS = {
     BY_ID: (id: number) => `/subscriptions/${id}`,
     ACTIVATE: (id: number) => `/subscriptions/${id}/activate`,
     CANCEL: (id: number) => `/subscriptions/${id}/cancel`,
+    RENEW: (id: number) => `/subscriptions/${id}/renew`,
+    CHANGE_PLAN: (id: number) => `/subscriptions/${id}/change-plan`,
   },
   PAYMENT: {
     CREATE: "/payments",
