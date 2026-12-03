@@ -1047,6 +1047,8 @@ class SettlementService {
     return serializeSettlement(result.record);
   }
 
+  async createNewAttempt(id: string, input: any, payload: any) {}
+
   async deleteSettlement(_id: string, _context: ISettlementContext) {
     throw new ApiError(
       409,

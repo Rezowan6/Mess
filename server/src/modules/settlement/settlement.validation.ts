@@ -196,3 +196,12 @@ export type ResolveSettlementDisputeBody = z.infer<
 export type EscalateSettlementDisputeBody = z.infer<
   typeof escalateSettlementDisputeSchema
 >;
+
+export const newSettlementAttemptSchema = z
+  .object({
+    paymentMethod: z.enum(SETTLEMENT_PAYMENT_METHOD).optional(),
+    paymentMethodId: paymentMethodIdSchema.nullable().optional(),
+    note: optionalText(2_000),
+    idempotencyKey: z.string().trim().min(1).max(100).optional(),
+  })
+  .strict();

@@ -20,6 +20,7 @@ import {
   settlementSummaryQuerySchema,
   updateSettlementSchema,
   escalateSettlementDisputeSchema,
+  newSettlementAttemptSchema,
 } from "./settlement.validation.js";
 
 class SettlementController {
@@ -296,6 +297,36 @@ class SettlementController {
       message: "Settlement dispute escalated for manual review.",
       data: settlement,
     });
+  });
+
+  createNewAttempt = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = settlementIdParamSchema.parse(req.params);
+    const body = newSettlementAttemptSchema.parse(req.body);
+    const input = {
+      ...(body.paymentMethod !== undefined && {
+        paymentMethod: body.paymentMethod,
+      }),
+      ...(body.paymentMethodId !== undefined && {
+        paymentMethodId: body.paymentMethodId,
+      }),
+      ...(body.note !== undefined && { note: body.note }),
+      ...(body.idempotencyKey !== undefined && {
+        idempotencyKey: body.idempotencyKey,
+      }),
+    };
+    const result = await settlementService.createNewAttempt(
+      id,
+      input,
+      this.getContext(req),
+    );
+
+    // return sendResponse(res, {
+    //   statusCode: result.created ? 201 : 200,
+    //   message: result.created
+    //     ? "New settlement attempt created successfully."
+    //     : "Existing settlement returned for this idempotency key.",
+    //   data: result.settlement,
+    // });
   });
 
   delete = asyncHandler(async (req: Request, _res: Response) => {

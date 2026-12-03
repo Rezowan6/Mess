@@ -98,3 +98,10 @@ export interface ISettlementViewer {
   userId: number;
   role: MemberShipRole;
 }
+
+export interface INewSettlementAttemptInput {
+  paymentMethod?: SettlementPaymentMethod;
+  paymentMethodId?: string | null;
+  note?: string | null;
+  idempotencyKey?: string | null;
+}

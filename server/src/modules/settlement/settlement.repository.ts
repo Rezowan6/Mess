@@ -189,6 +189,38 @@ class SettlementRepository extends BaseRepository<Settlement> {
     });
   }
 
+  // Newest attempt first, cancelled ones included. The row is locked, so two
+  // requests cannot both decide the next attempt number.
+  async findLatestAttemptForMember(
+    scope: ISettlementScope,
+    memberId: number,
+    transaction: Transaction,
+  ) {
+    return this.findOneWithOptions({
+      where: { ...scope, memberId },
+      order: [
+        ["attemptNumber", "DESC"],
+        ["id", "DESC"],
+      ],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+  }
+
+  async hasMarkedPaid(
+    settlementId: string,
+    tenantId: number,
+    transaction: Transaction,
+  ): Promise<boolean> {
+    const row = await this.findOneWithOptions({
+      where: { id: settlementId, tenantId, status: "MARKED_PAID" },
+      attributes: ["id"],
+      transaction,
+    });
+
+    return row !== null;
+  }
+
   async findCurrentSettlementForMember(
     scope: ISettlementScope,
     memberId: number,

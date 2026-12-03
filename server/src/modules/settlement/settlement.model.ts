@@ -47,6 +47,10 @@ export class Settlement extends Model<
   declare transactionReference: CreationOptional<string | null>;
   declare idempotencyKey: CreationOptional<string | null>;
 
+  declare attemptNumber: CreationOptional<number>;
+  declare previousAttemptId: CreationOptional<string | null>;
+  declare rootSettlementId: CreationOptional<string | null>;
+
   declare note: CreationOptional<string | null>;
   declare calculationSnapshot: Record<string, unknown>;
 
@@ -182,6 +186,30 @@ Settlement.init(
     idempotencyKey: {
       type: DataTypes.STRING(100),
       allowNull: true,
+    },
+
+    attemptNumber: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 1,
+    },
+
+    previousAttemptId: {
+      type: DataTypes.BIGINT,
+      allowNull: true,
+      get() {
+        const value = this.getDataValue("previousAttemptId");
+        return value == null ? value : String(value);
+      },
+    },
+
+    rootSettlementId: {
+      type: DataTypes.BIGINT,
+      allowNull: true,
+      get() {
+        const value = this.getDataValue("rootSettlementId");
+        return value == null ? value : String(value);
+      },
     },
 
     note: {
