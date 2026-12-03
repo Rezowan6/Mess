@@ -9,9 +9,10 @@ export const useTenantSubscriptions = () => {
   const tenantId = useCurrentTenantId();
   return useQuery({
     queryKey: queryKeys.subscriptions.mySubscriptions(tenantId),
-
     queryFn: subscriptionApi.getTenantSubscriptions,
 
+    enabled: Boolean(tenantId),
+    retry: false,
     staleTime: 1000 * 60 * 5,
   });
 };
