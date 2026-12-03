@@ -1,36 +1,46 @@
 import { useActivePlans } from "@/modules/plan/hooks/useActivePlans";
+import { EmptyState } from "@/shared/components/feedback/EmptyState";
+import { ErrorState } from "@/shared/components/feedback/ErrorState";
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { PricingCardsSkeleton } from "../components/PricingCardsSkeleton";
 import { PlanCard } from "../components/PlanCard";
 
 export const UpgradePlanPage = () => {
   const { data, isPending, isError, refetch } = useActivePlans();
 
-  if (isPending) {
-    return <div className="loading loading-spinner loading-lg" />;
-  }
-
-  if (isError) {
-    return (
-      <button type="button" onClick={() => refetch()}>
-        Unable to load plans. Retry
-      </button>
-    );
-  }
-
   const plans = data?.data ?? [];
 
   return (
     <ManagementPage
-      title="Upgrade Your Plan"
-      description="Choose the best plan for your mess management needs."
+      title="Choose Your Plan"
+      description="Compare plans and choose the best subscription for your mess."
       footer={<BackButton />}
     >
-      <div className="grid gap-6 lg:grid-cols-3">
-        {plans.map((plan) => (
-          <PlanCard key={plan.name} plan={plan} />
-        ))}
-      </div>
+      {isPending && <PricingCardsSkeleton />}
+
+      {isError && (
+        <ErrorState
+          title="Unable to load plans"
+          description="We could not load the available subscription plans."
+          onRetry={() => void refetch()}
+        />
+      )}
+
+      {!isPending && !isError && plans.length === 0 && (
+        <EmptyState
+          title="No plans available"
+          description="There are no active subscription plans available right now."
+        />
+      )}
+
+      {!isPending && !isError && plans.length > 0 && (
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {plans.map((plan) => (
+            <PlanCard key={plan.id} plan={plan} />
+          ))}
+        </div>
+      )}
     </ManagementPage>
   );
 };
