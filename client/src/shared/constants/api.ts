@@ -232,11 +232,16 @@ export const API_ENDPOINTS = {
     SUMMARY: "/settlements/summary",
     FROM_CALCULATION: "/settlements/from-calculation",
     CREATE: "/settlements",
-    BY_ID: (id: number) => `/settlements/${id}`,
-    UPDATE: (id: number) => `/settlements/${id}`,
-    DELETE: (id: number) => `/settlements/${id}`,
-    CANCEL: (id: number) => `/settlements/${id}/cancel`,
-    RESOLVE_DISPUTE: (id: number) => `/settlements/${id}/resolve-dispute`,
+    BY_ID: (id: string | number) =>
+      `/settlements/${encodeURIComponent(String(id))}`,
+    UPDATE: (id: string | number) =>
+      `/settlements/${encodeURIComponent(String(id))}`,
+    DELETE: (id: string | number) =>
+      `/settlements/${encodeURIComponent(String(id))}`,
+    CANCEL: (id: string | number) =>
+      `/settlements/${encodeURIComponent(String(id))}/cancel`,
+    RESOLVE_DISPUTE: (id: string | number) =>
+      `/settlements/${encodeURIComponent(String(id))}/resolve-dispute`,
     SELF_SERVICE_FROM_CALCULATION: "/settlements/self-service/from-calculation",
   },
   SETTLEMENT_CONFIRMATION: {

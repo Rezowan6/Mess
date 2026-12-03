@@ -12,6 +12,8 @@ export const useCreatePayment = () => {
   return useMutation({
     mutationFn: paymentApi.create,
 
+    meta: { suppressSuccessToast: true },
+
     onSuccess: async (_response, variables) => {
       await Promise.all([
         queryClient.invalidateQueries({

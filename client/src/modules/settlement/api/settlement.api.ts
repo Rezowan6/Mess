@@ -42,7 +42,7 @@ export const settlementApi = {
 
   getById: async (id: string | number): Promise<ISettlementDetailResponse> => {
     const { data } = await API.get<ISettlementDetailResponse>(
-      API_ENDPOINTS.SETTLEMENT.BY_ID(Number(id)),
+      API_ENDPOINTS.SETTLEMENT.BY_ID(id),
     );
 
     return data;
@@ -86,7 +86,7 @@ export const settlementApi = {
     payload: IUpdateSettlementDto,
   ): Promise<ISettlementDetailResponse> => {
     const { data } = await API.patch<ISettlementDetailResponse>(
-      API_ENDPOINTS.SETTLEMENT.UPDATE(Number(id)),
+      API_ENDPOINTS.SETTLEMENT.UPDATE(id),
       payload,
     );
 
@@ -98,7 +98,7 @@ export const settlementApi = {
     payload: ICancelSettlementDto,
   ): Promise<ISettlementDetailResponse> => {
     const { data } = await API.post<ISettlementDetailResponse>(
-      API_ENDPOINTS.SETTLEMENT.CANCEL(Number(id)),
+      API_ENDPOINTS.SETTLEMENT.CANCEL(id),
       payload,
     );
 
@@ -110,7 +110,7 @@ export const settlementApi = {
     payload: IResolveSettlementDisputeDto,
   ): Promise<ISettlementDetailResponse> => {
     const { data } = await API.post<ISettlementDetailResponse>(
-      API_ENDPOINTS.SETTLEMENT.RESOLVE_DISPUTE(Number(id)),
+      API_ENDPOINTS.SETTLEMENT.RESOLVE_DISPUTE(id),
       payload,
     );
 
@@ -119,7 +119,7 @@ export const settlementApi = {
 
   delete: async (id: string | number): Promise<ISettlementDetailResponse> => {
     const { data } = await API.delete<ISettlementDetailResponse>(
-      API_ENDPOINTS.SETTLEMENT.DELETE(Number(id)),
+      API_ENDPOINTS.SETTLEMENT.DELETE(id),
     );
 
     return data;

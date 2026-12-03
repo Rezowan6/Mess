@@ -4,7 +4,15 @@ import { showApiErrorToast, showSuccessToast } from "@/shared/utils/toast";
 
 export const queryClient = new QueryClient({
   mutationCache: new MutationCache({
-    onSuccess: (data: unknown) => {
+    onSuccess: (
+      data: unknown,
+      _variables: unknown,
+      _context: unknown,
+      mutation,
+    ) => {
+      if (mutation.meta?.suppressSuccessToast === true) {
+        return;
+      }
       const response = data as {
         message?: string;
         data?: {
