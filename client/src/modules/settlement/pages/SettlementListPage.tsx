@@ -19,8 +19,8 @@ import {
 } from "../utils/settlement.filters";
 
 import { SettlementFormModal } from "../components/AddSettlementModal";
-import { settlementApi } from "../api/settlement.api";
-import { createSettlementIdempotencyKey } from "../utils/settlement.idempotency";
+
+import { useCreateNewSettlementAttempt } from "../hooks/useCreateNewSettlementAttempt";
 
 export const SettlementListPage = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
@@ -37,6 +37,8 @@ export const SettlementListPage = () => {
     settlement: ISettlement;
     mode: SettlementActionMode;
   } | null>(null);
+
+  const createNewAttemptMutation = useCreateNewSettlementAttempt();
 
   const queryParams = useMemo(
     () => toSettlementQueryParams(filters, page, search),
@@ -66,19 +68,7 @@ export const SettlementListPage = () => {
     onView: setViewingSettlement,
     onStatusAction: (settlement, mode) => {
       if (mode === "new-attempt") {
-        settlementApi
-          .createNewAttempt(settlement.id, {
-            idempotencyKey: createSettlementIdempotencyKey(
-              `new-attempt:${settlement.id}`,
-            ),
-          })
-          .then(() => {
-            // এখানে আপনার existing invalidateSettlementQueries logic রাখবেন
-          })
-          .catch(() => {
-            // আপনার existing error toast/handler ব্যবহার করবেন
-          });
-
+        createNewAttemptMutation.mutate(settlement.id);
         return;
       }
 
