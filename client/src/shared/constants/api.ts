@@ -21,6 +21,7 @@ export const API_ENDPOINTS = {
 
   PLAN: {
     LIST: "/plans",
+    ACTIVE: "/plans/active",
     BY_ID: (id: number) => `/plans/${id}`,
     CREATE: "/plans",
     UPDATE: (id: number) => `/plans/${id}`,
