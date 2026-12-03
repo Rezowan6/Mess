@@ -5,7 +5,10 @@ import { PERMISSIONS } from "@/shared/constants/permissions";
 import { ROUTES } from "@/shared/constants/routes";
 import { Link } from "react-router-dom";
 
-export const UpgradeButton = () => {
+interface Props {
+  label?: string;
+}
+export const UpgradeButton = ({ label = "Choose a Plan" }: Props) => {
   return (
     <Link to={`${ROUTES.SUBSCRIPTION}/upgrade`}>
       <Button
@@ -13,7 +16,7 @@ export const UpgradeButton = () => {
         leftIcon={<ArrowUpRight size={18} />}
         permission={PERMISSIONS.SUBSCRIPTION_CREATE}
       >
-        Upgrade Plan
+        {label}
       </Button>
     </Link>
   );
