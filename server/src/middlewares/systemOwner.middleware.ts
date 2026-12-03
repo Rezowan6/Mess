@@ -7,7 +7,7 @@ export const systemOwner = (
   res: Response,
   next: NextFunction,
 ) => {
-  if (req.context.user?.role !== "systemOwner") {
+  if (req.user?.role !== "systemOwner") {
     throw new ApiError(403, "System owner access required.");
   }
 

@@ -33,7 +33,7 @@ export class ModuleAccessController {
       req.params.moduleKey as string,
       req.body,
       {
-        actorId: req.context.user.id,
+        actorId: req.user.id,
         requestId: req.get("x-request-id") ?? null,
         ipAddress: req.ip ?? null,
         userAgent: req.get("user-agent") ?? null,
