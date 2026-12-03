@@ -12,6 +12,14 @@ export const featureApi = {
     return data;
   },
 
+  getActive: async (): Promise<ApiResponse<IFeature[]>> => {
+    const { data } = await API.get<ApiResponse<IFeature[]>>(
+      API_ENDPOINTS.FEATURE.ACTIVE,
+    );
+
+    return data;
+  },
+
   getById: async (id: number): Promise<ApiResponse<IFeature>> => {
     const { data } = await API.get<ApiResponse<IFeature>>(
       API_ENDPOINTS.FEATURE.BY_ID(id),

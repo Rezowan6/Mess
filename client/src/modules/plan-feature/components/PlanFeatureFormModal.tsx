@@ -16,6 +16,14 @@ import {
   type PlanFeatureFormValues,
 } from "../schemas/planFeature.schema";
 import type { IPlanFeature } from "../types/planFeature.types";
+import { Controller } from "react-hook-form";
+
+import { Select } from "@/shared/components/ui/Select";
+import { showApiErrorToast } from "@/shared/utils/toast";
+
+import { useActiveFeatures } from "@/modules/feature/hooks/useActiveFeatures";
+import { usePlans } from "@/modules/plan/hooks/usePlans";
+import { usePlanFeatures } from "../hooks/usePlanFeatures";
 
 interface Props {
   isOpen: boolean;
@@ -37,10 +45,34 @@ export const PlanFeatureFormModal = ({
   const createMutation = useCreatePlanFeature();
   const updateMutation = useUpdatePlanFeature();
 
+  const { data: plansData, isPending: plansPending } = usePlans();
+  const { data: featuresData, isPending: featuresPending } =
+    useActiveFeatures();
+
+  const { data: planFeaturesData } = usePlanFeatures();
+  const existingPlanFeatures = planFeaturesData?.data ?? [];
+
+  const plans = plansData?.data ?? [];
+  const features = featuresData?.data ?? [];
+
+  const planOptions = plans
+    .filter((plan) => plan.isActive)
+    .map((plan) => ({
+      label: `${plan.name} — ${plan.currency} ${plan.monthlyPrice}`,
+      value: plan.id,
+    }));
+
+  const featureOptions = features.map((feature) => ({
+    label: `${feature.name} (${feature.slug})`,
+    value: feature.id,
+  }));
+
   const isEdit = !!planFeature;
 
   const {
+    control,
     register,
+    watch,
     handleSubmit,
     reset,
     formState: { errors },
@@ -53,6 +85,20 @@ export const PlanFeatureFormModal = ({
     },
   });
 
+  const selectedPlanId = watch("planId");
+  const selectedFeatureId = watch("featureId");
+
+  const duplicateAssignment =
+    !isEdit &&
+    Boolean(
+      selectedPlanId &&
+      selectedFeatureId &&
+      existingPlanFeatures.some(
+        (item) =>
+          item.planId === selectedPlanId &&
+          item.featureId === selectedFeatureId,
+      ),
+    );
   useEffect(() => {
     if (planFeature) {
       reset({
@@ -91,6 +137,9 @@ export const PlanFeatureFormModal = ({
             reset();
             onClose();
           },
+          onError: (error) => {
+            showApiErrorToast(error);
+          },
         },
       );
     } else {
@@ -98,6 +147,9 @@ export const PlanFeatureFormModal = ({
         onSuccess: () => {
           reset();
           onClose();
+        },
+        onError: (error) => {
+          showApiErrorToast(error);
         },
       });
     }
@@ -110,28 +162,56 @@ export const PlanFeatureFormModal = ({
       title={isEdit ? "Update Plan Feature" : "Add Plan Feature"}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <Input
-          type="number"
-          label="Plan ID"
-          placeholder="Enter plan ID"
-          error={errors.planId?.message}
-          {...register("planId", { valueAsNumber: true })}
+        <Controller
+          name="planId"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Subscription Plan"
+              placeholder="Select a plan"
+              options={planOptions}
+              value={field.value ?? ""}
+              onChange={(event) => field.onChange(Number(event.target.value))}
+              isLoading={plansPending}
+              error={errors.planId?.message}
+              disabled={isEdit}
+            />
+          )}
+        />
+
+        <Controller
+          name="featureId"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Feature"
+              placeholder="Select an active feature"
+              options={featureOptions}
+              value={field.value ?? ""}
+              onChange={(event) => field.onChange(Number(event.target.value))}
+              isLoading={featuresPending}
+              error={errors.featureId?.message}
+              disabled={isEdit}
+            />
+          )}
         />
 
         <Input
-          type="number"
-          label="Feature ID"
-          placeholder="Enter feature ID"
-          error={errors.featureId?.message}
-          {...register("featureId", { valueAsNumber: true })}
-        />
-
-        <Input
-          label="Value"
-          placeholder="Enter feature value"
+          label="Feature Value"
+          placeholder="Example: true, unlimited, 10, enabled"
+          helperText='Use "true" for boolean entitlement features.'
           error={errors.value?.message}
           {...register("value")}
         />
+
+        {duplicateAssignment && (
+          <p
+            role="alert"
+            className="rounded-theme-md border border-theme-warning/30 bg-theme-warning/10 px-3 py-2 text-sm text-theme-warning"
+          >
+            This feature is already assigned to the selected plan.
+          </p>
+        )}
 
         <div className="flex justify-end gap-2 pt-4">
           <Button type="button" variant="error" onClick={onClose}>
@@ -141,6 +221,7 @@ export const PlanFeatureFormModal = ({
           <Button
             variant="success"
             type="submit"
+            disabled={duplicateAssignment}
             loading={
               isEdit ? updateMutation.isPending : createMutation.isPending
             }

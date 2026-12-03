@@ -36,6 +36,7 @@ export const API_ENDPOINTS = {
   },
   FEATURE: {
     LIST: "/features",
+    ACTIVE: "/features/active",
     BY_ID: (id: number) => `/features/${id}`,
     CREATE: "/features",
     UPDATE: (id: number) => `/features/${id}`,

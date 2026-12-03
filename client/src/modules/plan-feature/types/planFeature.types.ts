@@ -6,3 +6,9 @@ export interface IPlanFeature {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface IPlanFeatureDisplay extends IPlanFeature {
+  planName: string;
+  featureName: string;
+  featureSlug: string;
+}
