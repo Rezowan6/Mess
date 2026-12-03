@@ -3,7 +3,7 @@
 import { BaseRepository } from "@/common/repo/base.repository.js";
 
 import { Plan } from "./plan.model.js";
-import { Feature } from '@/models/index.js';
+import { Feature } from "@/models/index.js";
 
 class PlanRepository extends BaseRepository<Plan> {
   constructor() {
