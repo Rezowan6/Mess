@@ -1,39 +1,41 @@
 // src/modules/payment/pages/PaymentResultPage.tsx
 
-import { useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-
+import { useNavigate, useParams } from "react-router-dom";
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
 import { Button } from "@/shared/components/ui/Button";
 import { ROUTES } from "@/shared/constants/routes";
 import { paymentResultConfig } from "../configs/paymentResult.config";
-import type { PaymentStatusType } from "../types/payment.types";
-
-interface PaymentResultState {
-  status?: PaymentStatusType;
-  paymentId?: number;
-}
+import { ErrorState } from "@/shared/components/feedback/ErrorState";
+import { PageLoader } from "@/shared/components/feedback/PageLoader";
+import { ActionLink } from "@/shared/components/ui/ActionLink";
+import { usePayment } from "../hooks/usePayment";
 
 export const PaymentResultPage = () => {
-  const location = useLocation();
   const navigate = useNavigate();
+  const { paymentId: paymentIdParam } = useParams();
 
-  const state = location.state as PaymentResultState | null;
+  const paymentId = Number(paymentIdParam);
 
-  const status = state?.status ?? "pending";
-  const paymentId = state?.paymentId;
+  const { data, isPending, isError, refetch } = usePayment(paymentId);
 
+  if (isPending) {
+    return <PageLoader />;
+  }
+
+  if (isError || !data?.data) {
+    return (
+      <ErrorState
+        title="Unable to load payment status"
+        description="The payment status could not be loaded from the server."
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+
+  const payment = data.data;
+  const status = payment.status;
   const config = paymentResultConfig[status];
   const Icon = config.icon;
-
-  useEffect(() => {
-    /**
-     * Do not trust URL/query parameters as payment proof.
-     *
-     * The backend/gateway verification is the source of truth.
-     * This page is only a presentation layer.
-     */
-  }, []);
 
   const handleViewPayments = () => {
     navigate(ROUTES.PAYMENT, {
@@ -74,11 +76,9 @@ export const PaymentResultPage = () => {
 
           <p className="mt-3 text-sm opacity-70">{config.description}</p>
 
-          {paymentId && (
-            <div className="mt-5 rounded-lg bg-base-200 p-3 text-sm">
-              Payment ID: <span className="font-semibold">#{paymentId}</span>
-            </div>
-          )}
+          <div className="mt-5 rounded-theme-lg bg-theme-text-mutate p-3 text-sm">
+            Payment ID: <span className="font-semibold">#{payment.id}</span>
+          </div>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
             {status === "failed" || status === "cancelled" ? (
@@ -87,12 +87,13 @@ export const PaymentResultPage = () => {
               </Button>
             ) : null}
 
-            <Button
-            variant="success"
-              onClick={handleViewPayments}
-            >
+            <Button variant="success" onClick={handleViewPayments}>
               View Payments
             </Button>
+
+            <ActionLink to={`${ROUTES.PAYMENT}/${payment.id}`}>
+              View Payment Details
+            </ActionLink>
           </div>
         </div>
       </div>

@@ -12,10 +12,16 @@ export const useCreatePayment = () => {
   return useMutation({
     mutationFn: paymentApi.create,
 
-    onSuccess: async () => {
+    onSuccess: async (_response, variables) => {
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: queryKeys.payments.list(tenantId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.payments.bySubscriptionId(
+            tenantId,
+            variables.subscriptionId,
+          ),
         }),
         queryClient.invalidateQueries({
           queryKey: queryKeys.subscriptions.current(tenantId),

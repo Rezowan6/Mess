@@ -15,6 +15,7 @@ export type PaymentStatusType =
 export interface ICreatePaymentPayload {
   subscriptionId: number;
   gateway: "BKASH";
+  idempotencyKey: string;
 }
 
 export interface IPaymentVerificationResult {

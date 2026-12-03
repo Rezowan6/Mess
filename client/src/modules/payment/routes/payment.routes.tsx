@@ -36,7 +36,7 @@ export const paymentRoutes = {
           element: <PaymentCheckoutPage />,
         },
         {
-          path: "result",
+          path: "result/:paymentId",
           element: <PaymentResultPage />,
         },
       ],

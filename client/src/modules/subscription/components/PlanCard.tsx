@@ -23,6 +23,7 @@ export const PlanCard = ({ plan, allFeatures, currentPlanId }: Props) => {
   const createSubscription = useCreateSubscription();
   const createPayment = useCreatePayment();
   const navigate = useNavigate();
+  const idempotencyKey = window.crypto.randomUUID();
 
   const handleChoosePlan = () => {
     if (createSubscription.isPending || createPayment.isPending) {
@@ -40,19 +41,28 @@ export const PlanCard = ({ plan, allFeatures, currentPlanId }: Props) => {
             {
               subscriptionId: subscription.id,
               gateway: PaymentGateway.BKASH,
+              idempotencyKey,
             },
             {
               onSuccess: (paymentResponse) => {
                 const redirectUrl = paymentResponse.data?.redirectUrl;
 
                 if (!redirectUrl) {
-                  throw new Error("Payment checkout URL was not returned.");
+                  navigate(
+                    `${ROUTES.PAYMENT}/result/${paymentResponse.data.id}`,
+                    {
+                      replace: true,
+                    },
+                  );
+
+                  return;
                 }
 
                 navigate(`${ROUTES.PAYMENT}/checkout`, {
                   replace: true,
                   state: {
                     redirectUrl,
+                    paymentId: paymentResponse.data.id,
                   },
                 });
               },

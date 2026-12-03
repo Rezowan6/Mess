@@ -32,9 +32,16 @@ export const paymentApi = {
   create: async (
     payload: ICreatePaymentPayload,
   ): Promise<ApiResponse<IPayment>> => {
+    const { idempotencyKey, ...requestPayload } = payload;
+
     const { data } = await API.post<ApiResponse<IPayment>>(
       API_ENDPOINTS.PAYMENT.CREATE,
-      payload,
+      requestPayload,
+      {
+        headers: {
+          "Idempotency-Key": idempotencyKey,
+        },
+      },
     );
 
     return normalizePaymentResponse(data);
