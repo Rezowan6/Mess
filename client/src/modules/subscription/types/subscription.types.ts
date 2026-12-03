@@ -1,10 +1,10 @@
 import type { IPlan } from "@/modules/plan/types/plan.types";
 
 export type SubscriptionStatusType =
-  "active" | "cancelled" | "expired" | "pending";
+  "active" | "pending" | "expired" | "cancelled";
 
 export type SubscriptionChangeType =
-  "INITIAL" | "RENEWAL" | "UPGRADE" | "DOWNGRADE";
+  "initial" | "renewal" | "upgrade" | "downgrade";
 
 export interface ISubscription {
   id: number;

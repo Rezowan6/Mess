@@ -1,26 +1,118 @@
-import { DescriptionText } from "@/shared/components/ui/DescriptionText";
-import { AlertTriangle } from "lucide-react";
+import { CreditCard, AlertTriangle, XCircle } from "lucide-react";
+import type { IPayment } from "@/modules/payment/types/payment.types";
+import type { ISubscription } from "../types/subscription.types";
+import {
+  getRemainingSubscriptionDays,
+  normalizeSubscriptionStatus,
+} from "../utils/subscription.utils";
 
-const description = `Your subscription will expire soon. Renew your plan to continue using all features without interruption.`;
+interface Props {
+  subscription: ISubscription;
+  failedPayment?: IPayment;
+}
 
-export const ExpiryAlert = () => {
-  return (
-    <div className="rounded-2xl border border-warning/40 bg-warning/18 p-5">
-      <div className="flex items-start gap-3">
-        <div className="mt-1 text-warning">
-          <AlertTriangle size={22} />
-        </div>
+export const ExpiryAlert = ({ subscription, failedPayment }: Props) => {
+  const status = normalizeSubscriptionStatus(subscription.status);
 
-        <div>
-          <h4 className="font-semibold">Subscription Renewal</h4>
+  const remainingDays = getRemainingSubscriptionDays(subscription);
 
-          <DescriptionText
-            text={description}
-            maxWords={10}
-            className="text-sm opacity-70"
-          />
+  if (failedPayment) {
+    return (
+      <div className="rounded-2xl border border-theme-error/30 bg-theme-error/10 p-5">
+        <div className="flex items-start gap-3">
+          <XCircle size={22} className="mt-1 shrink-0 text-theme-error" />
+
+          <div>
+            <h4 className="font-semibold">Payment Failed</h4>
+
+            <p className="mt-1 text-sm text-theme-text-muted">
+              {failedPayment.failureReason ||
+                "Your latest payment could not be completed."}
+            </p>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  }
+
+  if (status === "pending") {
+    return (
+      <div className="rounded-2xl border border-theme-warning/30 bg-theme-warning/10 p-5">
+        <div className="flex items-start gap-3">
+          <CreditCard size={22} className="mt-1 shrink-0 text-theme-warning" />
+
+          <div>
+            <h4 className="font-semibold">Payment Required</h4>
+
+            <p className="mt-1 text-sm text-theme-text-muted">
+              Complete the pending bKash payment to activate this subscription.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "expired") {
+    return (
+      <div className="rounded-2xl border border-theme-error/30 bg-theme-error/10 p-5">
+        <div className="flex items-start gap-3">
+          <AlertTriangle size={22} className="mt-1 shrink-0 text-theme-error" />
+
+          <div>
+            <h4 className="font-semibold">Subscription Expired</h4>
+
+            <p className="mt-1 text-sm text-theme-text-muted">
+              Renew your subscription or choose a new plan to restore access.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "cancelled") {
+    return (
+      <div className="rounded-2xl border border-theme-border bg-theme-surface p-5">
+        <div className="flex items-start gap-3">
+          <AlertTriangle
+            size={22}
+            className="mt-1 shrink-0 text-theme-text-muted"
+          />
+
+          <div>
+            <h4 className="font-semibold">Subscription Cancelled</h4>
+
+            <p className="mt-1 text-sm text-theme-text-muted">
+              Start a new subscription whenever you are ready.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "active" && remainingDays !== null && remainingDays <= 7) {
+    return (
+      <div className="rounded-2xl border border-theme-warning/30 bg-theme-warning/10 p-5">
+        <div className="flex items-start gap-3">
+          <AlertTriangle
+            size={22}
+            className="mt-1 shrink-0 text-theme-warning"
+          />
+
+          <div>
+            <h4 className="font-semibold">Subscription Expiring Soon</h4>
+
+            <p className="mt-1 text-sm text-theme-text-muted">
+              Your subscription expires in {remainingDays} days. Renew before
+              expiry to avoid interruption.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
 };

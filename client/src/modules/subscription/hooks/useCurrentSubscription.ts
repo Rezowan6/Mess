@@ -1,14 +1,16 @@
+import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 
 import { queryKeys } from "@/shared/constants/queryKeys";
-
-import { subscriptionApi } from "../api/subscription.api";
 import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
-import axios from "axios";
+import { subscriptionApi } from "../api/subscription.api";
+import type { ISubscription } from "../types/subscription.types";
+import type { ApiResponse } from "@/shared/types/api.types";
 
 export const useCurrentSubscription = () => {
   const tenantId = useCurrentTenantId();
-  return useQuery({
+
+  return useQuery<ApiResponse<ISubscription> | null>({
     queryKey: queryKeys.subscriptions.current(tenantId),
     queryFn: async () => {
       try {
@@ -21,9 +23,7 @@ export const useCurrentSubscription = () => {
         throw error;
       }
     },
-
-    staleTime: 1000 * 60 * 5,
     enabled: Boolean(tenantId),
-    retry: false,
+    staleTime: 1000 * 60 * 2,
   });
 };

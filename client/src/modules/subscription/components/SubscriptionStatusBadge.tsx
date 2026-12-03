@@ -30,10 +30,14 @@ const statusConfig: Record<
   },
 };
 
+const normalizeStatus = (status: string) => status.toLowerCase();
+
 export const SubscriptionStatusBadge = ({ status }: Props) => {
-  const config = statusConfig[status?.toLowerCase() as SubscriptionStatusType] ?? {
-    label: status,
-    variant: "error"  as IBadgeVariant,
+  const normalizedStatus = normalizeStatus(String(status));
+
+  const config = statusConfig[normalizedStatus as SubscriptionStatusType] ?? {
+    label: normalizedStatus.replace(/^\w/, (letter) => letter.toUpperCase()),
+    variant: "neutral" as IBadgeVariant,
   };
 
   return (
