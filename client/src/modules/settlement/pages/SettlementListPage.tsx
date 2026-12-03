@@ -19,6 +19,8 @@ import {
 } from "../utils/settlement.filters";
 
 import { SettlementFormModal } from "../components/AddSettlementModal";
+import { settlementApi } from "../api/settlement.api";
+import { createSettlementIdempotencyKey } from "../utils/settlement.idempotency";
 
 export const SettlementListPage = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
@@ -62,7 +64,26 @@ export const SettlementListPage = () => {
   const columns = getSettlementColumns({
     onEdit: setEditingSettlement,
     onView: setViewingSettlement,
-    onStatusAction: (settlement, mode) => setStatusAction({ settlement, mode }),
+    onStatusAction: (settlement, mode) => {
+      if (mode === "new-attempt") {
+        settlementApi
+          .createNewAttempt(settlement.id, {
+            idempotencyKey: createSettlementIdempotencyKey(
+              `new-attempt:${settlement.id}`,
+            ),
+          })
+          .then(() => {
+            // এখানে আপনার existing invalidateSettlementQueries logic রাখবেন
+          })
+          .catch(() => {
+            // আপনার existing error toast/handler ব্যবহার করবেন
+          });
+
+        return;
+      }
+
+      setStatusAction({ settlement, mode });
+    },
   });
 
   return (

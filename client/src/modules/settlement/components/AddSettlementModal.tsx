@@ -174,7 +174,7 @@ export const SettlementFormModal = ({
       currency: SETTLEMENT_CURRENCY,
       paymentMethod: values.paymentMethod,
       transactionReference,
-      idempotencyKey: createSettlementIdempotencyKey("manager-create"), // todo: ai ta bujinai koi add korbo pore solve korbo ai line ta
+      idempotencyKey: createSettlementIdempotencyKey("manager-create"),
       note: toNullableText(values.note),
     };
 

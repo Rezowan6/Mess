@@ -39,7 +39,7 @@ export const MemberSettlementRequestModal = ({
         memberId: userId,
         payerId: userId,
         payeeId: recipientId,
-        idempotencyKey: createSettlementIdempotencyKey("self-service"), // todo: ai ta bujinai koi add korbo pore solve korbo ai line ta
+        idempotencyKey: createSettlementIdempotencyKey("self-service"),
         paymentMethod: paymentMethod as
           "CASH" | "BKASH" | "NAGAD" | "ROCKET" | "BANK" | "OTHER",
         note: "Settlement request submitted from My Profile.",
