@@ -212,12 +212,19 @@ class SettlementRepository extends BaseRepository<Settlement> {
     tenantId: number,
     transaction: Transaction,
   ): Promise<boolean> {
+    // Prefer confirmation table if available; fallback status-based:
     const row = await this.findOneWithOptions({
-      where: { id: settlementId, tenantId, status: "MARKED_PAID" },
+      where: {
+        id: settlementId,
+        tenantId,
+        status: {
+          [Op.in]: ["PAID", "AWAITING_CONFIRMATION", "COMPLETED", "DISPUTED"],
+        },
+        paidAt: { [Op.ne]: null },
+      },
       attributes: ["id"],
       transaction,
     });
-
     return row !== null;
   }
 

@@ -320,13 +320,13 @@ class SettlementController {
       this.getContext(req),
     );
 
-    // return sendResponse(res, {
-    //   statusCode: result.created ? 201 : 200,
-    //   message: result.created
-    //     ? "New settlement attempt created successfully."
-    //     : "Existing settlement returned for this idempotency key.",
-    //   data: result.settlement,
-    // });
+    return sendResponse(res, {
+      statusCode: result.created ? 201 : 200,
+      message: result.created
+        ? "New settlement attempt created successfully."
+        : "Existing settlement returned for this idempotency key.",
+      data: result.settlement,
+    });
   });
 
   delete = asyncHandler(async (req: Request, _res: Response) => {

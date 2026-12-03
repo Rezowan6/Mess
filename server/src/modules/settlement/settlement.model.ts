@@ -29,6 +29,7 @@ export class Settlement extends Model<
   InferCreationAttributes<Settlement>
 > {
   declare id: CreationOptional<string>;
+  declare activeSlot: CreationOptional<number | null>;
 
   declare tenantId: number;
   declare mealSessionId: number;
@@ -96,6 +97,16 @@ Settlement.init(
       get() {
         const value = this.getDataValue("id");
         return value == null ? value : String(value);
+      },
+    },
+
+    activeSlot: {
+      type: DataTypes.TINYINT,
+      allowNull: true,
+      // DB generated: IF(status IN ('CANCELLED','EXPIRED'), NULL, 1)
+      get() {
+        const value = this.getDataValue("activeSlot");
+        return value == null ? value : Number(value);
       },
     },
 
@@ -329,6 +340,12 @@ Settlement.init(
       {
         name: "settlements_tenant_payee_status_index",
         fields: ["tenant_id", "payee_id", "status"],
+      },
+
+      {
+        name: "settlements_active_attempt_unique",
+        unique: true,
+        fields: ["tenant_id", "meal_session_id", "member_id", "active_slot"],
       },
     ],
   },
