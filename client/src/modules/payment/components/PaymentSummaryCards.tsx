@@ -17,7 +17,7 @@ export const PaymentSummaryCards = ({ payments }: Props) => {
         <InfoCard
           key={card.key}
           title={card.title}
-          value={values[card.key]}
+          value={values.values[card.key]}
           icon={card.icon}
         />
       ))}
