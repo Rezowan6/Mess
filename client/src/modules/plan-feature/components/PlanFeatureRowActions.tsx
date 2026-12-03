@@ -11,10 +11,7 @@ interface Props {
   onEdit: (planFeature: IPlanFeature) => void;
 }
 
-export const PlanFeatureRowActions = ({
-  planFeature,
-  onEdit,
-}: Props) => {
+export const PlanFeatureRowActions = ({ planFeature, onEdit }: Props) => {
   const openConfirm = useConfirmStore((state) => state.openConfirm);
 
   const deleteMutation = useDeletePlanFeature();
@@ -33,11 +30,7 @@ export const PlanFeatureRowActions = ({
         onClick={() =>
           openConfirm({
             title: "Delete Plan Feature",
-            message: (
-              <>
-                Are you sure you want to delete this plan feature?
-              </>
-            ),
+            message: <>Are you sure you want to delete this plan feature?</>,
             onConfirm: async () => {
               await deleteMutation.mutateAsync(planFeature.id);
             },

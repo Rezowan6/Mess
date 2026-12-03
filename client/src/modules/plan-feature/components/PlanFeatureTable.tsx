@@ -9,6 +9,11 @@ import type { IPlanFeature } from "../types/planFeature.types";
 import { PlanFeatureFormModal } from "./PlanFeatureFormModal";
 import { PlanFeatureTableSkeleton } from "./PlanFeatureTableSkeleton";
 
+import { useMemo } from "react";
+
+import { useFeatures } from "@/modules/feature/hooks/useFeatures";
+import { usePlans } from "@/modules/plan/hooks/usePlans";
+
 export const PlanFeatureTable = () => {
   const [selectedPlanFeature, setSelectedPlanFeature] =
     useState<IPlanFeature | null>(null);
@@ -17,6 +22,22 @@ export const PlanFeatureTable = () => {
 
   const { data, isPending, isError, refetch } = usePlanFeatures();
 
+  const { data: plansData } = usePlans();
+  const { data: featuresData } = useFeatures();
+
+  const planMap = useMemo(
+    () => new Map((plansData?.data ?? []).map((plan) => [plan.id, plan])),
+    [plansData?.data],
+  );
+
+  const featureMap = useMemo(
+    () =>
+      new Map(
+        (featuresData?.data ?? []).map((feature) => [feature.id, feature]),
+      ),
+    [featuresData?.data],
+  );
+
   const planFeatures = data?.data ?? [];
 
   const handleEdit = (planFeature: IPlanFeature) => {
@@ -24,7 +45,10 @@ export const PlanFeatureTable = () => {
     setIsEditOpen(true);
   };
 
-  const columns = usePlanFeatureColumns(handleEdit);
+  const columns = usePlanFeatureColumns(handleEdit, {
+    planMap,
+    featureMap,
+  });
 
   if (isPending) {
     return <PlanFeatureTableSkeleton />;
