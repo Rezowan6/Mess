@@ -36,6 +36,19 @@ class PaymentRepository extends BaseRepository<Payment> {
     });
   }
 
+  async findBySubscriptionForTenant(
+    subscriptionId: number,
+    tenantId: number,
+  ): Promise<Payment[]> {
+    return this.findAll({
+      where: {
+        subscriptionId,
+        tenantId,
+      },
+      order: [["createdAt", "DESC"]],
+    });
+  }
+
   async findByTenant(tenantId: number): Promise<Payment[]> {
     return this.findAll({
       where: {

@@ -89,6 +89,21 @@ export class PaymentController {
     });
   });
 
+  getBySubscription = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId } = getTenantContext(req);
+
+    const result = await service.getPaymentsBySubscription(
+      Number(req.params.subscriptionId),
+      tenantId,
+    );
+
+    sendResponse(res, {
+      statusCode: 200,
+      message: "Subscription payments retrieved successfully.",
+      data: result,
+    });
+  });
+
   markAsSuccess = asyncHandler(async (req: Request, res: Response) => {
     const result = await service.markAsSuccess(
       Number(req.params.id),

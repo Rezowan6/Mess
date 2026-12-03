@@ -9,6 +9,7 @@ export const useModuleAccess = () => {
   return useQuery({
     queryKey: queryKeys.subscriptions.access(tenantId),
     queryFn: subscriptionApi.getAccessSnapshot,
+
     enabled: Boolean(tenantId),
     staleTime: 60 * 1000,
     gcTime: 5 * 60 * 1000,

@@ -432,6 +432,22 @@ export class PaymentService {
     return paymentRepository.findByTenant(tenantId);
   }
 
+  async getPaymentsBySubscription(subscriptionId: number, tenantId: number) {
+    const subscription = await subscriptionRepository.findByIdForTenant(
+      subscriptionId,
+      tenantId,
+    );
+
+    if (!subscription) {
+      throw new ApiError(404, "Subscription not found.");
+    }
+
+    return paymentRepository.findBySubscriptionForTenant(
+      subscriptionId,
+      tenantId,
+    );
+  }
+
   async markAsSuccess(paymentId: number, transactionId: string) {
     const payment = await paymentRepository.findById(paymentId);
 

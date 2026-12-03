@@ -24,17 +24,6 @@ router.post("/:id/verify", ...adminAndManagerAccess, controller.verify);
 // Payment history
 router.get("/my-payments", ...adminAndManagerAccess, controller.getMyPayments);
 
-// Payment details
-router.get("/:id", ...adminAndManagerAccess, controller.getById);
-
-/**
- * Gateway Webhook
- *
- * Webhook must NOT use tenant authentication.
- * Gateway verification is handled inside the service.
- */
-router.post("/webhook/:gateway", controller.webhook);
-
 /**
  * System Owner Routes
  */
@@ -50,6 +39,21 @@ router.get(
   ...systemOwnerAccess,
   controller.getProcessingPayments,
 );
+router.get(
+  "/subscription/:subscriptionId",
+  ...adminAndManagerAccess,
+  controller.getBySubscription,
+);
+// Payment details
+router.get("/:id", ...adminAndManagerAccess, controller.getById);
+
+/**
+ * Gateway Webhook
+ *
+ * Webhook must NOT use tenant authentication.
+ * Gateway verification is handled inside the service.
+ */
+router.post("/webhook/:gateway", controller.webhook);
 
 // router.patch("/:id/success", ...systemOwnerAccess, controller.markAsSuccess);
 
