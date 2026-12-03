@@ -24,6 +24,12 @@ export const PaymentResultPage = () => {
 
   const { refetch: refetchSubscription } = useCurrentSubscription();
 
+  useEffect(() => {
+    if (data?.data.status === "success") {
+      void refetchSubscription();
+    }
+  }, [data?.data.status, refetchSubscription]);
+
   if (isPending) {
     return <PageLoader />;
   }
@@ -42,12 +48,6 @@ export const PaymentResultPage = () => {
   const status = payment.status;
   const config = paymentResultConfig[status];
   const Icon = config.icon;
-
-  useEffect(() => {
-    if (data?.data.status === "success") {
-      void refetchSubscription();
-    }
-  }, [data?.data.status, refetchSubscription]);
 
   const handleViewPayments = () => {
     navigate(ROUTES.PAYMENT, {
