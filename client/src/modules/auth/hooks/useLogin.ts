@@ -21,9 +21,14 @@ export const useLogin = () => {
       setAccessToken(accessToken);
       // inside onSuccess, after setAccessToken(accessToken)
       setUser(user);
+      const isSystemOwner = user?.role === "systemOwner";
       const hasTenant = (user?.tenantMemberships?.length ?? 0) > 0;
 
       setTimeout(() => {
+        if (isSystemOwner) {
+          window.location.replace(ROUTES.PLANS);
+          return;
+        }
         window.location.replace(hasTenant ? ROUTES.DASHBOARD : ROUTES.TENANT);
       }, 1000);
     },

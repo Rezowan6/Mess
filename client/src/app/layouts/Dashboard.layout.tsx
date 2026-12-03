@@ -5,8 +5,12 @@ import { Header } from "@/shared/components/layout/header/Header";
 import { Sidebar } from "@/shared/components/layout/sidebar/Sidebar";
 import { MobileBottomNav } from "@/shared/components/navigation/MobileBottomNav";
 import { ScrollToTopButton } from "@/shared/components/ui/ScrollToTopButton";
+import { useAuthStore } from "@/modules/auth/store/auth.store";
 
 export const DashboardLayout = () => {
+  const user = useAuthStore((state) => state.user);
+  const isSystemOwner = user?.role === "systemOwner";
+
   return (
     <div className="min-h-dvh w-full overflow-x-hidden bg-background">
       {/* Desktop Sidebar */}
@@ -18,9 +22,13 @@ export const DashboardLayout = () => {
         <Header />
 
         <main className="min-w-0 flex-1 overflow-x-hidden px-4 pb-24 pt-20 sm:px-6 lg:px-8 lg:pb-6">
-          <MealSessionInitializer>
+          {isSystemOwner ? (
             <Outlet />
-          </MealSessionInitializer>
+          ) : (
+            <MealSessionInitializer>
+              <Outlet />
+            </MealSessionInitializer>
+          )}
         </main>
       </div>
 
