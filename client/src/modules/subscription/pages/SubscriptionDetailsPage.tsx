@@ -8,18 +8,36 @@ import { SubscriptionInfoCard } from "../components/SubscriptionInfoCard";
 import { useSubscriptionById } from "../hooks/useSubscriptionById";
 import { PaymentHistoryTable } from "@/modules/subscription/components/PaymentHistoryTable";
 
+import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
+import { PageLoader } from "@/shared/components/feedback/PageLoader";
+import { ErrorState } from "@/shared/components/feedback/ErrorState";
+import type { ISubscription } from "../types/subscription.types";
+
 export const SubscriptionDetailsPage = () => {
   const { id } = useParams();
   const location = useLocation();
 
-  const stateSubscription = location.state;
+  const tenantId = useCurrentTenantId();
+  const stateSubscription = location.state as ISubscription | undefined;
 
-  const { data, isPending } = useSubscriptionById(Number(id));
+  const { data, isPending, isError, refetch } = useSubscriptionById(Number(id));
 
-  const subscription = data?.data ?? stateSubscription;
+  const subscription =
+    data?.data ??
+    (stateSubscription?.tenantId === tenantId ? stateSubscription : undefined);
 
   if (isPending && !subscription) {
-    return <div className="p-6">Loading...</div>;
+    return <PageLoader />;
+  }
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to Load Subscription"
+        description="Subscription details could not be loaded."
+        onRetry={() => void refetch()}
+      />
+    );
   }
 
   if (!subscription) {
@@ -39,7 +57,7 @@ export const SubscriptionDetailsPage = () => {
       description={`View details of subscription #${subscription.id}.`}
       footer={<BackButton />}
     >
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         <SubscriptionInfoCard subscription={subscription} />
 
         <PlanInfoCard subscription={subscription} />

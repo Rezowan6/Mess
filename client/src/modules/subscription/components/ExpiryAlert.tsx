@@ -27,7 +27,7 @@ export const ExpiryAlert = ({
   if (failedPayment) {
     return (
       <div className="rounded-2xl border border-theme-error/30 bg-theme-error/10 p-5">
-        <div className="flex items-start gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
           <XCircle size={22} className="mt-1 shrink-0 text-theme-error" />
 
           <div>
@@ -79,7 +79,7 @@ export const ExpiryAlert = ({
             <Button
               type="button"
               variant="premium"
-              className="mt-4"
+              className="w-full sm:mt-0 sm:w-auto sm:shrink-0"
               onClick={onRenew}
               loading={renewing}
               loadingText="Preparing payment..."

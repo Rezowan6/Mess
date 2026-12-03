@@ -10,45 +10,34 @@ import { usePayment } from "../hooks/usePayment";
 import type { IPayment } from "../types/payment.types";
 import { formatDate } from "@/shared/utils/date.utils";
 
+import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
+import { PageLoader } from "@/shared/components/feedback/PageLoader";
+import { ErrorState } from "@/shared/components/feedback/ErrorState";
+
 export const PaymentDetailsPage = () => {
   const { id } = useParams();
   const location = useLocation();
 
+  const tenantId = useCurrentTenantId();
   const statePayment = location.state as IPayment | undefined;
 
   const { data, isPending, isError, refetch } = usePayment(Number(id));
 
-  const payment = data?.data ?? statePayment;
+  const payment =
+    data?.data ??
+    (statePayment?.tenantId === tenantId ? statePayment : undefined);
 
   if (isPending && !payment) {
-    return (
-      <ManagementPage
-        title="Payment Details"
-        description="View payment transaction details."
-      >
-        <div>Loading...</div>
-      </ManagementPage>
-    );
+    return <PageLoader />;
   }
 
   if (isError || !payment) {
     return (
-      <ManagementPage
-        title="Payment Details"
-        description="View payment transaction details."
-      >
-        <div className="space-y-4">
-          <p className="text-error">Payment not found.</p>
-
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="btn btn-primary"
-          >
-            Retry
-          </button>
-        </div>
-      </ManagementPage>
+      <ErrorState
+        title="Payment Not Found"
+        description="Payment details could not be loaded for the current tenant."
+        onRetry={() => void refetch()}
+      />
     );
   }
 
@@ -64,7 +53,7 @@ export const PaymentDetailsPage = () => {
       footer={<BackButton />}
     >
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-xl font-bold">
               {payment.transactionId ?? "Payment"}
@@ -78,7 +67,7 @@ export const PaymentDetailsPage = () => {
           <PaymentStatusBadge status={payment.status} />
         </div>
 
-        <div className="grid gap-4 grid-cols-2 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <InfoCard title="Amount" value={`৳${payment.amount}`} />
 
           <InfoCard title="Gateway" value={payment.gateway.toUpperCase()} />
@@ -95,11 +84,7 @@ export const PaymentDetailsPage = () => {
 
           <InfoCard
             title="Paid At"
-            value={
-              payment.paidAt
-                ? formatDate(payment.paidAt)
-                : "N/A"
-            }
+            value={payment.paidAt ? formatDate(payment.paidAt) : "N/A"}
           />
 
           <InfoCard
@@ -109,10 +94,7 @@ export const PaymentDetailsPage = () => {
 
           <InfoCard title="Subscription ID" value={payment.subscriptionId} />
 
-          <InfoCard
-            title="Created At"
-            value={formatDate(payment.createdAt)}
-          />
+          <InfoCard title="Created At" value={formatDate(payment.createdAt)} />
         </div>
       </div>
     </ManagementPage>
