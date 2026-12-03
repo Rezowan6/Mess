@@ -29,6 +29,9 @@ export const useCreatePayment = () => {
         queryClient.invalidateQueries({
           queryKey: queryKeys.subscriptions.mySubscriptions(tenantId),
         }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.subscriptions.access(tenantId),
+        }),
       ]);
     },
   });

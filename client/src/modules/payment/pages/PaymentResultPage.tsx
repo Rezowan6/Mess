@@ -12,14 +12,15 @@ import { usePayment } from "../hooks/usePayment";
 
 import { useEffect } from "react";
 import { useCurrentSubscription } from "@/modules/subscription/hooks/useCurrentSubscription";
+import { useVerifyPayment } from "../hooks/useVerifyPayment";
 
 export const PaymentResultPage = () => {
   const navigate = useNavigate();
   const { paymentId: paymentIdParam } = useParams();
-
   const paymentId = Number(paymentIdParam);
 
   const { data, isPending, isError, refetch } = usePayment(paymentId);
+  const verifyPayment = useVerifyPayment();
 
   const { refetch: refetchSubscription } = useCurrentSubscription();
 
@@ -55,7 +56,7 @@ export const PaymentResultPage = () => {
   };
 
   const handleRetry = () => {
-    navigate(ROUTES.PAYMENT, {
+    navigate(ROUTES.SUBSCRIPTION, {
       replace: true,
     });
   };
@@ -95,6 +96,19 @@ export const PaymentResultPage = () => {
             {status === "failed" || status === "cancelled" ? (
               <Button type="button" variant="primary" onClick={handleRetry}>
                 Try Again
+              </Button>
+            ) : null}
+
+            {status === "pending" || status === "processing" ? (
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => verifyPayment.mutate(payment.id)}
+                disabled={verifyPayment.isPending}
+              >
+                {verifyPayment.isPending
+                  ? "Checking..."
+                  : "Check Payment Status"}
               </Button>
             ) : null}
 

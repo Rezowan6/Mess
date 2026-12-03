@@ -17,6 +17,14 @@ export interface ICreatePaymentPayload {
   gateway: "BKASH";
   idempotencyKey: string;
 }
+export interface IPaymentCreateResult {
+  success: boolean;
+  paymentId: number;
+  gateway: PaymentGatewayType;
+  gatewayPaymentId?: string;
+  redirectUrl?: string;
+  message?: string;
+}
 
 export interface IPaymentVerificationResult {
   success: boolean;

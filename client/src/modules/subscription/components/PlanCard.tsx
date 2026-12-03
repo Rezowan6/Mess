@@ -60,7 +60,7 @@ export const PlanCard = ({
       const payment = paymentResponse.data;
 
       if (!payment.redirectUrl) {
-        navigate(`${ROUTES.PAYMENT}/result/${payment.id}`, {
+        navigate(`${ROUTES.PAYMENT}/result/${payment.paymentId}`, {
           replace: true,
         });
 
@@ -71,7 +71,7 @@ export const PlanCard = ({
         replace: true,
         state: {
           redirectUrl: payment.redirectUrl,
-          paymentId: payment.id,
+          paymentId: payment.paymentId,
         },
       });
     } catch {

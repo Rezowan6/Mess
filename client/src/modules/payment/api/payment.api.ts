@@ -4,6 +4,7 @@ import type { ApiResponse } from "@/shared/types/api.types";
 
 import type {
   ICreatePaymentPayload,
+  IPaymentCreateResult,
   IPayment,
   IPaymentVerificationResult,
 } from "../types/payment.types";
@@ -31,10 +32,10 @@ const normalizePaymentListResponse = (
 export const paymentApi = {
   create: async (
     payload: ICreatePaymentPayload,
-  ): Promise<ApiResponse<IPayment>> => {
+  ): Promise<ApiResponse<IPaymentCreateResult>> => {
     const { idempotencyKey, ...requestPayload } = payload;
 
-    const { data } = await API.post<ApiResponse<IPayment>>(
+    const { data } = await API.post<ApiResponse<IPaymentCreateResult>>(
       API_ENDPOINTS.PAYMENT.CREATE,
       requestPayload,
       {
@@ -44,7 +45,7 @@ export const paymentApi = {
       },
     );
 
-    return normalizePaymentResponse(data);
+    return data;
   },
 
   getAll: async (): Promise<ApiResponse<IPayment[]>> => {

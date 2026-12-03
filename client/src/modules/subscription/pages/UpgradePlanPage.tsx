@@ -9,9 +9,18 @@ import { useMemo } from "react";
 import type { IPlan } from "@/modules/plan/types/plan.types";
 import { useCurrentSubscription } from "../hooks/useCurrentSubscription";
 
+import { ActionLink } from "@/shared/components/ui/ActionLink";
+import { ROUTES } from "@/shared/constants/routes";
+import { useTenantSubscriptions } from "../hooks/useTenantSubscriptions";
+
 export const UpgradePlanPage = () => {
   const { data, isPending, isError, refetch } = useActivePlans();
   const { data: currentSubscriptionData } = useCurrentSubscription();
+  const { data: subscriptionsData } = useTenantSubscriptions();
+
+  const pendingSubscription = subscriptionsData?.data?.find(
+    (subscription) => subscription.status === "pending",
+  );
 
   const currentPlanId = currentSubscriptionData?.data?.planId;
 
@@ -54,7 +63,17 @@ export const UpgradePlanPage = () => {
         />
       )}
 
-      {!isPending && !isError && plans.length > 0 && (
+      {pendingSubscription && !isPending && !isError && (
+        <EmptyState
+          title="Complete your pending subscription"
+          description="You already have a pending subscription request. Complete the current bKash payment before choosing another plan."
+          action={
+            <ActionLink to={ROUTES.SUBSCRIPTION}>Open Billing</ActionLink>
+          }
+        />
+      )}
+
+      {!isPending && !isError && !pendingSubscription && plans.length > 0 && (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {plans.map((plan) => (
             <PlanCard
