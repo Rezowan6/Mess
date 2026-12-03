@@ -53,7 +53,7 @@ export class PaymentService {
         gateway: existingByIdempotency.gateway,
         gatewayPaymentId: existingByIdempotency.gatewayPaymentId ?? undefined,
         redirectUrl: this.getStoredRedirectUrl(existingByIdempotency),
-        message: "Payment request already exists for this idempotency key.",
+        message: undefined,
       };
     }
 

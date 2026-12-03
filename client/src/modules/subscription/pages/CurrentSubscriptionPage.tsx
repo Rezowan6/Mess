@@ -73,6 +73,43 @@ export const CurrentSubscriptionPage = () => {
     );
   }, [subscription, pendingSubscription, subscriptions]);
 
+  const currentPlan = useMemo(() => {
+    if (!displayedSubscription) {
+      return undefined;
+    }
+
+    return (
+      displayedSubscription.plan ??
+      plans.find((plan) => plan.id === displayedSubscription.planId)
+    );
+  }, [displayedSubscription, plans]);
+
+  const failedPayment = useMemo(
+    () =>
+      getLatestFailedPayment(
+        payments.filter((payment) =>
+          displayedSubscription
+            ? payment.subscriptionId === displayedSubscription.id
+            : true,
+        ),
+      ),
+    [payments, displayedSubscription],
+  );
+
+  const pendingPayment = useMemo(() => {
+    if (!pendingSubscription) {
+      return null;
+    }
+
+    return (
+      payments.find(
+        (payment) =>
+          payment.subscriptionId === pendingSubscription.id &&
+          (payment.status === "pending" || payment.status === "processing"),
+      ) ?? null
+    );
+  }, [payments, pendingSubscription]);
+
   const handleRenew = async () => {
     if (
       renewSubscription.isPending ||
@@ -146,43 +183,6 @@ export const CurrentSubscriptionPage = () => {
       });
     } catch {}
   };
-
-  const currentPlan = useMemo(() => {
-    if (!displayedSubscription) {
-      return undefined;
-    }
-
-    return (
-      displayedSubscription.plan ??
-      plans.find((plan) => plan.id === displayedSubscription.planId)
-    );
-  }, [displayedSubscription, plans]);
-
-  const failedPayment = useMemo(
-    () =>
-      getLatestFailedPayment(
-        payments.filter((payment) =>
-          displayedSubscription
-            ? payment.subscriptionId === displayedSubscription.id
-            : true,
-        ),
-      ),
-    [payments, displayedSubscription],
-  );
-
-  const pendingPayment = useMemo(() => {
-    if (!pendingSubscription) {
-      return null;
-    }
-
-    return (
-      payments.find(
-        (payment) =>
-          payment.subscriptionId === pendingSubscription.id &&
-          (payment.status === "pending" || payment.status === "processing"),
-      ) ?? null
-    );
-  }, [payments, pendingSubscription]);
 
   if (
     subscriptionLoading ||
