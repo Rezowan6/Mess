@@ -471,8 +471,50 @@ export class PaymentService {
         { transaction },
       );
 
+      const subscription = await subscriptionRepository.findByIdWithOptions(
+        latestPayment.subscriptionId,
+        {
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        },
+      );
+
+      if (!subscription) {
+        throw new ApiError(404, "Subscription not found.");
+      }
+
+      if (subscription.tenantId !== latestPayment.tenantId) {
+        throw new ApiError(403, "Payment and subscription tenant mismatch.");
+      }
+
+      if (subscription.status !== SubscriptionStatus.PENDING) {
+        throw new ApiError(
+          409,
+          `Subscription cannot be activated from ${subscription.status} status.`,
+        );
+      }
+
+      if (subscription.replacesSubscriptionId) {
+        await subscriptionRepository.update(
+          {
+            id: subscription.replacesSubscriptionId,
+            tenantId: latestPayment.tenantId,
+            status: SubscriptionStatus.ACTIVE,
+          },
+          {
+            status: SubscriptionStatus.EXPIRED,
+            endDate: new Date(),
+          },
+          { transaction },
+        );
+      }
+
       await subscriptionRepository.update(
-        { id: latestPayment.subscriptionId },
+        {
+          id: subscription.id,
+          tenantId: latestPayment.tenantId,
+          status: SubscriptionStatus.PENDING,
+        },
         {
           status: SubscriptionStatus.ACTIVE,
         },
