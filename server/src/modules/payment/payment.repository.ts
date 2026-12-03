@@ -67,6 +67,17 @@ class PaymentRepository extends BaseRepository<Payment> {
     });
   }
 
+  async findOpenBySubscription(
+    subscriptionId: number,
+  ): Promise<Payment | null> {
+    return this.findOne({
+      subscriptionId,
+      status: {
+        [Op.in]: [PaymentStatus.PENDING, PaymentStatus.PROCESSING],
+      },
+    });
+  }
+
   async findSuccessfulBySubscription(
     subscriptionId: number,
   ): Promise<Payment | null> {

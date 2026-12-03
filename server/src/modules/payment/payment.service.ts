@@ -11,8 +11,23 @@ import type {
   PaymentGatewayType,
 } from "./payment.interface.js";
 import { Op } from "sequelize";
+import { Payment } from "./payment.model.js";
 
 export class PaymentService {
+  private getStoredRedirectUrl(payment: Payment): string | undefined {
+    const response = payment.gatewayResponse;
+
+    if (
+      response &&
+      typeof response === "object" &&
+      "redirectUrl" in response &&
+      typeof response.redirectUrl === "string"
+    ) {
+      return response.redirectUrl;
+    }
+
+    return undefined;
+  }
   async create(data: ICreatePaymentInput) {
     if (data.gateway !== PaymentGateway.BKASH) {
       throw new ApiError(400, "Only bKash payment is enabled currently.");
@@ -37,6 +52,7 @@ export class PaymentService {
         paymentId: existingByIdempotency.id,
         gateway: existingByIdempotency.gateway,
         gatewayPaymentId: existingByIdempotency.gatewayPaymentId ?? undefined,
+        redirectUrl: this.getStoredRedirectUrl(existingByIdempotency),
         message: "Payment request already exists for this idempotency key.",
       };
     }
@@ -73,26 +89,63 @@ export class PaymentService {
       );
     }
 
-    const existingPendingPayment =
-      await paymentRepository.findPendingBySubscription(subscription.id);
+    const existingOpenPayment = await paymentRepository.findOpenBySubscription(
+      subscription.id,
+    );
 
-    if (existingPendingPayment) {
-      if (existingPendingPayment.gateway === data.gateway) {
-        return {
-          success: true,
-          paymentId: existingPendingPayment.id,
-          gateway: existingPendingPayment.gateway,
-          gatewayPaymentId:
-            existingPendingPayment.gatewayPaymentId ?? undefined,
-          redirectUrl: undefined,
-          message: "Pending payment already exists.",
-        };
+    if (existingOpenPayment) {
+      if (existingOpenPayment.gateway !== data.gateway) {
+        throw new ApiError(
+          400,
+          "An open payment already exists for this subscription.",
+        );
       }
 
-      throw new ApiError(
-        400,
-        "A pending payment already exists for this subscription.",
-      );
+      if (existingOpenPayment.status === PaymentStatus.PENDING) {
+        try {
+          const gateway = PaymentGatewayFactory.getGateway(
+            existingOpenPayment.gateway,
+          );
+
+          const response = await gateway.initiatePayment(
+            existingOpenPayment.id,
+          );
+
+          await paymentRepository.update(
+            { id: existingOpenPayment.id },
+            {
+              gatewayPaymentId: response.gatewayPaymentId ?? null,
+              gatewayResponse: response,
+              status: PaymentStatus.PROCESSING,
+              failureReason: null,
+            },
+          );
+
+          return response;
+        } catch (error) {
+          await paymentRepository.update(
+            { id: existingOpenPayment.id },
+            {
+              status: PaymentStatus.FAILED,
+              failureReason:
+                error instanceof Error
+                  ? error.message
+                  : "Payment initiation failed.",
+            },
+          );
+
+          throw error;
+        }
+      }
+
+      return {
+        success: true,
+        paymentId: existingOpenPayment.id,
+        gateway: existingOpenPayment.gateway,
+        gatewayPaymentId: existingOpenPayment.gatewayPaymentId ?? undefined,
+        redirectUrl: this.getStoredRedirectUrl(existingOpenPayment),
+        message: "Payment is already in progress.",
+      };
     }
 
     const payment = await sequelize.transaction(async (transaction) => {

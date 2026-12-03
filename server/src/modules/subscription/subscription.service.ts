@@ -276,7 +276,7 @@ export class SubscriptionService {
       {
         id: subscription.id,
         tenantId,
-        status: SubscriptionStatus.ACTIVE,
+        status: subscription.status,
       },
       {
         status: SubscriptionStatus.CANCELLED,
