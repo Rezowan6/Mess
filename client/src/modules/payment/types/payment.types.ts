@@ -1,11 +1,7 @@
 import type { ISubscription } from "@/modules/subscription/types/subscription.types";
 
 export const PaymentGateway = {
-  FAKE: "FAKE",
   BKASH: "BKASH",
-  NAGAD: "NAGAD",
-  ROCKET: "ROCKET",
-  STRIPE: "STRIPE",
 } as const;
 
 export const PAYMENT_GATEWAYS = Object.values(PaymentGateway);
@@ -16,6 +12,19 @@ export type PaymentGatewayType =
 export type PaymentStatusType =
   "pending" | "processing" | "success" | "failed" | "cancelled" | "refunded";
 
+export interface ICreatePaymentPayload {
+  subscriptionId: number;
+  gateway: "BKASH";
+}
+
+export interface IPaymentVerificationResult {
+  success: boolean;
+  paymentId: number;
+  transactionId?: string | null;
+  gatewayPaymentId?: string | null;
+  paidAt?: string | null;
+  message?: string;
+}
 export interface IPayment {
   id: number;
   tenantId: number;

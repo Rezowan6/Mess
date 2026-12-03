@@ -61,13 +61,11 @@ export const API_ENDPOINTS = {
   },
   PAYMENT: {
     CREATE: "/payments",
-
     LIST: "/payments/my-payments",
-
     BY_ID: (id: number) => `/payments/${id}`,
-
     BY_SUBSCRIPTION_ID: (subscriptionId: number) =>
       `/payments/subscription/${subscriptionId}`,
+    VERIFY: (id: number) => `/payments/${id}/verify`,
   },
   MY_PROFILE: {
     INFO: "/my-profile/info",
