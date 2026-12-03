@@ -74,7 +74,28 @@ beforeEach(() => {
     sequelize,
     "transaction",
     (callback: (tx: unknown) => Promise<unknown>) => {
-      const run = queue.then(() => callback({ LOCK: { UPDATE: "UPDATE" } }));
+      const run = queue.then(async () => {
+        const settlementSnapshot = { ...settlement };
+        const originalUpdates = [...settlement.updates];
+
+        const confirmationCount = confirmations.length;
+        const auditCount = audits.length;
+        const notificationCount = notifications.length;
+
+        try {
+          return await callback({ LOCK: { UPDATE: "UPDATE" } });
+        } catch (error) {
+          Object.assign(settlement, settlementSnapshot);
+          settlement.updates = originalUpdates;
+
+          confirmations.length = confirmationCount;
+          audits.length = auditCount;
+          notifications.length = notificationCount;
+
+          throw error;
+        }
+      });
+
       queue = run.catch(() => undefined);
       return run;
     },
@@ -129,6 +150,11 @@ beforeEach(() => {
       const role = roles.get(options.where.userId);
       return role ? { role } : null;
     },
+  );
+  patch(TenantMembership, "findAll", async () =>
+    [...roles.entries()]
+      .filter(([, role]) => role === "admin" || role === "manager")
+      .map(([userId, role]) => ({ userId, role })),
   );
 });
 

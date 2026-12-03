@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import "./helpers/testEnv.js";
 import { patch, restoreAll } from "./helpers/patch.js";
+const { default: sequelize } = await import("../src/configs/db.js");
 
 const { settlementService } =
   await import("../src/modules/settlement/settlement.service.js");
@@ -37,6 +38,14 @@ test("createNewAttempt rejects non-cancelled previous", async () => {
     paymentMethod: "CASH",
     paymentMethodId: null,
   }));
+  patch(
+    sequelize,
+    "transaction",
+    async (callback: (tx: unknown) => Promise<unknown>) =>
+      callback({ LOCK: { UPDATE: "UPDATE" } }),
+  );
+
+  patch(settlementRepository, "hasMarkedPaid", async () => false);
 
   await assert.rejects(
     () =>

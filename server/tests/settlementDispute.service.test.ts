@@ -93,7 +93,7 @@ beforeEach(() => {
       notifications.push(input);
     },
   );
-  patch(socketService, "emitToTenant", () => undefined);
+  patch(socketService, "emitToTenantUser", () => undefined);
   patch(
     TenantMembership,
     "findOne",
@@ -203,6 +203,9 @@ test("manager payee: existing RBAC applies, a manager or an admin resolves", asy
     ctx(30, "admin"),
   );
   assert.equal(settlement.status, "CANCELLED");
+  settlement = makeDisputed();
+  audits.length = 0;
+  notifications.length = 0;
 
   // The paying member cannot resolve their own dispute
   settlement = makeDisputed();
