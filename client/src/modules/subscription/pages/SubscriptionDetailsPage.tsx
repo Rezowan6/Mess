@@ -6,6 +6,7 @@ import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage"
 import { PlanInfoCard } from "../components/PlanInfoCard";
 import { SubscriptionInfoCard } from "../components/SubscriptionInfoCard";
 import { useSubscriptionById } from "../hooks/useSubscriptionById";
+import { PaymentHistoryTable } from "@/modules/subscription/components/PaymentHistoryTable";
 
 export const SubscriptionDetailsPage = () => {
   const { id } = useParams();
@@ -40,8 +41,19 @@ export const SubscriptionDetailsPage = () => {
     >
       <div className="grid gap-4 md:grid-cols-2">
         <SubscriptionInfoCard subscription={subscription} />
-        
+
         <PlanInfoCard subscription={subscription} />
+
+        <div className="md:col-span-2">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Payment History</h2>
+            <p className="text-sm text-theme-text-muted">
+              Payments linked to this subscription.
+            </p>
+          </div>
+
+          <PaymentHistoryTable subscriptionId={subscription.id} />
+        </div>
       </div>
     </ManagementPage>
   );

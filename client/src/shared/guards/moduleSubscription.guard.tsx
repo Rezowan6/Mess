@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { PageLoader } from "../components/feedback/PageLoader";
 import { ROUTES } from "../constants/routes";
 import { useModuleAccess } from "@/modules/subscription/hooks/useModuleAccess";
+import { ErrorState } from "../components/feedback/ErrorState";
+import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
 
 interface Props {
   moduleKey: string;
@@ -12,13 +14,29 @@ interface Props {
 export const ModuleSubscriptionGuard = ({ moduleKey, children }: Props) => {
   const location = useLocation();
   const accessQuery = useModuleAccess();
+  const tenantId = useCurrentTenantId();
+
+  if (!tenantId) {
+    return (
+      <ErrorState
+        title="Tenant Context Required"
+        description="Select an active tenant before accessing this module."
+      />
+    );
+  }
 
   if (accessQuery.isPending) {
     return <PageLoader />;
   }
 
   if (accessQuery.isError || !accessQuery.data) {
-    return <PageLoader />;
+    return (
+      <ErrorState
+        title="Unable to Check Module Access"
+        description="Module entitlement could not be loaded."
+        onRetry={() => void accessQuery.refetch()}
+      />
+    );
   }
 
   const moduleAccess = accessQuery.data.data.modules.find(

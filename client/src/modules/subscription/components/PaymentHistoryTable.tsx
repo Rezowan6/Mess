@@ -1,17 +1,33 @@
 import { Table } from "@/shared/components/ui/Table";
+import { paymentColumns } from "@/modules/payment/configs/payment.columns";
+import { usePaymentsBySubscription } from "@/modules/payment/hooks/usePaymentsBySubscription";
 
-import { paymentHistoryColumns } from "../configs/paymentHistory.columns";
+interface Props {
+  subscriptionId: number;
+}
 
-const payments = [
-  {
-    id: "TXN-1001",
-    date: "01 Aug 2026",
-    amount: "৳299",
-    gateway: "bKash",
-    status: "success",
-  },
-];
+export const PaymentHistoryTable = ({ subscriptionId }: Props) => {
+  const { data, isPending, isError, refetch } =
+    usePaymentsBySubscription(subscriptionId);
 
-export const PaymentHistoryTable = () => {
-  return <Table columns={paymentHistoryColumns} data={payments} />;
+  return (
+    <Table
+      columns={paymentColumns}
+      data={data?.data ?? []}
+      loading={isPending}
+      error={isError}
+      refetch={refetch}
+      message={{
+        empty: {
+          title: "No Payments Found",
+          description:
+            "No payment has been recorded for this subscription yet.",
+        },
+        error: {
+          title: "Unable to Load Payments",
+          description: "Payment history could not be loaded.",
+        },
+      }}
+    />
+  );
 };

@@ -150,7 +150,7 @@ app.use(
 
 app.use(
   "/api/v1/monthly-calculations",
-  ...moduleSubscriptionAccess("deposit"),
+  ...moduleSubscriptionAccess("monthlyCalculation"),
   monthlyCalculationRouter,
 );
 app.use(
@@ -181,11 +181,7 @@ app.use(
   ...moduleSubscriptionAccess("myProfile"),
   myProfileRouter,
 );
-app.use(
-  "/api/v1/payment-methods",
-  ...moduleSubscriptionAccess("paymentMethod"),
-  paymentMethodRouter,
-);
+app.use("/api/v1/payment-methods", paymentMethodRouter);
 app.use(
   "/api/v1/audit-logs",
   ...moduleSubscriptionAccess("auditLog"),
