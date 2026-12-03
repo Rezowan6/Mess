@@ -21,6 +21,9 @@ export const PlanCard = ({ plan }: Props) => {
   const navigate = useNavigate();
 
   const handleChoosePlan = () => {
+    if (createSubscription.isPending || createPayment.isPending) {
+      return;
+    }
     createSubscription.mutate(
       {
         planId: plan.id,
@@ -49,8 +52,14 @@ export const PlanCard = ({ plan }: Props) => {
                   },
                 });
               },
+              onError: () => {
+                createPayment.reset();
+              },
             },
           );
+        },
+        onError: () => {
+          createSubscription.reset();
         },
       },
     );

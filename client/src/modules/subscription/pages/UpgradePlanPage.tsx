@@ -1,10 +1,23 @@
-import { usePlans } from "@/modules/plan/hooks/usePlans";
+import { useActivePlans } from "@/modules/plan/hooks/useActivePlans";
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { PlanCard } from "../components/PlanCard";
 
 export const UpgradePlanPage = () => {
-  const { data } = usePlans();
+  const { data, isPending, isError, refetch } = useActivePlans();
+
+  if (isPending) {
+    return <div className="loading loading-spinner loading-lg" />;
+  }
+
+  if (isError) {
+    return (
+      <button type="button" onClick={() => refetch()}>
+        Unable to load plans. Retry
+      </button>
+    );
+  }
+
   const plans = data?.data ?? [];
 
   return (
