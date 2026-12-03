@@ -11,6 +11,13 @@ export const planApi = {
 
     return data;
   },
+  getActive: async (): Promise<ApiResponse<IPlan[]>> => {
+    const { data } = await API.get<ApiResponse<IPlan[]>>(
+      API_ENDPOINTS.PLAN.ACTIVE,
+    );
+
+    return data;
+  },
 
   getById: async (id: number): Promise<ApiResponse<IPlan>> => {
     const { data } = await API.get<ApiResponse<IPlan>>(

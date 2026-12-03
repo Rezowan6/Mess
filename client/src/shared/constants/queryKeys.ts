@@ -42,7 +42,7 @@ export const queryKeys = {
 
   plans: {
     all: ["plans"] as const,
-
+    active: ["plans", "active"] as const,
     list: ["plans", "list"] as const,
 
     byId: (id: number) => ["plans", id] as const,
