@@ -1373,21 +1373,31 @@ class SettlementService {
       status: result.status,
     };
 
-    try {
-      socketService.emitToTenant(
-        result.tenantId,
-        SocketEvent.DATA_UPDATED,
-        payload,
-      );
-    } catch (error) {
-      logger.error(
-        {
-          error,
-          tenantId: result.tenantId,
-          settlementId: result.settlementId,
-        },
-        "Settlement socket event failed.",
-      );
+    const recipientIds = new Set([
+      result.payerId,
+      result.payeeId,
+      ...(result.extraRecipientIds ?? []),
+    ]);
+
+    for (const userId of recipientIds) {
+      try {
+        socketService.emitToTenantUser(
+          result.tenantId,
+          userId,
+          SocketEvent.DATA_UPDATED,
+          payload,
+        );
+      } catch (error) {
+        logger.error(
+          {
+            error,
+            tenantId: result.tenantId,
+            userId,
+            settlementId: result.settlementId,
+          },
+          "Settlement socket event failed.",
+        );
+      }
     }
 
     for (const userId of new Set([

@@ -59,6 +59,7 @@ interface ICommittedConfirmation {
   action: SettlementConfirmationAction;
   status: SettlementConfirmationStatus;
   settlementStatus: SettlementStatus;
+  extraRecipientIds?: number[];
 }
 
 const isManagerOrAdmin = (role: ISettlementConfirmationContext["role"]) =>
@@ -262,6 +263,31 @@ class SettlementConfirmationService {
           transaction,
         );
 
+        let extraRecipientIds: number[] = [];
+        if (transition.next === "DISPUTED") {
+          const { listActiveResolverCandidates } =
+            await import("@/modules/settlement/settlement.authority.js");
+          const { getEligibleResolverIds } =
+            await import("@/modules/settlement/settlement.policy.js");
+          const { resolveSettlementPayerRole } =
+            await import("@/modules/settlement/settlement.authority.js");
+
+          const payerRole = await resolveSettlementPayerRole(
+            context.tenantId,
+            settlement.payerId,
+            transaction,
+          );
+          const candidates = await listActiveResolverCandidates(
+            context.tenantId,
+            transaction,
+          );
+          extraRecipientIds = getEligibleResolverIds({
+            payerId: settlement.payerId,
+            payerRole,
+            candidates,
+          });
+        }
+
         return {
           confirmation,
           settlementId: String(settlement.id),
@@ -274,6 +300,7 @@ class SettlementConfirmationService {
           action: operation.action,
           status: operation.status,
           settlementStatus: transition.next,
+          extraRecipientIds,
         };
       });
     } catch (error) {
@@ -302,7 +329,15 @@ class SettlementConfirmationService {
       status: result.settlementStatus,
     };
 
-    for (const userId of new Set([result.payerId, result.payeeId])) {
+    const recipientIds = [
+      ...new Set([
+        result.payerId,
+        result.payeeId,
+        ...(result.extraRecipientIds ?? []),
+      ]),
+    ];
+
+    for (const userId of recipientIds) {
       try {
         socketService.emitToTenantUser(
           result.tenantId,
@@ -323,11 +358,15 @@ class SettlementConfirmationService {
       }
     }
 
-    const message = `Settlement ${result.settlementId} is now ${result.settlementStatus.toLowerCase().replaceAll("_", " ")}.`;
+    const isDispute = result.settlementStatus === "DISPUTED";
+    const title = isDispute ? "Settlement Disputed" : "Settlement Updated";
+    const message = isDispute
+      ? `Settlement ${result.settlementId} needs review.`
+      : `Settlement ${result.settlementId} is now ${result.settlementStatus
+          .toLowerCase()
+          .replaceAll("_", " ")}.`;
 
-    // Every party except the actor. An admin confirming a manager's payment
-    // is not a party, so both parties are told.
-    for (const recipientId of new Set([result.payerId, result.payeeId])) {
+    for (const recipientId of recipientIds) {
       if (recipientId === result.actorId) continue;
 
       try {
@@ -336,7 +375,7 @@ class SettlementConfirmationService {
           mealSessionId: result.mealSessionId,
           userId: recipientId,
           createdBy: result.actorId,
-          title: "Settlement Updated",
+          title,
           message,
           type: Notification.SETTLEMENT_UPDATED,
         });
