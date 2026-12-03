@@ -10,12 +10,16 @@ import { useNavigate } from "react-router-dom";
 import { useCreateSubscription } from "../hooks/useCreateSubscription";
 import type { ISubscription } from "../types/subscription.types";
 import { isPopularPlan } from "@/modules/plan/utils/plan.utils";
+import { Badge } from "@/shared/components/ui/Badge";
+import { showApiErrorToast } from "@/shared/utils/toast";
 
 interface Props {
   plan: IPlan;
+  allFeatures?: IPlan["features"];
+  currentPlanId?: number;
 }
 
-export const PlanCard = ({ plan }: Props) => {
+export const PlanCard = ({ plan, allFeatures, currentPlanId }: Props) => {
   const createSubscription = useCreateSubscription();
   const createPayment = useCreatePayment();
   const navigate = useNavigate();
@@ -52,40 +56,61 @@ export const PlanCard = ({ plan }: Props) => {
                   },
                 });
               },
-              onError: () => {
+              onError: (error) => {
+                showApiErrorToast(error);
                 createPayment.reset();
               },
             },
           );
         },
-        onError: () => {
+        onError: (error) => {
+          showApiErrorToast(error);
           createSubscription.reset();
         },
       },
     );
   };
 
+  const isCurrentPlan = currentPlanId === plan.id;
   const isPopular = isPopularPlan(plan);
 
   return (
     <div
-      className={`relative rounded-2xl border bg-background p-8 shadow-sm transition hover:-translate-y-1 hover:shadow-xl ${
-        isPopular ? "border-info shadow-lg" : "border-accent"
+      className={`relative flex h-full flex-col rounded-2xl border bg-theme-card p-6 shadow-theme-sm transition duration-300 hover:-translate-y-1 hover:shadow-theme-lg sm:p-8 ${
+        isPopular
+          ? "border-theme-brand shadow-theme-brand"
+          : "border-theme-border"
       }`}
     >
       <div className="space-y-3">
         <PricingCardHeader plan={plan} />
-
+        {isCurrentPlan && (
+          <div className="mb-3">
+            <Badge
+              variant="soft-success"
+              size="sm"
+              aria-label="Current subscription plan"
+            >
+              Current Plan
+            </Badge>
+          </div>
+        )}
         <PricingCardAction
-          label="Choose Plan"
+          label={isCurrentPlan ? "Current Plan" : "Choose Plan"}
           isPopular={isPopular}
-
-          onClick={handleChoosePlan}
+          onClick={isCurrentPlan ? undefined : handleChoosePlan}
           loading={createSubscription.isPending || createPayment.isPending}
-          disabled={createSubscription.isPending || createPayment.isPending}
+          disabled={
+            isCurrentPlan ||
+            createSubscription.isPending ||
+            createPayment.isPending
+          }
         />
-
-        <PricingCardFeatures features={plan.features ?? []} />
+        <PricingCardFeatures
+          features={plan.features ?? []}
+          allFeatures={allFeatures}
+          showUnavailable={Boolean(allFeatures?.length)}
+        />{" "}
       </div>
     </div>
   );

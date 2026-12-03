@@ -5,11 +5,31 @@ import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage"
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { PricingCardsSkeleton } from "../components/PricingCardsSkeleton";
 import { PlanCard } from "../components/PlanCard";
+import { useMemo } from "react";
+import type { IPlan } from "@/modules/plan/types/plan.types";
+import { useCurrentSubscription } from "../hooks/useCurrentSubscription";
 
 export const UpgradePlanPage = () => {
   const { data, isPending, isError, refetch } = useActivePlans();
+  const { data: currentSubscriptionData } = useCurrentSubscription();
+
+  const currentPlanId = currentSubscriptionData?.data?.planId;
 
   const plans = data?.data ?? [];
+
+  const allFeatures = useMemo(() => {
+    const featureMap = new Map<number, IPlan["features"][number]>();
+
+    plans.forEach((plan) => {
+      plan.features?.forEach((feature) => {
+        if (!featureMap.has(feature.id)) {
+          featureMap.set(feature.id, feature);
+        }
+      });
+    });
+
+    return Array.from(featureMap.values());
+  }, [plans]);
 
   return (
     <ManagementPage
@@ -37,7 +57,12 @@ export const UpgradePlanPage = () => {
       {!isPending && !isError && plans.length > 0 && (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {plans.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} />
+            <PlanCard
+              key={plan.id}
+              plan={plan}
+              allFeatures={allFeatures}
+              currentPlanId={currentPlanId}
+            />
           ))}
         </div>
       )}

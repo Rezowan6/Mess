@@ -21,9 +21,14 @@ export const PricingCardHeader = ({ plan }: Props) => {
 
       <p className="text-theme-text-muted">{plan.description}</p>
 
-      <div>
-        <span className="text-2xl font-bold">৳{plan.monthlyPrice}</span>
-        <span className="text-theme-text-muted"> /month</span>
+      <div className="flex items-end gap-1">
+        <span className="text-3xl font-bold tracking-tight">
+          {plan.currency} {plan.monthlyPrice}
+        </span>
+
+        <span className="pb-1 text-sm text-theme-text-muted">
+          / {plan.durationDays} days
+        </span>
       </div>
 
       <p className="text-sm text-theme-text-muted">
