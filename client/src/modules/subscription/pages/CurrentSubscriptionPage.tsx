@@ -17,8 +17,16 @@ import { ROUTES } from "@/shared/constants/routes";
 import { PaymentSummaryCards } from "@/modules/payment/components/PaymentSummaryCards";
 import { SubscriptionActions } from "../components/SubscriptionActions";
 import { normalizeSubscriptionStatus } from "../utils/subscription.utils";
+import { useCreatePayment } from "@/modules/payment/hooks/useCreatePayment";
+import { PaymentGateway } from "@/modules/payment/types/payment.types";
+import { useNavigate } from "react-router-dom";
+import { useRenewSubscription } from "../hooks/useRenewSubscription";
 
 export const CurrentSubscriptionPage = () => {
+  const navigate = useNavigate();
+  const renewSubscription = useRenewSubscription();
+  const createPayment = useCreatePayment();
+
   const {
     data: subscriptionData,
     isPending: subscriptionLoading,
@@ -48,8 +56,54 @@ export const CurrentSubscriptionPage = () => {
       return subscription;
     }
 
-    return subscriptions[0] ?? null;
+    return (
+      subscriptions.find(
+        (item) => item.status === "expired" || item.status === "cancelled",
+      ) ?? null
+    );
   }, [subscription, subscriptions]);
+
+  const handleRenew = async () => {
+    if (
+      renewSubscription.isPending ||
+      createPayment.isPending ||
+      !displayedSubscription
+    ) {
+      return;
+    }
+
+    try {
+      const renewalResponse = await renewSubscription.mutateAsync(
+        displayedSubscription.id,
+      );
+
+      const paymentResponse = await createPayment.mutateAsync({
+        subscriptionId: renewalResponse.data.id,
+        gateway: PaymentGateway.BKASH,
+        idempotencyKey: window.crypto.randomUUID(),
+      });
+
+      const payment = paymentResponse.data;
+
+      if (!payment.redirectUrl) {
+        navigate(`${ROUTES.PAYMENT}/result/${payment.id}`, {
+          replace: true,
+        });
+
+        return;
+      }
+
+      navigate(`${ROUTES.PAYMENT}/checkout`, {
+        replace: true,
+        state: {
+          redirectUrl: payment.redirectUrl,
+          paymentId: payment.id,
+        },
+      });
+    } catch {
+      // MutationCache handles centralized feedback.
+    }
+  };
 
   const currentPlan = useMemo(() => {
     if (!displayedSubscription) {
@@ -140,6 +194,8 @@ export const CurrentSubscriptionPage = () => {
           <ExpiryAlert
             subscription={displayedSubscription}
             failedPayment={failedPayment}
+            onRenew={handleRenew}
+            renewing={renewSubscription.isPending || createPayment.isPending}
           />
 
           <UpgradeButton

@@ -62,6 +62,7 @@ export const UpgradePlanPage = () => {
               plan={plan}
               allFeatures={allFeatures}
               currentPlanId={currentPlanId}
+              currentSubscriptionId={currentSubscriptionData?.data?.id}
             />
           ))}
         </div>

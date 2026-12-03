@@ -166,6 +166,7 @@ class SubscriptionRepository extends BaseRepository<Subscription> {
           association: "plan",
         },
       ],
+      order: [["startDate", "DESC"]],
     });
   }
 

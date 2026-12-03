@@ -5,80 +5,78 @@ import { PricingCardAction } from "@/shared/components/ui/PricingCardAction";
 import { PricingCardFeatures } from "@/shared/components/ui/PricingCardFeatures";
 import { PricingCardHeader } from "@/shared/components/ui/PricingCardHeader";
 import { ROUTES } from "@/shared/constants/routes";
-import type { ApiResponse } from "@/shared/types/api.types";
 import { useNavigate } from "react-router-dom";
 import { useCreateSubscription } from "../hooks/useCreateSubscription";
-import type { ISubscription } from "../types/subscription.types";
 import { isPopularPlan } from "@/modules/plan/utils/plan.utils";
 import { Badge } from "@/shared/components/ui/Badge";
-import { showApiErrorToast } from "@/shared/utils/toast";
+import { useChangeSubscriptionPlan } from "../hooks/useChangeSubscriptionPlan";
 
 interface Props {
   plan: IPlan;
   allFeatures?: IPlan["features"];
   currentPlanId?: number;
+  currentSubscriptionId?: number;
 }
 
-export const PlanCard = ({ plan, allFeatures, currentPlanId }: Props) => {
+export const PlanCard = ({
+  plan,
+  allFeatures,
+  currentPlanId,
+  currentSubscriptionId,
+}: Props) => {
   const createSubscription = useCreateSubscription();
   const createPayment = useCreatePayment();
-  const navigate = useNavigate();
-  const idempotencyKey = window.crypto.randomUUID();
+  const changePlan = useChangeSubscriptionPlan();
 
-  const handleChoosePlan = () => {
-    if (createSubscription.isPending || createPayment.isPending) {
+  const navigate = useNavigate();
+
+  const handleChoosePlan = async () => {
+    if (
+      createSubscription.isPending ||
+      createPayment.isPending ||
+      changePlan.isPending
+    ) {
       return;
     }
-    createSubscription.mutate(
-      {
-        planId: plan.id,
-      },
-      {
-        onSuccess: (response: ApiResponse<ISubscription>) => {
-          const subscription = response?.data;
 
-          createPayment.mutate(
-            {
-              subscriptionId: subscription.id,
-              gateway: PaymentGateway.BKASH,
-              idempotencyKey,
-            },
-            {
-              onSuccess: (paymentResponse) => {
-                const redirectUrl = paymentResponse.data?.redirectUrl;
+    try {
+      const subscriptionResponse = currentSubscriptionId
+        ? await changePlan.mutateAsync({
+            subscriptionId: currentSubscriptionId,
+            planId: plan.id,
+          })
+        : await createSubscription.mutateAsync({
+            planId: plan.id,
+          });
 
-                if (!redirectUrl) {
-                  navigate(
-                    `${ROUTES.PAYMENT}/result/${paymentResponse.data.id}`,
-                    {
-                      replace: true,
-                    },
-                  );
+      const subscription = subscriptionResponse.data;
 
-                  return;
-                }
+      const paymentResponse = await createPayment.mutateAsync({
+        subscriptionId: subscription.id,
+        gateway: PaymentGateway.BKASH,
+        idempotencyKey: window.crypto.randomUUID(),
+      });
 
-                navigate(`${ROUTES.PAYMENT}/checkout`, {
-                  replace: true,
-                  state: {
-                    redirectUrl,
-                    paymentId: paymentResponse.data.id,
-                  },
-                });
-              },
-              onError: (error) => {
-                showApiErrorToast(error);
-                createPayment.reset();
-              },
-            },
-          );
+      const payment = paymentResponse.data;
+
+      if (!payment.redirectUrl) {
+        navigate(`${ROUTES.PAYMENT}/result/${payment.id}`, {
+          replace: true,
+        });
+
+        return;
+      }
+
+      navigate(`${ROUTES.PAYMENT}/checkout`, {
+        replace: true,
+        state: {
+          redirectUrl: payment.redirectUrl,
+          paymentId: payment.id,
         },
-        onError: (error) => {
-          showApiErrorToast(error);
-          createSubscription.reset();
-        },
-      },
-    );
+      });
+    } catch {
+      // Central MutationCache already handles success/error feedback.
+    }
   };
 
   const isCurrentPlan = currentPlanId === plan.id;
@@ -106,14 +104,25 @@ export const PlanCard = ({ plan, allFeatures, currentPlanId }: Props) => {
           </div>
         )}
         <PricingCardAction
-          label={isCurrentPlan ? "Current Plan" : "Choose Plan"}
+          label={
+            isCurrentPlan
+              ? "Current Plan"
+              : currentSubscriptionId
+                ? "Change Plan"
+                : "Choose Plan"
+          }
           isPopular={isPopular}
           onClick={isCurrentPlan ? undefined : handleChoosePlan}
-          loading={createSubscription.isPending || createPayment.isPending}
+          loading={
+            createSubscription.isPending ||
+            createPayment.isPending ||
+            changePlan.isPending
+          }
           disabled={
             isCurrentPlan ||
             createSubscription.isPending ||
-            createPayment.isPending
+            createPayment.isPending ||
+            changePlan.isPending
           }
         />
         <PricingCardFeatures

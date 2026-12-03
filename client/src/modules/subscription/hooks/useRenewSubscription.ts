@@ -12,18 +12,21 @@ export const useRenewSubscription = () => {
     mutationFn: (subscriptionId: number) =>
       subscriptionApi.renew(subscriptionId),
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.subscriptions.current(tenantId),
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.subscriptions.mySubscriptions(tenantId),
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.payments.list(tenantId),
-      });
+    onSuccess: async (_response, subscriptionId) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.subscriptions.current(tenantId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.subscriptions.mySubscriptions(tenantId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.subscriptions.byId(tenantId, subscriptionId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.payments.list(tenantId),
+        }),
+      ]);
     },
   });
 };

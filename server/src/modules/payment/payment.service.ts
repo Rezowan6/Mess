@@ -287,6 +287,21 @@ export class PaymentService {
         );
       }
 
+      if (subscription.replacesSubscriptionId) {
+        await subscriptionRepository.update(
+          {
+            id: subscription.replacesSubscriptionId,
+            tenantId: latestPayment.tenantId,
+            status: SubscriptionStatus.ACTIVE,
+          },
+          {
+            status: SubscriptionStatus.EXPIRED,
+            endDate: new Date(),
+          },
+          { transaction },
+        );
+      }
+
       await subscriptionRepository.update(
         {
           id: subscription.id,

@@ -5,7 +5,10 @@ import { subscriptionRepository } from "./subscription.repository.js";
 
 import { planRepository } from "../plan/plan.repository.js";
 
-import { ICreateSubscriptionInput } from "./subscription.interface.js";
+import {
+  ICreateSubscriptionInput,
+  SubscriptionStatusType,
+} from "./subscription.interface.js";
 
 import { getAppDate } from "@/utils/date.util.js";
 import {
@@ -114,8 +117,26 @@ export class SubscriptionService {
   ): Promise<Subscription> {
     const currentSubscription = await this.getById(subscriptionId, tenantId);
 
-    if (currentSubscription.status !== SubscriptionStatus.ACTIVE) {
-      throw new ApiError(409, "Only an active subscription can be renewed.");
+    const renewableStatuses: SubscriptionStatusType[] = [
+      SubscriptionStatus.ACTIVE,
+      SubscriptionStatus.EXPIRED,
+    ];
+
+    if (!renewableStatuses.includes(currentSubscription.status)) {
+      throw new ApiError(
+        409,
+        "Only an active or expired subscription can be renewed.",
+      );
+    }
+
+    const pendingForTenant =
+      await subscriptionRepository.findPendingByTenant(tenantId);
+
+    if (pendingForTenant) {
+      throw new ApiError(
+        409,
+        "A pending subscription or plan change already exists.",
+      );
     }
 
     const existingPending = await subscriptionRepository.findPendingChange(
@@ -136,7 +157,15 @@ export class SubscriptionService {
       throw new ApiError(404, "The current plan is not available.");
     }
 
-    const startDate = currentSubscription.endDate ?? new Date();
+    const now = getAppDate();
+
+    const startDate =
+      currentSubscription.status === SubscriptionStatus.EXPIRED ||
+      !currentSubscription.endDate ||
+      currentSubscription.endDate.getTime() < now.getTime()
+        ? now
+        : currentSubscription.endDate;
+
     const endDate = new Date(startDate);
     endDate.setDate(endDate.getDate() + plan.durationDays);
 
@@ -172,6 +201,16 @@ export class SubscriptionService {
 
     if (targetPlan.id === currentSubscription.planId) {
       throw new ApiError(409, "The target plan is already active.");
+    }
+
+    const pendingForTenant =
+      await subscriptionRepository.findPendingByTenant(tenantId);
+
+    if (pendingForTenant) {
+      throw new ApiError(
+        409,
+        "A pending subscription or plan change already exists.",
+      );
     }
 
     const existingPending = await subscriptionRepository.findPendingChange(

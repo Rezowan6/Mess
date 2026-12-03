@@ -5,13 +5,21 @@ import {
   getRemainingSubscriptionDays,
   normalizeSubscriptionStatus,
 } from "../utils/subscription.utils";
+import { Button } from "@/shared/components/ui/Button";
 
 interface Props {
   subscription: ISubscription;
   failedPayment?: IPayment;
+  onRenew?: () => void;
+  renewing?: boolean;
 }
 
-export const ExpiryAlert = ({ subscription, failedPayment }: Props) => {
+export const ExpiryAlert = ({
+  subscription,
+  failedPayment,
+  onRenew,
+  renewing = false,
+}: Props) => {
   const status = normalizeSubscriptionStatus(subscription.status);
 
   const remainingDays = getRemainingSubscriptionDays(subscription);
@@ -66,6 +74,19 @@ export const ExpiryAlert = ({ subscription, failedPayment }: Props) => {
               Renew your subscription or choose a new plan to restore access.
             </p>
           </div>
+
+          {onRenew && (
+            <Button
+              type="button"
+              variant="premium"
+              className="mt-4"
+              onClick={onRenew}
+              loading={renewing}
+              loadingText="Preparing payment..."
+            >
+              Renew with bKash
+            </Button>
+          )}
         </div>
       </div>
     );
