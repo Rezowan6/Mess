@@ -73,7 +73,7 @@ export const SettlementListPage = () => {
         onReset={handleResetFilters}
       />
 
-      <SettlementSummaryCards items={summaryQuery.data?.data ?? []} />
+      <SettlementSummaryCards summary={summaryQuery.data?.data} />
 
       <SettlementTable
         columns={columns}

@@ -138,15 +138,9 @@ export const SettlementFormModal = ({
         : toNullableText(values.transactionReference);
 
     if (settlement) {
-      // Send only what the user actually changed
+      // Only the reference and the note can change after a settlement is created
       const payload: IUpdateSettlementDto = {
-        ...(dirtyFields.amount && { amount: toMoney(values.amount) }),
-        ...(dirtyFields.paymentMethod && {
-          paymentMethod: values.paymentMethod,
-        }),
-        ...((dirtyFields.paymentMethod || dirtyFields.transactionReference) && {
-          transactionReference,
-        }),
+        ...(dirtyFields.transactionReference && { transactionReference }),
         ...(dirtyFields.note && { note: toNullableText(values.note) }),
       };
 
@@ -252,31 +246,43 @@ export const SettlementFormModal = ({
           <Input label="Payee ID" readOnly value={calculationMember.userId} />
         </div>
       )}
-
-      <Input
-        label="Amount"
-        type="number"
-        inputMode="decimal"
-        min="0.01"
-        step="0.01"
-        placeholder="0.00"
-        error={errors.amount?.message}
-        {...register("amount", { setValueAs: toNumber })}
-      />
-
-      <Controller
-        name="paymentMethod"
-        control={control}
-        render={({ field }) => (
-          <Select
+      {isEdit ? (
+        <div className="grid gap-3 rounded-theme-lg border border-theme-border bg-theme-surface p-3 sm:grid-cols-2">
+          <Input label="Amount" readOnly value={settlement?.amount ?? ""} />
+          <Input
             label="Payment Method"
-            options={[...SETTLEMENT_PAYMENT_METHOD_OPTIONS]}
-            value={field.value}
-            onChange={(event) => field.onChange(event.target.value)}
-            error={errors.paymentMethod?.message}
+            readOnly
+            value={settlement?.paymentMethod ?? ""}
           />
-        )}
-      />
+        </div>
+      ) : (
+        <>
+          <Input
+            label="Amount"
+            type="number"
+            inputMode="decimal"
+            min="0.01"
+            step="0.01"
+            placeholder="0.00"
+            error={errors.amount?.message}
+            {...register("amount", { setValueAs: toNumber })}
+          />
+
+          <Controller
+            name="paymentMethod"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Payment Method"
+                options={[...SETTLEMENT_PAYMENT_METHOD_OPTIONS]}
+                value={field.value}
+                onChange={(event) => field.onChange(event.target.value)}
+                error={errors.paymentMethod?.message}
+              />
+            )}
+          />
+        </>
+      )}
 
       {showReference && (
         <Input

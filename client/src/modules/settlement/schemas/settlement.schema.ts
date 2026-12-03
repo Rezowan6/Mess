@@ -35,12 +35,12 @@ const baseSchema = z.object({
   transactionReference: z
     .string()
     .trim()
-    .max(100, "Reference must be at most 100 characters")
+    .max(150, "Reference must be at most 150 characters")
     .optional(),
   note: z
     .string()
     .trim()
-    .max(500, "Note must be at most 500 characters")
+    .max(2_000, "Note must be at most 2000 characters")
     .optional(),
 });
 

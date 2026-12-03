@@ -53,6 +53,9 @@ export interface ISettlement {
   payeeId: number;
   amount: string;
   currency: string;
+  attemptNumber: number;
+  previousAttemptId: string | null;
+  rootSettlementId: string | null;
   status: SettlementStatus;
   paymentMethodId: string | null;
   paymentMethod: SettlementPaymentMethod;
@@ -108,15 +111,25 @@ export interface ISettlementListParams {
   endDate?: string;
 }
 
-export interface ISettlementSummaryItem {
-  status: SettlementStatus;
-  paymentMethod: SettlementPaymentMethod;
-  count: string;
+export interface ISettlementSummaryTotals {
+  count: number;
   amount: string;
 }
 
+// Same shape as the server's getSettlementSummary
+export interface ISettlementSummary {
+  totalCount: number;
+  totalAmount: string;
+  statusTotals: Record<SettlementStatus, ISettlementSummaryTotals>;
+  paymentMethodTotals: Record<
+    SettlementPaymentMethod,
+    ISettlementSummaryTotals
+  >;
+}
+
+export type ISettlementSummaryResponse = ApiResponse<ISettlementSummary>;
+
 export type ISettlementListResponse = ApiResponse<ISettlement[]>;
-export type ISettlementSummaryResponse = ApiResponse<ISettlementSummaryItem[]>;
 export type ISettlementDetailResponse = ApiResponse<ISettlement>;
 
 export type ICreateSettlementDto = {
