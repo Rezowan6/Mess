@@ -9,9 +9,7 @@ export const TenantSwitcher = () => {
   const queryClient = useQueryClient();
 
   const user = useAuthStore((state) => state.user) as IAuthUser;
-
   const currentTenant = useTenantStore((state) => state.currentTenant);
-
   const setTenant = useTenantStore((state) => state.setTenant);
 
   if (!user?.tenantMemberships?.length) {
@@ -41,8 +39,6 @@ export const TenantSwitcher = () => {
       status: tenantMembership?.status,
       tenant: tenantMembership?.tenant,
     });
-
-    queryClient.invalidateQueries();
   };
 
   if (!user?.tenantMemberships?.length) {
@@ -54,7 +50,6 @@ export const TenantSwitcher = () => {
       options={tenantOptions}
       onChange={(e) => handleTenantChange(Number(e.target.value))}
       placeholder="Switch Mess"
-      className="w 64"
     />
   );
 };

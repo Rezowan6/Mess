@@ -14,15 +14,17 @@ interface UseMeOptions {
 
 export const useMe = (options?: UseMeOptions) => {
   const setUser = useAuthStore((state) => state.setUser);
+  const currentTenantId = useTenantStore(
+    (state) => state.currentTenant?.tenantId,
+  );
+
   const setTenant = useTenantStore((state) => state.setTenant);
 
   const query = useQuery({
     queryKey: queryKeys.auth.me,
-
     queryFn: authApi.getMe,
 
     retry: false,
-
     enabled: options?.enabled,
   });
 
@@ -31,7 +33,10 @@ export const useMe = (options?: UseMeOptions) => {
       setUser(query.data);
 
       if (query.data?.tenantMemberships?.length > 0) {
-        const memberShip = query.data?.tenantMemberships[0];
+        const memberShip =
+          query.data.tenantMemberships.find(
+            (item) => item.tenantId === currentTenantId,
+          ) ?? query.data.tenantMemberships[0];
 
         setTenant({
           tenantId: memberShip.tenantId,
@@ -41,7 +46,7 @@ export const useMe = (options?: UseMeOptions) => {
         });
       }
     }
-  }, [query.data, query.isError, setUser, setTenant]);
+  }, [query.data, query.isError, setUser, setTenant, currentTenantId]);
 
   return query;
 };
