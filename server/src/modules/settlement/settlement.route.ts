@@ -31,14 +31,14 @@ router.post(
 
 router.post(
   "/from-calculation",
-  ...settlementManagerAccess,
+  ...settlementAdminAndManagerAccess,
   validate({ body: createSettlementFromCalculationSchema }),
   settlementController.createFromCalculation,
 );
 
 router.get(
   "/summary",
-  ...settlementManagerAccess,
+  ...settlementAdminAndManagerAccess,
   validate({ query: settlementSummaryQuerySchema }),
   settlementController.getSummary,
 );
@@ -52,14 +52,14 @@ router.post(
 
 router.get(
   "/",
-  ...settlementManagerAccess,
+  ...settlementAdminAndManagerAccess,
   validate({ query: settlementListQuerySchema }),
   settlementController.getAll,
 );
 
 router.post(
   "/:id/cancel",
-  ...settlementManagerAccess,
+  ...settlementAdminAndManagerAccess,
   validate({ params: settlementIdParamSchema, body: cancelSettlementSchema }),
   settlementController.cancel,
 );
@@ -102,21 +102,21 @@ router.get(
 
 router.get(
   "/:id",
-  ...settlementManagerAccess,
+  ...settlementAdminAndManagerAccess,
   validate({ params: settlementIdParamSchema }),
   settlementController.getById,
 );
 
 router.patch(
   "/:id",
-  ...settlementManagerAccess,
+  ...settlementAdminAndManagerAccess,
   validate({ params: settlementIdParamSchema, body: updateSettlementSchema }),
   settlementController.update,
 );
 
 router.delete(
   "/:id",
-  ...settlementManagerAccess,
+  ...settlementAdminAndManagerAccess,
   validate({ params: settlementIdParamSchema }),
   settlementController.delete,
 );

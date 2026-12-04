@@ -1,7 +1,7 @@
 import {
   Ban,
   Pencil,
-  RotateCcw,
+  // RotateCcw,
   Scale,
   AlertTriangle,
   ShieldAlert,
@@ -33,7 +33,7 @@ export const SettlementActions = ({
   const canCancel = actions.includes("CANCEL");
   const canResolve = actions.includes("RESOLVE_DISPUTE");
   const canEscalate = actions.includes("ESCALATE_DISPUTE");
-  const canNewAttempt = actions.includes("NEW_ATTEMPT");
+  // const canNewAttempt = actions.includes("NEW_ATTEMPT");
   const canDispute = actions.includes("DISPUTE");
 
   if (
@@ -41,7 +41,7 @@ export const SettlementActions = ({
     !canCancel &&
     !canResolve &&
     !canEscalate &&
-    !canNewAttempt &&
+    // !canNewAttempt &&
     !canDispute
   ) {
     return null;
@@ -51,11 +51,11 @@ export const SettlementActions = ({
     <div className="flex items-center justify-end gap-1">
       {canUpdate && (
         <Button
+          unstyled
           type="button"
-          variant="ghost"
-          tooltip="Edit settlement"
+          className="text-theme-danger"
           aria-label="Edit settlement"
-          leftIcon={<Pencil size={16} />}
+          leftIcon={<Pencil size={18} />}
           onClick={() => onEdit(settlement)}
         />
       )}
@@ -63,7 +63,7 @@ export const SettlementActions = ({
       {canCancel && (
         <Button
           type="button"
-          variant="ghost"
+          variant="warning"
           tooltip="Cancel settlement"
           aria-label="Cancel settlement"
           className="text-theme-danger"
@@ -87,7 +87,7 @@ export const SettlementActions = ({
       {canResolve && (
         <Button
           type="button"
-          variant="ghost"
+          variant="success"
           tooltip="Resolve dispute"
           aria-label="Resolve dispute"
           leftIcon={<Scale size={16} />}
@@ -98,7 +98,6 @@ export const SettlementActions = ({
       {canEscalate && (
         <Button
           type="button"
-          variant="ghost"
           tooltip="Escalate dispute"
           aria-label="Escalate dispute"
           className="text-theme-warning"
@@ -107,7 +106,7 @@ export const SettlementActions = ({
         />
       )}
 
-      {canNewAttempt && (
+      {/* {canNewAttempt && (
         <Button
           type="button"
           variant="ghost"
@@ -116,7 +115,7 @@ export const SettlementActions = ({
           leftIcon={<RotateCcw size={16} />}
           onClick={() => onStatusAction(settlement, "new-attempt")}
         />
-      )}
+      )} */}
     </div>
   );
 };
