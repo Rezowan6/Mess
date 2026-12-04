@@ -24,7 +24,7 @@ export const useMySettlementConfirmations = (
       normalizedParams,
     ),
     queryFn: () => settlementConfirmationApi.getMy(normalizedParams),
-    enabled: Boolean(tenantId),
+    enabled: Boolean(tenantId && mealSessionId),
     staleTime: 1000 * 60,
     placeholderData: (previousData) => previousData,
   });

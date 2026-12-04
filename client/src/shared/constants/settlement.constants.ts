@@ -12,6 +12,22 @@ export const SETTLEMENT_STATUS = {
 export type SettlementStatus =
   (typeof SETTLEMENT_STATUS)[keyof typeof SETTLEMENT_STATUS];
 
+export const SETTLEMENT_ACTION = {
+  UPDATE: "UPDATE",
+  CANCEL: "CANCEL",
+  MARK_PAID: "MARK_PAID",
+  CONFIRM_RECEIVED: "CONFIRM_RECEIVED",
+  ADMIN_APPROVE: "ADMIN_APPROVE",
+  REJECT: "REJECT",
+  DISPUTE: "DISPUTE",
+  RESOLVE_DISPUTE: "RESOLVE_DISPUTE",
+  ESCALATE_DISPUTE: "ESCALATE_DISPUTE",
+  NEW_ATTEMPT: "NEW_ATTEMPT",
+} as const;
+
+export type SettlementAction =
+  (typeof SETTLEMENT_ACTION)[keyof typeof SETTLEMENT_ACTION];
+
 // Settlements that are not finished yet
 export const OPEN_SETTLEMENT_STATUSES: readonly SettlementStatus[] = [
   SETTLEMENT_STATUS.PENDING,
@@ -45,10 +61,13 @@ export type ConfirmationActionType =
 export const CONFIRMATION_RECORD_ACTION = {
   MARKED_PAID: "MARKED_PAID",
   CONFIRMED_RECEIVED: "CONFIRMED_RECEIVED",
+  ADMIN_APPROVED: "ADMIN_APPROVED",
   REJECTED: "REJECTED",
   DISPUTED: "DISPUTED",
-  APPROVE_MANAGER_PAYMENT: "approve-manager-payment",
 } as const;
+
+export type ConfirmationRecordAction =
+  (typeof CONFIRMATION_RECORD_ACTION)[keyof typeof CONFIRMATION_RECORD_ACTION];
 
 export const CONFIRMATION_RECORD_STATUS = {
   PENDING: "PENDING",

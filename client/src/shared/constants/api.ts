@@ -229,6 +229,7 @@ export const API_ENDPOINTS = {
 
   SETTLEMENT: {
     LIST: "/settlements",
+    MY: "/settlements/my",
     SUMMARY: "/settlements/summary",
     FROM_CALCULATION: "/settlements/from-calculation",
     CREATE: "/settlements",
@@ -242,6 +243,8 @@ export const API_ENDPOINTS = {
       `/settlements/${encodeURIComponent(String(id))}/cancel`,
     RESOLVE_DISPUTE: (id: string | number) =>
       `/settlements/${encodeURIComponent(String(id))}/resolve-dispute`,
+    ESCALATE_DISPUTE: (id: string | number) =>
+      `/settlements/${encodeURIComponent(String(id))}/escalate-dispute`,
     SELF_SERVICE_FROM_CALCULATION: "/settlements/self-service/from-calculation",
     NEW_ATTEMPT: (id: string | number) =>
       `/settlements/${encodeURIComponent(String(id))}/new-attempt`,
@@ -251,7 +254,7 @@ export const API_ENDPOINTS = {
     BY_ID: (id: string | number) =>
       `/settlement-confirmations/confirmation/${encodeURIComponent(String(id))}`,
     HISTORY: (settlementId: string | number) =>
-      `/settlement-confirmations/${encodeURIComponent(String(settlementId))}`,
+      `/settlement-confirmations/${encodeURIComponent(String(settlementId))}/history`,
     MARK_PAID: (settlementId: string | number) =>
       `/settlement-confirmations/${encodeURIComponent(String(settlementId))}/mark-paid`,
     CONFIRM_RECEIVED: (settlementId: string | number) =>

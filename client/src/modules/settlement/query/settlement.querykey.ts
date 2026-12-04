@@ -19,6 +19,12 @@ export const settlements = {
     > = {},
   ) => ["settlements", tenantId, mealSessionId, "summary", params] as const,
 
+  my: (
+    tenantId?: number,
+    mealSessionId?: number,
+    params: Partial<ISettlementListParams> = {},
+  ) => ["settlements", tenantId, mealSessionId, "my", params] as const,
+
   detail: (
     tenantId: number | undefined,
     mealSessionId: number | undefined,

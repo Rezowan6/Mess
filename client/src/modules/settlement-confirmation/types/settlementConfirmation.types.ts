@@ -1,26 +1,22 @@
 import type { ApiResponse } from "@/shared/types/api.types";
+import {
+  CONFIRMATION_RECORD_ACTION,
+  CONFIRMATION_RECORD_STATUS,
+  type ConfirmationRecordAction,
+  type SettlementStatus,
+} from "@/shared/constants/settlement.constants";
+import type { SettlementResolutionOutcome } from "@/modules/settlement/types/settlement.types";
 
-export const SETTLEMENT_CONFIRMATION_ACTIONS = [
-  "MARKED_PAID",
-  "CONFIRMED_RECEIVED",
-  "ADMIN_APPROVED",
-  "REJECTED",
-  "DISPUTED",
-] as const;
-
-export const SETTLEMENT_CONFIRMATION_STATUSES = [
-  "PENDING",
-  "CONFIRMED",
-  "REJECTED",
-  "DISPUTED",
-] as const;
+export const SETTLEMENT_CONFIRMATION_ACTIONS =
+  CONFIRMATION_RECORD_ACTION;
+export const SETTLEMENT_CONFIRMATION_STATUSES =
+  CONFIRMATION_RECORD_STATUS;
 
 export const SETTLEMENT_PARTY_ROLES = ["PAYER", "PAYEE"] as const;
 
-export type SettlementConfirmationAction =
-  (typeof SETTLEMENT_CONFIRMATION_ACTIONS)[number];
+export type SettlementConfirmationAction = ConfirmationRecordAction;
 export type SettlementConfirmationStatus =
-  (typeof SETTLEMENT_CONFIRMATION_STATUSES)[number];
+  (typeof CONFIRMATION_RECORD_STATUS)[keyof typeof CONFIRMATION_RECORD_STATUS];
 export type SettlementPartyRole = (typeof SETTLEMENT_PARTY_ROLES)[number];
 export type SettlementConfirmationActionType =
   | "mark-paid"
@@ -36,6 +32,37 @@ export interface ISettlementConfirmationUser {
   avatar: string | null;
 }
 
+export interface ISettlementConfirmationSettlementSummary {
+  id: string;
+  status: SettlementStatus;
+  amount: string;
+  currency: string;
+  attemptNumber: number;
+  memberId: number;
+  payerId: number;
+  payeeId: number;
+  resolutionType: SettlementResolutionOutcome | null;
+  previousAttemptId: string | null;
+  rootSettlementId: string | null;
+  paymentProviderSnapshot: string | null;
+  accountLast4: string | null;
+  member?: {
+    id: number;
+    name: string;
+    avatar: string | null;
+  };
+  payer?: {
+    id: number;
+    name: string;
+    avatar: string | null;
+  };
+  payee?: {
+    id: number;
+    name: string;
+    avatar: string | null;
+  };
+}
+
 export interface ISettlementConfirmationRecord {
   id: string;
   tenantId: number;
@@ -49,6 +76,7 @@ export interface ISettlementConfirmationRecord {
   createdAt: string;
   updatedAt: string;
   user?: ISettlementConfirmationUser;
+  settlement?: ISettlementConfirmationSettlementSummary;
 }
 
 export interface ISettlementConfirmationListParams {

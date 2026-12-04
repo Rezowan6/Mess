@@ -28,7 +28,12 @@ export const useSettlementConfirmationHistory = (
     ),
     queryFn: () =>
       settlementConfirmationApi.getBySettlement(settlementId as string | number, normalizedParams),
-    enabled: Boolean(tenantId && settlementId && enabled),
+    enabled: Boolean(
+      tenantId &&
+        mealSessionId &&
+        settlementId &&
+        enabled,
+    ),
     staleTime: 1000 * 60,
     placeholderData: (previousData) => previousData,
   });

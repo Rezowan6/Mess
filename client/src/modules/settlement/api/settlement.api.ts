@@ -50,6 +50,17 @@ export const settlementApi = {
     return data;
   },
 
+  getMy: async (
+    params: ISettlementListParams = {},
+  ): Promise<ISettlementListResponse> => {
+    const { data } = await API.get<ISettlementListResponse>(
+      API_ENDPOINTS.SETTLEMENT.MY,
+      { params },
+    );
+
+    return data;
+  },
+
   getById: async (id: string | number): Promise<ISettlementDetailResponse> => {
     const { data } = await API.get<ISettlementDetailResponse>(
       API_ENDPOINTS.SETTLEMENT.BY_ID(id),
@@ -127,6 +138,17 @@ export const settlementApi = {
     return data;
   },
 
+  escalateDispute: async (
+    id: string | number,
+    payload: { reason: string },
+  ): Promise<ISettlementDetailResponse> => {
+    const { data } = await API.post<ISettlementDetailResponse>(
+      API_ENDPOINTS.SETTLEMENT.ESCALATE_DISPUTE(id),
+      payload,
+    );
+    return data;
+  },
+
   delete: async (id: string | number): Promise<ISettlementDetailResponse> => {
     const { data } = await API.delete<ISettlementDetailResponse>(
       API_ENDPOINTS.SETTLEMENT.DELETE(id),
@@ -144,5 +166,8 @@ export type SettlementSummaryResult = Awaited<
 >;
 export type SettlementDetailResult = Awaited<
   ReturnType<typeof settlementApi.getById>
+>;
+export type SettlementMyResult = Awaited<
+  ReturnType<typeof settlementApi.getMy>
 >;
 export type SettlementRecord = ISettlement;

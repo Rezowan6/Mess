@@ -2,14 +2,18 @@ import type {
   SettlementConfirmationActionType,
   SettlementConfirmationStatus,
 } from "../types/settlementConfirmation.types";
+import { CONFIRMATION_ACTION } from "@/shared/constants/settlement.constants";
 
-export const SETTLEMENT_CONFIRMATION_ACTIONS = [
-  "mark-paid",
-  "confirm-received",
-  "approve-manager-payment",
-  "reject",
-  "dispute",
+export const SETTLEMENT_CONFIRMATION_REQUEST_ACTIONS = [
+  CONFIRMATION_ACTION.MARK_PAID,
+  CONFIRMATION_ACTION.CONFIRM_RECEIVED,
+  CONFIRMATION_ACTION.APPROVE_MANAGER_PAYMENT,
+  CONFIRMATION_ACTION.REJECT,
+  CONFIRMATION_ACTION.DISPUTE,
 ] as const satisfies readonly SettlementConfirmationActionType[];
+
+export const SETTLEMENT_CONFIRMATION_ACTIONS =
+  SETTLEMENT_CONFIRMATION_REQUEST_ACTIONS;
 
 export const SETTLEMENT_CONFIRMATION_ACTION_LABELS: Record<
   SettlementConfirmationActionType,

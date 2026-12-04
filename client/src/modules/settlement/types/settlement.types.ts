@@ -2,22 +2,21 @@ import {
   PAYMENT_METHODS as SETTLEMENT_PAYMENT_METHODS,
   type PaymentMethod,
 } from "@/shared/constants/paymentMethod";
+import {
+  SETTLEMENT_STATUS,
+  type SettlementAction,
+  type SettlementStatus,
+} from "@/shared/constants/settlement.constants";
 import type { ApiResponse } from "@/shared/types/api.types";
 
 export { SETTLEMENT_PAYMENT_METHODS };
+export { SETTLEMENT_STATUS };
 export type SettlementPaymentMethod = PaymentMethod;
+export type { SettlementAction, SettlementStatus };
 
-export const SETTLEMENT_STATUSES = [
-  "PENDING",
-  "PAID",
-  "AWAITING_CONFIRMATION",
-  "COMPLETED",
-  "CANCELLED",
-  "DISPUTED",
-  "EXPIRED",
-] as const;
+export const SETTLEMENT_STATUSES: readonly SettlementStatus[] =
+  Object.values(SETTLEMENT_STATUS);
 
-export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number];
 
 export const SETTLEMENT_RESOLUTION_OUTCOMES = [
   "VERIFIED_COMPLETED",
@@ -82,7 +81,7 @@ export interface ISettlement {
   resolutionType: SettlementResolutionOutcome | null;
   resolutionReference: string | null;
   // Computed by the server policy for the signed-in user
-  allowedActions?: string[];
+  allowedActions?: SettlementAction[];
   createdAt: string;
   updatedAt: string;
   member?: ISettlementUserSummary;
