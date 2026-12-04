@@ -1,4 +1,8 @@
-import type { SettlementStatus } from "@/shared/constants/settlement.constants";
+import type {
+  SettlementAction,
+  SettlementStatus,
+} from "@/shared/constants/settlement.constants";
+import type { SettlementResolutionOutcome } from "@/modules/settlement/types/settlement.types";
 
 export interface IMealCalculationSummary {
   totalMeal: number;
@@ -26,6 +30,13 @@ export interface IMyProfileSettlement {
   payeeId: number;
   amount: string;
   status: SettlementStatus;
+  attemptNumber: number;
+  previousAttemptId: string | null;
+  rootSettlementId: string | null;
+  resolutionType: SettlementResolutionOutcome | null;
+  paymentProviderSnapshot: string | null;
+  accountLast4: string | null;
+  allowedActions: SettlementAction[];
 }
 
 export interface IMyProfile {
@@ -47,13 +58,20 @@ export interface IMyProfile {
     payerId: number;
     payeeId: number;
     amount: string;
-    status: "AWAITING_CONFIRMATION";
+    status: SettlementStatus;
     payer?: {
       id: number;
       name: string | null;
       email: string;
       avatar: string | null;
     };
+    attemptNumber: number;
+    previousAttemptId: string | null;
+    rootSettlementId: string | null;
+    resolutionType: SettlementResolutionOutcome | null;
+    paymentProviderSnapshot: string | null;
+    accountLast4: string | null;
+    allowedActions: SettlementAction[];
   } | null;
 
   mealSummary: mealSummary;

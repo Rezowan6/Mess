@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { useAuthStore } from "@/modules/auth/store/auth.store";
+import { useMySettlements } from "@/modules/settlement/hooks/useMySettlements";
 import { SETTLEMENT_STATUS } from "@/shared/constants/settlement.constants";
 
 import {
@@ -20,19 +20,69 @@ interface Props {
 }
 
 export const MyProfileSettlementContent = ({ profile }: Props) => {
-  const currentUserId = useAuthStore((store) => store.user?.id);
+  const mySettlements = useMySettlements();
+
+  const authoritativeProfile = useMemo(() => {
+    const records = mySettlements.data?.data ?? [];
+
+    const settlement =
+      profile.settlement &&
+      records.find((record) => String(record.id) === String(profile.settlement?.id));
+    const managerApproval =
+      profile.managerApprovalSettlement &&
+      records.find(
+        (record) =>
+          String(record.id) ===
+          String(profile.managerApprovalSettlement?.id),
+      );
+
+    return {
+      ...profile,
+      settlement: profile.settlement
+        ? {
+            ...profile.settlement,
+            ...(settlement && {
+              status: settlement.status,
+              allowedActions: settlement.allowedActions ?? [],
+              attemptNumber: settlement.attemptNumber,
+              previousAttemptId: settlement.previousAttemptId,
+              rootSettlementId: settlement.rootSettlementId,
+              resolutionType: settlement.resolutionType,
+              paymentProviderSnapshot: settlement.paymentProviderSnapshot,
+              accountLast4: settlement.accountLast4,
+            }),
+          }
+        : null,
+      managerApprovalSettlement: profile.managerApprovalSettlement
+        ? {
+            ...profile.managerApprovalSettlement,
+            ...(managerApproval && {
+              status: managerApproval.status,
+              allowedActions: managerApproval.allowedActions ?? [],
+              attemptNumber: managerApproval.attemptNumber,
+              previousAttemptId: managerApproval.previousAttemptId,
+              rootSettlementId: managerApproval.rootSettlementId,
+              resolutionType: managerApproval.resolutionType,
+              paymentProviderSnapshot: managerApproval.paymentProviderSnapshot,
+              accountLast4: managerApproval.accountLast4,
+            }),
+          }
+        : null,
+    } satisfies IMyProfile;
+  }, [mySettlements.data, profile]);
 
   const state = useMemo(
-    () => getProfileSettlementState(profile, currentUserId),
-    [profile, currentUserId],
+    () => getProfileSettlementState(authoritativeProfile),
+    [authoritativeProfile],
   );
 
-  const bannerConfig = getSettlementBannerConfig(state, profile);
+  const bannerConfig = getSettlementBannerConfig(state, authoritativeProfile);
 
   // A manager payment request counts only while it waits for this member
-  const approval = profile.managerApprovalSettlement;
+  const approval = authoritativeProfile.managerApprovalSettlement;
   const pendingApproval =
-    approval?.status === SETTLEMENT_STATUS.AWAITING_CONFIRMATION
+    approval?.status === SETTLEMENT_STATUS.AWAITING_CONFIRMATION &&
+    approval.allowedActions.includes("ADMIN_APPROVE")
       ? approval
       : null;
 

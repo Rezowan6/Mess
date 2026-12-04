@@ -164,6 +164,8 @@ Do not start the next phase automatically.
 
 ## Phase 1 — Foundation & API Contract (C0)
 
+# Status: COMPLETED
+
 **Scope:** No UI changes.
 
 ### Tasks
@@ -222,6 +224,8 @@ Do not start the next phase automatically.
 ---
 
 ## Phase 2 — My Profile Settlement Integration (C1)
+
+# Status: COMPLETED
 
 **Scope:** My Profile settlement workflow.
 

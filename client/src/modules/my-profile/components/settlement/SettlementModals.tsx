@@ -45,6 +45,7 @@ export const SettlementModals = ({
             : CONFIRMATION_ACTION.MARK_PAID
         }
         initialSettlementId={state.settlementId}
+        allowedActions={state.confirmationActions}
         onClose={onClose}
         onSuccess={onClose}
       />

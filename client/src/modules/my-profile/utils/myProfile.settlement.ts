@@ -4,6 +4,7 @@ import {
 } from "@/shared/constants/settlement.constants";
 
 import type { IMyProfile } from "../types/myProfile.types";
+import type { SettlementConfirmationActionType } from "@/modules/settlement-confirmation/types/settlementConfirmation.types";
 
 export type ProfileSettlementState =
   | { kind: "none" }
@@ -11,24 +12,21 @@ export type ProfileSettlementState =
   | { kind: "disputed" }
   | { kind: "cancelled" }
   | { kind: "can-pay"; hasRecipient: boolean }
-  | { kind: "can-mark-paid"; settlementId: string }
+  | {
+      kind: "can-mark-paid";
+      settlementId: string;
+      confirmationActions: readonly SettlementConfirmationActionType[];
+    }
   | { kind: "waiting-for-payee" }
-  | { kind: "can-confirm"; settlementId: string }
+  | {
+      kind: "can-confirm";
+      settlementId: string;
+      confirmationActions: readonly SettlementConfirmationActionType[];
+    }
   | { kind: "waiting-for-payer" };
 
-type UserId = number | string | null | undefined;
-
-// The id can arrive as a number or a string, so both sides are turned into numbers
-const isSameUser = (a: UserId, b: UserId): boolean =>
-  a !== null && a !== undefined && b !== null && b !== undefined
-    ? Number(a) === Number(b)
-    : false;
-
-// One place decides what the member sees. The rules follow the settlement itself:
-// who the payer is, who the payee is, and where the settlement is in the flow.
 export const getProfileSettlementState = (
   profile: IMyProfile,
-  currentUserId: UserId,
 ): ProfileSettlementState => {
   const { settlement, summary } = profile;
 
@@ -41,19 +39,36 @@ export const getProfileSettlementState = (
       : { kind: "none" };
   }
 
-  const isPayer = isSameUser(settlement.payerId, currentUserId);
-  const isPayee = isSameUser(settlement.payeeId, currentUserId);
+  const actions = settlement.allowedActions ?? [];
+  const includes = (action: (typeof actions)[number]) =>
+    actions.includes(action);
+
+  const mappedConfirmationActions: readonly SettlementConfirmationActionType[] =
+    [
+      ...(includes("MARK_PAID") ? (["mark-paid"] as const) : []),
+      ...(includes("CONFIRM_RECEIVED")
+        ? (["confirm-received"] as const)
+        : []),
+      ...(includes("REJECT") ? (["reject"] as const) : []),
+      ...(includes("DISPUTE") ? (["dispute"] as const) : []),
+      ...(includes("ADMIN_APPROVE")
+        ? (["approve-manager-payment"] as const)
+        : []),
+    ];
 
   switch (settlement.status) {
     case SETTLEMENT_STATUS.COMPLETED:
       return { kind: "completed" };
 
     case SETTLEMENT_STATUS.PENDING:
-      if (isPayer) {
-        return { kind: "can-mark-paid", settlementId: settlement.id };
+      if (includes("MARK_PAID")) {
+        return {
+          kind: "can-mark-paid",
+          settlementId: settlement.id,
+          confirmationActions: mappedConfirmationActions,
+        };
       }
-
-      return isPayee ? { kind: "waiting-for-payer" } : { kind: "none" };
+      return { kind: "waiting-for-payer" };
 
     case SETTLEMENT_STATUS.DISPUTED:
       return { kind: "disputed" };
@@ -62,11 +77,23 @@ export const getProfileSettlementState = (
       return { kind: "cancelled" };
 
     case SETTLEMENT_STATUS.AWAITING_CONFIRMATION:
-      if (isPayee) {
-        return { kind: "can-confirm", settlementId: settlement.id };
+      if (
+        includes("CONFIRM_RECEIVED") ||
+        includes("ADMIN_APPROVE")
+      ) {
+        const canConfirm =
+          mappedConfirmationActions.filter(
+            (action) =>
+              action === "confirm-received" ||
+              action === "approve-manager-payment",
+          );
+        return {
+          kind: "can-confirm",
+          settlementId: settlement.id,
+          confirmationActions: canConfirm,
+        };
       }
-
-      return isPayer ? { kind: "waiting-for-payee" } : { kind: "none" };
+      return { kind: "waiting-for-payee" };
 
     default:
       return { kind: "none" };
