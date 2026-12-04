@@ -118,7 +118,7 @@ export const getSettlementBannerConfig = (
 
     case "can-confirm":
       return {
-        tone: "success",
+        tone: "warning",
         icon: BadgeCheck,
         title: "Payment is waiting for confirmation",
         description: "Confirm that you received the settlement payment.",

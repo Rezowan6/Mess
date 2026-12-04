@@ -198,6 +198,7 @@ class SettlementConfirmationService {
           payeeId: settlement.payeeId,
           actorId: context.userId,
           actorRole: context.role,
+          memberId: settlement.memberId,
           transaction,
         });
         const actorDecision = checkActor(operation.policyAction, policyContext);

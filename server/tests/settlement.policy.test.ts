@@ -290,26 +290,59 @@ test("scenario: manager payer, an admin confirms even when the admin is not a pa
   assert.equal(checkActor("REJECT", memberPayee).allowed, true);
 });
 
-test("scenario: manager payer, a member cannot confirm", () => {
-  // The member is the payee
+test("scenario: manager pays another member, that member can confirm or reject", () => {
+  const memberPayee = managerPays({
+    actorId: 10,
+    actorRole: "member",
+    memberId: 10,
+    payeeId: 10,
+  });
+
+  assert.equal(checkActor("CONFIRM_RECEIVED", memberPayee).allowed, true);
+
+  assert.equal(checkActor("REJECT", memberPayee).allowed, true);
+
+  assert.equal(checkActor("DISPUTE", memberPayee).allowed, true);
+});
+
+test("scenario: manager pays another member, unrelated member cannot confirm", () => {
+  const outsider = managerPays({
+    actorId: 11,
+    actorRole: "member",
+    memberId: 10,
+    payeeId: 10,
+  });
+
+  assert.equal(codeOf(checkActor("CONFIRM_RECEIVED", outsider)), "NOT_A_PARTY");
+
+  assert.equal(codeOf(checkActor("REJECT", outsider)), "NOT_A_PARTY");
+
+  assert.equal(codeOf(checkActor("DISPUTE", outsider)), "NOT_A_PARTY");
+});
+
+test("scenario: manager pays their own settlement, only admin can confirm", () => {
+  const managerOwnPayment = managerPays({
+    actorId: 30,
+    actorRole: "admin",
+    memberId: 20,
+    payerId: 20,
+  });
+
+  assert.equal(checkActor("CONFIRM_RECEIVED", managerOwnPayment).allowed, true);
+
   assert.equal(
     codeOf(
       checkActor(
         "CONFIRM_RECEIVED",
-        managerPays({ actorId: 10, actorRole: "member", payeeId: 10 }),
+        managerPays({
+          actorId: 20,
+          actorRole: "manager",
+          memberId: 20,
+          payerId: 20,
+        }),
       ),
     ),
-    "ADMIN_REQUIRED",
-  );
-  // The member is an outsider
-  assert.equal(
-    codeOf(
-      checkActor(
-        "CONFIRM_RECEIVED",
-        managerPays({ actorId: 10, actorRole: "member" }),
-      ),
-    ),
-    "ADMIN_REQUIRED",
+    "SELF_CONFIRMATION_NOT_ALLOWED",
   );
 });
 

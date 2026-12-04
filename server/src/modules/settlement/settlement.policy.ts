@@ -214,6 +214,12 @@ export interface ISettlementPolicyContext {
   newAttempt?: INewAttemptFacts;
 }
 
+export const requiresAdminConfirmationForSettlement = (
+  context: Pick<ISettlementPolicyContext, "payerRole" | "payerId" | "memberId">,
+): boolean =>
+  requiresAdminConfirmation(context.payerRole) &&
+  context.memberId === context.payerId;
+
 const isManagerOrAdmin = (role: MemberShipRole): boolean =>
   role === ROLE_ADMIN || role === ROLE_MANAGER;
 
@@ -234,12 +240,12 @@ const checkConfirmationAuthority = (
     );
   }
 
-  if (requiresAdminConfirmation(payerRole)) {
+  if (requiresAdminConfirmationForSettlement(context)) {
     return actorRole === ROLE_ADMIN
       ? ALLOWED
       : denied(
           "ADMIN_REQUIRED",
-          "Only an admin can confirm a payment made by a manager.",
+          "Only an admin can confirm a manager's own payment.",
         );
   }
 
@@ -347,10 +353,10 @@ export const checkActor = (
           "Only an admin can approve this payment.",
         );
       }
-      if (!requiresAdminConfirmation(payerRole)) {
+      if (!requiresAdminConfirmationForSettlement(context)) {
         return denied(
           "ROLE_NOT_ALLOWED",
-          "Admin approval applies only to a payment made by a manager.",
+          "Admin approval applies only to a manager's own payment.",
         );
       }
       return checkConfirmationAuthority(context);
