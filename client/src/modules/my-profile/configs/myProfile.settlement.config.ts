@@ -1,7 +1,7 @@
 import type { ProfileSettlementState } from "../utils/myProfile.settlement";
 
 export type ProfileSettlementModal =
-  "pay" | "mark-paid" | "confirm" | "admin-approval";
+  "pay" | "mark-paid" | "confirm" | "admin-approval" | "escalate";
 
 // The modal that each settlement state is allowed to open.
 // Anything that is not listed here can open no modal.

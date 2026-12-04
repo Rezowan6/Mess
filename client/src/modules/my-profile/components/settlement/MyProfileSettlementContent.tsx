@@ -90,6 +90,9 @@ export const MyProfileSettlementContent = ({ profile }: Props) => {
 
   const allowedModals: ProfileSettlementModal[] = [
     ...(stateModal ? [stateModal] : []),
+    ...(state.kind === "disputed" && state.canEscalate
+      ? (["escalate"] as const)
+      : []),
     ...(pendingApproval ? (["admin-approval"] as const) : []),
   ];
 

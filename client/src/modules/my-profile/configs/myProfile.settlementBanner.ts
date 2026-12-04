@@ -60,6 +60,15 @@ export const getSettlementBannerConfig = (
         description: "This settlement has been disputed and requires review.",
         // Shown as PENDING, as before
         status: SETTLEMENT_STATUS.PENDING,
+        ...(state.canEscalate
+          ? {
+              action: {
+                label: "Escalate",
+                variant: "premium" as const,
+                modal: "escalate" as const,
+              },
+            }
+          : {}),
       };
 
     case "can-pay":

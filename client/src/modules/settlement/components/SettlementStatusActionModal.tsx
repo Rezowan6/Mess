@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Input } from "@/shared/components/ui/Input";
@@ -8,6 +8,7 @@ import { Textarea } from "@/shared/components/ui/Textarea";
 
 import { useCancelSettlement } from "../hooks/useCancelSettlement";
 import { useResolveSettlementDispute } from "../hooks/useResolveSettlementDispute";
+import { useEscalateSettlementDispute } from "../hooks/useEscalateSettlementDispute";
 import type {
   ISettlement,
   SettlementResolutionOutcome,
@@ -48,18 +49,33 @@ export const SettlementStatusActionModal = ({
 
   const cancelMutation = useCancelSettlement();
   const resolveMutation = useResolveSettlementDispute();
+  const escalateMutation = useEscalateSettlementDispute();
 
-  const isPending = cancelMutation.isPending || resolveMutation.isPending;
+  const isPending =
+    cancelMutation.isPending ||
+    resolveMutation.isPending ||
+    escalateMutation.isPending;
 
-  useEffect(() => {
-    if (settlement && mode) {
-      setReason("");
-      setReference("");
-      setOutcome("VERIFIED_COMPLETED");
-    }
-  }, [settlement, mode]);
+  const referenceRequired =
+    mode === "resolve" &&
+    (outcome === "VERIFIED_COMPLETED" ||
+      outcome === "REFUNDED_OR_REVERSED");
+
+  const reasonLabel =
+    mode === "escalate"
+      ? "Escalation reason"
+      : mode === "resolve"
+        ? "Resolution reason"
+        : "Cancellation reason";
 
   if (!settlement || !mode) return null;
+
+  const handleClose = () => {
+    setReason("");
+    setReference("");
+    setOutcome("VERIFIED_COMPLETED");
+    onClose();
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,13 +90,25 @@ export const SettlementStatusActionModal = ({
           id: settlement.id,
           reason: normalizedReason,
         },
-        { onSuccess: onClose },
+        { onSuccess: handleClose },
       );
 
       return;
     }
 
-    // The server decides when a reference is required and says so in its error
+    if (mode === "escalate") {
+      escalateMutation.mutate(
+        {
+          id: settlement.id,
+          reason: normalizedReason,
+        },
+        { onSuccess: handleClose },
+      );
+      return;
+    }
+
+    if (referenceRequired && !reference.trim()) return;
+
     resolveMutation.mutate(
       {
         id: settlement.id,
@@ -88,18 +116,20 @@ export const SettlementStatusActionModal = ({
         reason: normalizedReason,
         reference: reference.trim(),
       },
-      { onSuccess: onClose },
+      { onSuccess: handleClose },
     );
   };
 
   return (
     <Modal
       isOpen={Boolean(settlement && mode)}
-      onClose={onClose}
+      onClose={handleClose}
       title={
         mode === "cancel"
           ? `Cancel Settlement #${settlement.id}`
-          : `Resolve Settlement #${settlement.id}`
+          : mode === "escalate"
+            ? `Escalate Settlement #${settlement.id}`
+            : `Resolve Settlement #${settlement.id}`
       }
       size="md"
     >
@@ -116,8 +146,18 @@ export const SettlementStatusActionModal = ({
             />
 
             <Input
-              label="Evidence reference"
-              placeholder="Transaction or refund reference (required when money moved)"
+              label={
+                referenceRequired
+                  ? "Evidence reference (required)"
+                  : "Evidence reference (optional)"
+              }
+              placeholder={
+                referenceRequired
+                  ? "Transaction or refund reference"
+                  : "Transaction or refund reference"
+              }
+              required={referenceRequired}
+              aria-invalid={referenceRequired && !reference.trim()}
               autoComplete="off"
               maxLength={150}
               value={reference}
@@ -127,7 +167,7 @@ export const SettlementStatusActionModal = ({
         )}
 
         <Textarea
-          label="Reason"
+          label={reasonLabel}
           rows={4}
           maxLength={2000}
           value={reason}
@@ -135,7 +175,9 @@ export const SettlementStatusActionModal = ({
           placeholder={
             mode === "cancel"
               ? "Explain why this settlement is being cancelled..."
-              : "Explain the dispute resolution..."
+              : mode === "escalate"
+                ? "Explain why this disputed settlement needs escalation..."
+                : "Explain the dispute resolution..."
           }
         />
 
@@ -144,7 +186,7 @@ export const SettlementStatusActionModal = ({
             type="button"
             variant="error"
             disabled={isPending}
-            onClick={onClose}
+            onClick={handleClose}
           >
             Close
           </Button>
@@ -153,9 +195,17 @@ export const SettlementStatusActionModal = ({
             type="submit"
             variant="primary"
             loading={isPending}
-            disabled={!reason.trim() || isPending}
+            disabled={
+              !reason.trim() ||
+              isPending ||
+              (referenceRequired && !reference.trim())
+            }
           >
-            {mode === "cancel" ? "Cancel Settlement" : "Resolve Dispute"}
+            {mode === "cancel"
+              ? "Cancel Settlement"
+              : mode === "escalate"
+                ? "Escalate Dispute"
+                : "Resolve Dispute"}
           </Button>
         </div>
       </form>

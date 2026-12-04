@@ -1,10 +1,14 @@
-import { Ban, Pencil, RotateCcw, Scale } from "lucide-react";
+import { Ban, Pencil, RotateCcw, Scale, AlertTriangle } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/Button";
 
 import type { ISettlement } from "../types/settlement.types";
 
-export type SettlementActionMode = "cancel" | "resolve" | "new-attempt";
+export type SettlementActionMode =
+  | "cancel"
+  | "resolve"
+  | "escalate"
+  | "new-attempt";
 
 interface Props {
   settlement: ISettlement;
@@ -22,6 +26,7 @@ export const SettlementActions = ({
   const canUpdate = actions.includes("UPDATE");
   const canCancel = actions.includes("CANCEL");
   const canResolve = actions.includes("RESOLVE_DISPUTE");
+  const canEscalate = actions.includes("ESCALATE_DISPUTE");
   // New attempt: cancelled + no active slot — server still decides; UI hint
   const canNewAttempt =
     settlement.status === "CANCELLED" &&
@@ -29,7 +34,13 @@ export const SettlementActions = ({
       settlement.resolutionType === "REFUNDED_OR_REVERSED" ||
       settlement.resolutionType === null);
 
-  if (!canUpdate && !canCancel && !canResolve && !canNewAttempt) {
+  if (
+    !canUpdate &&
+    !canCancel &&
+    !canResolve &&
+    !canEscalate &&
+    !canNewAttempt
+  ) {
     return null;
   }
 
@@ -66,6 +77,18 @@ export const SettlementActions = ({
           aria-label="Resolve dispute"
           leftIcon={<Scale size={16} />}
           onClick={() => onStatusAction(settlement, "resolve")}
+        />
+      )}
+
+      {canEscalate && (
+        <Button
+          type="button"
+          variant="ghost"
+          tooltip="Escalate dispute"
+          aria-label="Escalate dispute"
+          className="text-theme-warning"
+          leftIcon={<AlertTriangle size={16} />}
+          onClick={() => onStatusAction(settlement, "escalate")}
         />
       )}
 

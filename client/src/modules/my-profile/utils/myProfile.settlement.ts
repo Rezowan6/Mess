@@ -9,7 +9,12 @@ import type { SettlementConfirmationActionType } from "@/modules/settlement-conf
 export type ProfileSettlementState =
   | { kind: "none" }
   | { kind: "completed" }
-  | { kind: "disputed" }
+  | {
+      kind: "disputed";
+      settlementId: string;
+      canEscalate: boolean;
+      canResolve: boolean;
+    }
   | { kind: "cancelled" }
   | { kind: "can-pay"; hasRecipient: boolean }
   | {
@@ -71,7 +76,12 @@ export const getProfileSettlementState = (
       return { kind: "waiting-for-payer" };
 
     case SETTLEMENT_STATUS.DISPUTED:
-      return { kind: "disputed" };
+      return {
+        kind: "disputed",
+        settlementId: settlement.id,
+        canEscalate: includes("ESCALATE_DISPUTE"),
+        canResolve: includes("RESOLVE_DISPUTE"),
+      };
 
     case SETTLEMENT_STATUS.CANCELLED:
       return { kind: "cancelled" };

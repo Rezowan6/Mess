@@ -306,6 +306,8 @@ The Server's `allowedActions` must determine action visibility.
 
 ## Phase 4 — Dispute & Escalation Workflow (C3)
 
+# Status: COMPLETED
+
 ### Tasks
 
 1. Integrate `POST /settlements/:id/escalate-dispute`.
