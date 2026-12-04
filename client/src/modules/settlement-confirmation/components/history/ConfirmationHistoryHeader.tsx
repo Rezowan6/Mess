@@ -2,6 +2,7 @@ import { Badge } from "@/shared/components/ui/Badge";
 import { formatDateTime } from "@/shared/utils/time";
 
 import type { ISettlementConfirmationRecord } from "../../types/settlementConfirmation.types";
+import { formatTaka } from "@/shared/utils/format.utils";
 import {
   formatSettlementConfirmationAction,
   getSettlementConfirmationActionVariant,
@@ -30,6 +31,13 @@ export const ConfirmationHistoryHeader = ({ latest, count }: Props) => (
         <span aria-hidden="true">·</span>
         <span>Last activity {formatDateTime(latest.createdAt)}</span>
       </p>
+      {latest.settlement && (
+        <p className="mt-2 text-xs text-theme-text-muted">
+          Attempt {latest.settlement.attemptNumber} ·{" "}
+          {formatTaka(Number(latest.settlement.amount))} ·{" "}
+          {latest.settlement.status}
+        </p>
+      )}
     </div>
 
     <Badge

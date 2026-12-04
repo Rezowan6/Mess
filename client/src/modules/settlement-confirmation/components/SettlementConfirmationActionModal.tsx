@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, CircleAlert, ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/Button";
@@ -8,9 +8,12 @@ import { Input } from "@/shared/components/ui/Input";
 import { Modal } from "@/shared/components/ui/Modal";
 import { Textarea } from "@/shared/components/ui/Textarea";
 import { cn } from "@/shared/utils/cn";
+import { useMySettlements } from "@/modules/settlement/hooks/useMySettlements";
+import {
+  type SettlementAction,
+} from "@/shared/constants/settlement.constants";
 
 import {
-  SETTLEMENT_CONFIRMATION_ACTIONS,
   SETTLEMENT_CONFIRMATION_ACTION_LABELS,
 } from "../configs/settlementConfirmation.config";
 import { useSubmitSettlementConfirmationAction } from "../hooks/useSubmitSettlementConfirmationAction";
@@ -30,6 +33,7 @@ interface Props {
   initialAction?: SettlementConfirmationActionType;
   initialSettlementId?: string | null;
   allowedActions?: readonly SettlementConfirmationActionType[];
+  settlementAllowedActions?: readonly SettlementAction[];
   onSuccess: (settlementId: string) => void;
 }
 
@@ -51,13 +55,89 @@ const ACTION_DESCRIPTIONS: Record<SettlementConfirmationActionType, string> = {
 export const SettlementConfirmationActionModal = ({
   isOpen,
   onClose,
-  initialAction = "mark-paid",
+  initialAction,
   initialSettlementId = null,
-  allowedActions = SETTLEMENT_CONFIRMATION_ACTIONS,
+  allowedActions,
+  settlementAllowedActions,
   onSuccess,
 }: Props) => {
-  const [action, setAction] =
-    useState<SettlementConfirmationActionType>(initialAction);
+  const mySettlements = useMySettlements();
+  const authoritativeActions = useMemo(() => {
+    if (!initialSettlementId) {
+      return settlementAllowedActions ?? allowedActions ?? [];
+    }
+
+    const record = mySettlements.data?.data.find(
+      (item) => String(item.id) === String(initialSettlementId),
+    );
+    if (record?.allowedActions) {
+      return record.allowedActions;
+    }
+
+    return settlementAllowedActions ?? allowedActions ?? [];
+  }, [
+    allowedActions,
+    initialSettlementId,
+    mySettlements.data,
+    settlementAllowedActions,
+  ]);
+
+  const effectiveAllowedActions = useMemo<
+    readonly SettlementConfirmationActionType[]
+  >(() => {
+    if (!initialSettlementId && allowedActions) {
+      return allowedActions;
+    }
+
+    const requestActions: SettlementConfirmationActionType[] = [];
+    const serverActions = authoritativeActions as readonly (
+      | SettlementAction
+      | SettlementConfirmationActionType
+    )[];
+
+    for (const serverAction of serverActions) {
+      switch (serverAction) {
+        case "MARK_PAID":
+        case "mark-paid":
+          if (!requestActions.includes("mark-paid"))
+            requestActions.push("mark-paid");
+          break;
+        case "CONFIRM_RECEIVED":
+        case "confirm-received":
+          if (!requestActions.includes("confirm-received"))
+            requestActions.push("confirm-received");
+          break;
+        case "ADMIN_APPROVE":
+        case "approve-manager-payment":
+          if (!requestActions.includes("approve-manager-payment"))
+            requestActions.push("approve-manager-payment");
+          break;
+        case "REJECT":
+        case "reject":
+          if (!requestActions.includes("reject"))
+            requestActions.push("reject");
+          break;
+        case "DISPUTE":
+        case "dispute":
+          if (!requestActions.includes("dispute"))
+            requestActions.push("dispute");
+          break;
+      }
+    }
+
+    return requestActions;
+  }, [allowedActions, authoritativeActions, initialSettlementId]);
+
+  const [actionOverride, setActionOverride] =
+    useState<SettlementConfirmationActionType | null>(null);
+  const action =
+    actionOverride &&
+    effectiveAllowedActions.includes(actionOverride)
+      ? actionOverride
+      : initialAction &&
+          effectiveAllowedActions.includes(initialAction)
+        ? initialAction
+        : effectiveAllowedActions[0] ?? null;
   const submitMutation = useSubmitSettlementConfirmationAction();
   const form = useForm<SettlementConfirmationActionFormValues>({
     resolver: zodResolver(settlementConfirmationActionSchema),
@@ -74,6 +154,13 @@ export const SettlementConfirmationActionModal = ({
   }, [form, initialSettlementId, isOpen]);
 
   const handleSubmit = (values: SettlementConfirmationActionFormValues) => {
+    if (!action) {
+      form.setError("settlementId", {
+        type: "required",
+        message: "No authorized settlement action is available.",
+      });
+      return;
+    }
     const settlementId = (initialSettlementId ?? values.settlementId).trim();
     const payload: ISettlementConfirmationActionPayload =
       action === "mark-paid"
@@ -138,6 +225,7 @@ export const SettlementConfirmationActionModal = ({
           </div>
         </div>
 
+        {effectiveAllowedActions.length > 1 && (
         <section className="space-y-2.5">
           <div>
             <h3 className="text-sm font-semibold text-theme-text">
@@ -149,7 +237,7 @@ export const SettlementConfirmationActionModal = ({
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-            {allowedActions.map((value) => {
+            {effectiveAllowedActions.map((value) => {
               const selected = action === value;
               const destructive = value === "reject" || value === "dispute";
 
@@ -160,7 +248,7 @@ export const SettlementConfirmationActionModal = ({
                   disabled={isPending}
                   aria-pressed={selected}
                   onClick={() => {
-                    setAction(value);
+                    setActionOverride(value);
                     form.clearErrors();
                   }}
                   className={cn(
@@ -201,6 +289,7 @@ export const SettlementConfirmationActionModal = ({
             })}
           </div>
         </section>
+        )}
 
         <section className="space-y-4 border-t border-theme-border pt-4">
           <div>
@@ -301,9 +390,11 @@ export const SettlementConfirmationActionModal = ({
             type="submit"
             variant="success"
             loading={isPending}
-            disabled={isPending}
+            disabled={isPending || !action}
           >
-            {SETTLEMENT_CONFIRMATION_ACTION_LABELS[action]}
+            {action
+              ? SETTLEMENT_CONFIRMATION_ACTION_LABELS[action]
+              : "No authorized action"}
           </Button>
         </div>
       </form>

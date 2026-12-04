@@ -22,14 +22,20 @@ export const getSettlementConfirmationColumns = ({
     title: "Settlement",
     sticky: true,
     render: (record) => (
-      <button
-        type="button"
-        onClick={() => onViewHistory(record.settlementId)}
-        aria-label={`View confirmation history for ${record.user?.name ?? "member"}`}
-        className="inline-flex rounded-theme-md text-left transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-brand focus-visible:ring-offset-2"
-      >
-        <MemberAvatar name={record.user?.name} avatar={record.user?.avatar} />
-      </button>
+      <div className="flex min-w-0 items-center gap-2">
+        <MemberAvatar
+          name={record.user?.name ?? record.settlement?.member?.name}
+          avatar={record.user?.avatar ?? record.settlement?.member?.avatar}
+        />
+        <button
+          type="button"
+          onClick={() => onViewHistory(record.settlementId)}
+          aria-label={`View confirmation history for Settlement #${record.settlementId}`}
+          className="truncate rounded-theme-md text-left text-sm font-semibold text-theme-brand transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-brand focus-visible:ring-offset-2"
+        >
+          #{record.settlementId}
+        </button>
+      </div>
     ),
   },
   {

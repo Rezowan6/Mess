@@ -271,6 +271,8 @@ The Server's `allowedActions` must determine action visibility.
 
 ## Phase 3 — Confirmation Workflow (C2)
 
+# Status: COMPLETED
+
 ### Tasks
 
 1. Remove the default all-actions behavior from `SettlementConfirmationActionModal`.

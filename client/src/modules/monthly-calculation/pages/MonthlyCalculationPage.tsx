@@ -15,6 +15,7 @@ import { Calendar, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
+import { useMySettlements } from "@/modules/settlement/hooks/useMySettlements";
 
 export const MonthlyCalculationPage = () => {
   const [isSoldProductModalOpen, setIsSoldProductModalOpen] = useState(false);
@@ -28,6 +29,10 @@ export const MonthlyCalculationPage = () => {
   const { isClosed, isOpen, isLoading, isStatusKnown } = useMealSessionStatus();
 
   const { can } = useRBAC();
+  const mySettlements = useMySettlements();
+  const selectedConfirmationSettlement = mySettlements.data?.data.find(
+    (settlement) => String(settlement.id) === String(selectedConfirmationId),
+  );
 
   const { data: soldProductData, isPending: isSoldProductPending } =
     useSoldProduct();
@@ -118,6 +123,9 @@ export const MonthlyCalculationPage = () => {
         isOpen={Boolean(selectedConfirmationId)}
         initialAction="confirm-received"
         initialSettlementId={selectedConfirmationId}
+        settlementAllowedActions={
+          selectedConfirmationSettlement?.allowedActions
+        }
         onClose={() => setSelectedConfirmationId(null)}
         onSuccess={() => setSelectedConfirmationId(null)}
       />

@@ -39,6 +39,14 @@ export const ConfirmationTimelineItem = ({ record, isLatest }: Props) => {
               name={record.user?.name}
               avatar={record.user?.avatar}
             />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-theme-text">
+                {record.user?.name ?? "Unknown actor"}
+              </p>
+              <p className="text-xs text-theme-text-muted">
+                Settlement #{record.settlementId}
+              </p>
+            </div>
           </div>
 
           <time
