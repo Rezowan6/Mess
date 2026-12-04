@@ -140,11 +140,12 @@ export const getSettlementBannerConfig = (
         // Shown as PENDING, as before
         status: SETTLEMENT_STATUS.PENDING,
         action:
-          profile.summary.status === CALCULATION_STATUS.PAYABLE
+          profile.summary.status === CALCULATION_STATUS.PAYABLE &&
+          state.canNewAttempt
             ? {
                 label: "Pay Again",
                 variant: "pay",
-                modal: "pay",
+                modal: "new-attempt",
                 disabled: !profile.settlementRecipientId,
               }
             : undefined,

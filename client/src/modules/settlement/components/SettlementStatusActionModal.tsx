@@ -9,6 +9,7 @@ import { Textarea } from "@/shared/components/ui/Textarea";
 import { useCancelSettlement } from "../hooks/useCancelSettlement";
 import { useResolveSettlementDispute } from "../hooks/useResolveSettlementDispute";
 import { useEscalateSettlementDispute } from "../hooks/useEscalateSettlementDispute";
+import { useCreateNewSettlementAttempt } from "../hooks/useCreateNewSettlementAttempt";
 import type {
   ISettlement,
   SettlementResolutionOutcome,
@@ -18,6 +19,7 @@ import type { SettlementActionMode } from "./SettlementActions";
 interface Props {
   settlement: ISettlement | null;
   mode: SettlementActionMode | null;
+  idempotencyKey?: string;
   onClose: () => void;
 }
 
@@ -40,6 +42,7 @@ const OUTCOME_OPTIONS: { label: string; value: SettlementResolutionOutcome }[] =
 export const SettlementStatusActionModal = ({
   settlement,
   mode,
+  idempotencyKey,
   onClose,
 }: Props) => {
   const [reason, setReason] = useState("");
@@ -50,11 +53,13 @@ export const SettlementStatusActionModal = ({
   const cancelMutation = useCancelSettlement();
   const resolveMutation = useResolveSettlementDispute();
   const escalateMutation = useEscalateSettlementDispute();
+  const newAttemptMutation = useCreateNewSettlementAttempt();
 
   const isPending =
     cancelMutation.isPending ||
     resolveMutation.isPending ||
-    escalateMutation.isPending;
+    escalateMutation.isPending ||
+    newAttemptMutation.isPending;
 
   const referenceRequired =
     mode === "resolve" &&
@@ -82,7 +87,7 @@ export const SettlementStatusActionModal = ({
 
     const normalizedReason = reason.trim();
 
-    if (!normalizedReason || normalizedReason.length > 2000) return;
+    if (mode !== "new-attempt" && (!normalizedReason || normalizedReason.length > 2000)) return;
 
     if (mode === "cancel") {
       cancelMutation.mutate(
@@ -93,6 +98,15 @@ export const SettlementStatusActionModal = ({
         { onSuccess: handleClose },
       );
 
+      return;
+    }
+
+    if (mode === "new-attempt") {
+      if (!idempotencyKey) return;
+      newAttemptMutation.mutate(
+        { settlementId: settlement.id, idempotencyKey },
+        { onSuccess: handleClose },
+      );
       return;
     }
 
@@ -127,6 +141,8 @@ export const SettlementStatusActionModal = ({
       title={
         mode === "cancel"
           ? `Cancel Settlement #${settlement.id}`
+          : mode === "new-attempt"
+            ? `Create New Attempt #${settlement.id}`
           : mode === "escalate"
             ? `Escalate Settlement #${settlement.id}`
             : `Resolve Settlement #${settlement.id}`
@@ -134,6 +150,12 @@ export const SettlementStatusActionModal = ({
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {mode === "new-attempt" && (
+          <p className="rounded-theme-md border border-theme-border bg-theme-surface-hover p-3 text-sm text-theme-text-muted">
+            Create a new active settlement attempt for this settlement chain.
+          </p>
+        )}
+
         {mode === "resolve" && (
           <>
             <Select
@@ -166,8 +188,9 @@ export const SettlementStatusActionModal = ({
           </>
         )}
 
-        <Textarea
-          label={reasonLabel}
+        {mode !== "new-attempt" && (
+          <Textarea
+            label={reasonLabel}
           rows={4}
           maxLength={2000}
           value={reason}
@@ -179,7 +202,8 @@ export const SettlementStatusActionModal = ({
                 ? "Explain why this disputed settlement needs escalation..."
                 : "Explain the dispute resolution..."
           }
-        />
+          />
+        )}
 
         <div className="flex justify-end gap-2">
           <Button
@@ -196,13 +220,16 @@ export const SettlementStatusActionModal = ({
             variant="primary"
             loading={isPending}
             disabled={
-              !reason.trim() ||
+              (mode !== "new-attempt" && !reason.trim()) ||
               isPending ||
+              (mode === "new-attempt" && !idempotencyKey) ||
               (referenceRequired && !reference.trim())
             }
           >
             {mode === "cancel"
               ? "Cancel Settlement"
+              : mode === "new-attempt"
+                ? "Create New Attempt"
               : mode === "escalate"
                 ? "Escalate Dispute"
                 : "Resolve Dispute"}

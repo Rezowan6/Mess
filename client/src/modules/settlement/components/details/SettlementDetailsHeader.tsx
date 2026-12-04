@@ -30,6 +30,9 @@ export const SettlementDetailsHeader = ({ settlement }: Props) => (
         <span>{getSettlementPeriod(settlement)}</span>
         <span aria-hidden="true">·</span>
         <span>{getDirectionLabel(settlement)}</span>
+        <Badge size="sm" variant="soft-secondary">
+          Attempt {settlement.attemptNumber}
+        </Badge>
       </p>
     </div>
 

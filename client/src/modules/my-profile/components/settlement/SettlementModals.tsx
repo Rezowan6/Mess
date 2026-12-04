@@ -13,6 +13,9 @@ import { Textarea } from "@/shared/components/ui/Textarea";
 import { Button } from "@/shared/components/ui/Button";
 import { useState, type FormEvent } from "react";
 import { useEscalateSettlementDispute } from "@/modules/settlement/hooks/useEscalateSettlementDispute";
+import { useCreateNewSettlementAttempt } from "@/modules/settlement/hooks/useCreateNewSettlementAttempt";
+import { createSettlementIdempotencyKey } from "@/modules/settlement/utils/settlement.idempotency";
+import { useSubmitSettlementConfirmationAction } from "@/modules/settlement-confirmation/hooks/useSubmitSettlementConfirmationAction";
 
 interface Props {
   profile: IMyProfile;
@@ -22,6 +25,84 @@ interface Props {
   activeModal: ProfileSettlementModal | null;
   onClose: () => void;
 }
+
+const NewAttemptModal = ({
+  settlementId,
+  isOpen,
+  onClose,
+}: {
+  settlementId: string;
+  isOpen: boolean;
+  onClose: () => void;
+}) => {
+  const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
+  const createMutation = useCreateNewSettlementAttempt();
+  const confirmationMutation = useSubmitSettlementConfirmationAction();
+  const isPending =
+    createMutation.isPending || confirmationMutation.isPending;
+
+  const handleSubmit = () => {
+    const key =
+      idempotencyKey ??
+      createSettlementIdempotencyKey(`new-attempt:${settlementId}`);
+    if (!idempotencyKey) setIdempotencyKey(key);
+
+    createMutation.mutate(
+      { settlementId, idempotencyKey: key },
+      {
+        onSuccess: (response) => {
+          confirmationMutation.mutate(
+            {
+              settlementId: response.data.id,
+              action: "mark-paid",
+              payload: { note: "Payment marked paid after a new attempt." },
+            },
+            {
+              onSuccess: () => {
+                setIdempotencyKey(null);
+                onClose();
+              },
+            },
+          );
+        },
+      },
+    );
+  };
+
+  const handleClose = () => {
+    setIdempotencyKey(null);
+    onClose();
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={`Create New Attempt #${settlementId}`}
+      size="md"
+    >
+      <div className="space-y-4">
+        <p className="rounded-theme-md border border-theme-border bg-theme-surface-hover p-3 text-sm text-theme-text-muted">
+          Create a replacement settlement attempt and mark the new payment as paid.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="error" onClick={handleClose}>
+            Close
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            loading={isPending}
+            disabled={isPending}
+            onClick={handleSubmit}
+          >
+            Pay Again
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
 
 const DisputeEscalationModal = ({
   settlementId,
@@ -92,11 +173,19 @@ export const SettlementModals = ({
   onClose,
 }: Props) => (
   <>
-    {(state.kind === "can-pay" || state.kind === "cancelled") && (
+    {state.kind === "can-pay" && (
       <MemberSettlementRequestModal
         isOpen={activeModal === "pay"}
         onClose={onClose}
         profile={profile}
+      />
+    )}
+
+    {state.kind === "cancelled" && state.canNewAttempt && (
+      <NewAttemptModal
+        settlementId={state.settlementId}
+        isOpen={activeModal === "new-attempt"}
+        onClose={onClose}
       />
     )}
 

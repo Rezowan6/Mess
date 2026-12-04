@@ -15,7 +15,11 @@ export type ProfileSettlementState =
       canEscalate: boolean;
       canResolve: boolean;
     }
-  | { kind: "cancelled" }
+  | {
+      kind: "cancelled";
+      settlementId: string;
+      canNewAttempt: boolean;
+    }
   | { kind: "can-pay"; hasRecipient: boolean }
   | {
       kind: "can-mark-paid";
@@ -84,7 +88,11 @@ export const getProfileSettlementState = (
       };
 
     case SETTLEMENT_STATUS.CANCELLED:
-      return { kind: "cancelled" };
+      return {
+        kind: "cancelled",
+        settlementId: settlement.id,
+        canNewAttempt: includes("NEW_ATTEMPT"),
+      };
 
     case SETTLEMENT_STATUS.AWAITING_CONFIRMATION:
       if (

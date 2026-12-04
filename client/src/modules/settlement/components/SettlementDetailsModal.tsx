@@ -15,10 +15,15 @@ import { SettlementTimeline } from "./details/SettlementTimeline";
 
 interface Props {
   settlement: ISettlement | null;
+  onNavigateAttempt?: (settlementId: string) => void;
   onClose: () => void;
 }
 
-export const SettlementDetailsModal = ({ settlement, onClose }: Props) => {
+export const SettlementDetailsModal = ({
+  settlement,
+  onNavigateAttempt,
+  onClose,
+}: Props) => {
   if (!settlement) return null;
 
   return (
@@ -46,7 +51,10 @@ export const SettlementDetailsModal = ({ settlement, onClose }: Props) => {
         </DetailSection>
 
         <DetailSection title="Activity" icon={<History />}>
-          <SettlementTimeline settlement={settlement} />
+          <SettlementTimeline
+            settlement={settlement}
+            onNavigateAttempt={onNavigateAttempt}
+          />
         </DetailSection>
 
         <SettlementSnapshot settlement={settlement} />

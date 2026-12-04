@@ -44,12 +44,20 @@ export const getSettlementColumns = ({
     title: "Member",
     sticky: true,
     render: (settlement) => (
-      <span onClick={() => onView(settlement)}>
+      <button
+        type="button"
+        onClick={() => onView(settlement)}
+        className="flex items-center gap-2 rounded-theme-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-brand"
+        aria-label={`View Settlement #${settlement.id}`}
+      >
         <MemberAvatar
           name={settlement.member?.name}
           avatar={settlement.member?.avatar}
         />
-      </span>
+        <Badge size="sm" variant="soft-secondary">
+          Attempt {settlement.attemptNumber}
+        </Badge>
+      </button>
     ),
   },
   {

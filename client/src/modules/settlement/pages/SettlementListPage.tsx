@@ -20,7 +20,8 @@ import {
 
 import { SettlementFormModal } from "../components/AddSettlementModal";
 
-import { useCreateNewSettlementAttempt } from "../hooks/useCreateNewSettlementAttempt";
+import { createSettlementIdempotencyKey } from "../utils/settlement.idempotency";
+import { settlementApi } from "../api/settlement.api";
 
 export const SettlementListPage = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
@@ -36,9 +37,8 @@ export const SettlementListPage = () => {
   const [statusAction, setStatusAction] = useState<{
     settlement: ISettlement;
     mode: SettlementActionMode;
+    idempotencyKey?: string;
   } | null>(null);
-
-  const createNewAttemptMutation = useCreateNewSettlementAttempt();
 
   const queryParams = useMemo(
     () => toSettlementQueryParams(filters, page, search),
@@ -68,7 +68,13 @@ export const SettlementListPage = () => {
     onView: setViewingSettlement,
     onStatusAction: (settlement, mode) => {
       if (mode === "new-attempt") {
-        createNewAttemptMutation.mutate(settlement.id);
+        setStatusAction({
+          settlement,
+          mode,
+          idempotencyKey: createSettlementIdempotencyKey(
+            `new-attempt:${settlement.id}`,
+          ),
+        });
         return;
       }
 
@@ -106,12 +112,24 @@ export const SettlementListPage = () => {
 
       <SettlementDetailsModal
         settlement={viewingSettlement}
+        onNavigateAttempt={async (settlementId) => {
+          const match = query.data?.data.find(
+            (item) => String(item.id) === String(settlementId),
+          );
+          if (match) {
+            setViewingSettlement(match);
+            return;
+          }
+          const response = await settlementApi.getById(settlementId);
+          setViewingSettlement(response.data);
+        }}
         onClose={() => setViewingSettlement(null)}
       />
 
       <SettlementStatusActionModal
         settlement={statusAction?.settlement ?? null}
         mode={statusAction?.mode ?? null}
+        idempotencyKey={statusAction?.idempotencyKey}
         onClose={() => setStatusAction(null)}
       />
     </div>

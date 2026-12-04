@@ -27,12 +27,7 @@ export const SettlementActions = ({
   const canCancel = actions.includes("CANCEL");
   const canResolve = actions.includes("RESOLVE_DISPUTE");
   const canEscalate = actions.includes("ESCALATE_DISPUTE");
-  // New attempt: cancelled + no active slot — server still decides; UI hint
-  const canNewAttempt =
-    settlement.status === "CANCELLED" &&
-    (settlement.resolutionType === "CANCELLED_NO_PAYMENT" ||
-      settlement.resolutionType === "REFUNDED_OR_REVERSED" ||
-      settlement.resolutionType === null);
+  const canNewAttempt = actions.includes("NEW_ATTEMPT");
 
   if (
     !canUpdate &&

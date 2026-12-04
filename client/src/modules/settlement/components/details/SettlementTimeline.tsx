@@ -6,23 +6,49 @@ import { formatDateTime } from "@/shared/utils/time";
 import { TONE_STYLES } from "@/shared/constants/tone.constants";
 import type { ISettlement } from "../../types/settlement.types";
 import { buildSettlementEvents } from "../../utils/settlement.details";
+import { Button } from "@/shared/components/ui/Button";
 
 interface Props {
   settlement: ISettlement;
+  onNavigateAttempt?: (settlementId: string) => void;
 }
 
-export const SettlementTimeline = ({ settlement }: Props) => {
+export const SettlementTimeline = ({
+  settlement,
+  onNavigateAttempt,
+}: Props) => {
   const events = useMemo(() => buildSettlementEvents(settlement), [settlement]);
 
   return (
     <ol className="ml-1.5 space-y-4 border-l border-theme-border">
       {settlement.attemptNumber > 1 && (
-        <p className="text-xs text-theme-text-muted">
-          Attempt {settlement.attemptNumber}
-          {settlement.previousAttemptId
-            ? ` · previous #${settlement.previousAttemptId}`
-            : ""}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs text-theme-text-muted">
+            Attempt {settlement.attemptNumber}
+          </p>
+          {settlement.previousAttemptId && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() =>
+                onNavigateAttempt?.(settlement.previousAttemptId as string)
+              }
+            >
+              Previous #{settlement.previousAttemptId}
+            </Button>
+          )}
+          {settlement.rootSettlementId && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() =>
+                onNavigateAttempt?.(settlement.rootSettlementId as string)
+              }
+            >
+              Root #{settlement.rootSettlementId}
+            </Button>
+          )}
+        </div>
       )}
       {events.map((event) => (
         <li key={event.key} className="relative pl-6">

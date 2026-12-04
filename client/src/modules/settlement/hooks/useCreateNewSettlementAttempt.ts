@@ -4,18 +4,21 @@ import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext"
 
 import { settlementApi } from "../api/settlement.api";
 import { invalidateSettlementQueries } from "../query/settlement.invalidation";
-import { createSettlementIdempotencyKey } from "../utils/settlement.idempotency";
 
 export const useCreateNewSettlementAttempt = () => {
   const queryClient = useQueryClient();
   const { tenantId, mealSessionId } = useCurrentTenantContext();
 
   return useMutation({
-    mutationFn: (settlementId: string | number) =>
+    mutationFn: ({
+      settlementId,
+      idempotencyKey,
+    }: {
+      settlementId: string | number;
+      idempotencyKey: string;
+    }) =>
       settlementApi.createNewAttempt(settlementId, {
-        idempotencyKey: createSettlementIdempotencyKey(
-          `new-attempt:${settlementId}`,
-        ),
+        idempotencyKey,
       }),
 
     onSuccess: () => {

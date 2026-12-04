@@ -89,7 +89,10 @@ export const MyProfileSettlementContent = ({ profile }: Props) => {
   const stateModal = MODAL_FOR_STATE[state.kind];
 
   const allowedModals: ProfileSettlementModal[] = [
-    ...(stateModal ? [stateModal] : []),
+    ...(stateModal &&
+    !(state.kind === "cancelled" && !state.canNewAttempt)
+      ? [stateModal]
+      : []),
     ...(state.kind === "disputed" && state.canEscalate
       ? (["escalate"] as const)
       : []),
