@@ -7,11 +7,21 @@ import { SubscriptionDetailsPage } from "../pages/SubscriptionDetailsPage";
 import { SubscriptionHistoryPage } from "../pages/SubscriptionHistoryPage";
 import { SubscriptionPage } from "../pages/SubscriptionPage";
 import { UpgradePlanPage } from "../pages/UpgradePlanPage";
+import { PaymentGatewaySelectionPage } from "@/modules/payment/pages/PaymentGatewaySelectionPage";
 
 export const subscriptionRoutes = {
   path: ROUTES.SUBSCRIPTION,
 
-  element: <RoleGuard allowedRoles={[ROLES.ADMIN, ROLES.MANAGER, ROLES.SYSTEM_OWNER, ROLES.MESS_MALIK]} />,
+  element: (
+    <RoleGuard
+      allowedRoles={[
+        ROLES.ADMIN,
+        ROLES.MANAGER,
+        ROLES.SYSTEM_OWNER,
+        ROLES.MESS_MALIK,
+      ]}
+    />
+  ),
 
   children: [
     {
@@ -33,6 +43,10 @@ export const subscriptionRoutes = {
         {
           path: ":id",
           element: <SubscriptionDetailsPage />,
+        },
+        {
+          path: "select-payment/:planId",
+          element: <PaymentGatewaySelectionPage />,
         },
       ],
     },

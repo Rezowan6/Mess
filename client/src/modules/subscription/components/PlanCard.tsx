@@ -1,104 +1,28 @@
-import { useCreatePayment } from "@/modules/payment/hooks/useCreatePayment";
-import { type PaymentGatewayType } from "@/modules/payment/types/payment.types";
 import type { IPlan } from "@/modules/plan/types/plan.types";
 import { PricingCardAction } from "@/shared/components/ui/PricingCardAction";
 import { PricingCardFeatures } from "@/shared/components/ui/PricingCardFeatures";
 import { PricingCardHeader } from "@/shared/components/ui/PricingCardHeader";
 import { ROUTES } from "@/shared/constants/routes";
 import { useNavigate } from "react-router-dom";
-import { useCreateSubscription } from "../hooks/useCreateSubscription";
 import { isPopularPlan } from "@/modules/plan/utils/plan.utils";
 import { Badge } from "@/shared/components/ui/Badge";
-import { useChangeSubscriptionPlan } from "../hooks/useChangeSubscriptionPlan";
-import { useState } from "react";
-import { PaymentGatewaySelectionModal } from "@/modules/payment/components/PaymentGatewaySelectionModal";
 
 interface Props {
   plan: IPlan;
   allFeatures?: IPlan["features"];
   currentPlanId?: number;
-  currentSubscriptionId?: number;
+  hasCurrentSubscription?: boolean;
 }
 
 export const PlanCard = ({
   plan,
   allFeatures,
   currentPlanId,
-  currentSubscriptionId,
+  hasCurrentSubscription = false,
 }: Props) => {
-  const createSubscription = useCreateSubscription();
-  const createPayment = useCreatePayment();
-  const changePlan = useChangeSubscriptionPlan();
-
   const navigate = useNavigate();
-
-  const [isGatewayModalOpen, setIsGatewayModalOpen] = useState(false);
-  const [selectedGateway, setSelectedGateway] =
-    useState<PaymentGatewayType | null>(null);
-
-  const isSubmitting =
-    createSubscription.isPending ||
-    createPayment.isPending ||
-    changePlan.isPending;
-
-  const handleGatewaySelect = (gateway: PaymentGatewayType) => {
-    setSelectedGateway(gateway);
-  };
-
-  const handleContinuePayment = async () => {
-    if (isSubmitting || !selectedGateway) {
-      return;
-    }
-
-    try {
-      const subscriptionResponse = currentSubscriptionId
-        ? await changePlan.mutateAsync({
-            subscriptionId: currentSubscriptionId,
-            planId: plan.id,
-          })
-        : await createSubscription.mutateAsync({
-            planId: plan.id,
-          });
-
-      const paymentResponse = await createPayment.mutateAsync({
-        subscriptionId: subscriptionResponse.data.id,
-        gateway: selectedGateway,
-        idempotencyKey: window.crypto.randomUUID(),
-      });
-
-      const payment = paymentResponse.data;
-
-      setIsGatewayModalOpen(false);
-
-      if (!payment.redirectUrl) {
-        navigate(`${ROUTES.PAYMENT}/result/${payment.paymentId}`, {
-          replace: true,
-        });
-
-        return;
-      }
-
-      navigate(`${ROUTES.PAYMENT}/checkout`, {
-        replace: true,
-        state: {
-          redirectUrl: payment.redirectUrl,
-          paymentId: payment.paymentId,
-          gateway: selectedGateway,
-        },
-      });
-    } catch {
-      // Centralized MutationCache handles error feedback.
-      // Modal remains available for retry.
-    }
-  };
-
   const handleChoosePlan = () => {
-    if (isSubmitting) {
-      return;
-    }
-
-    setSelectedGateway(null);
-    setIsGatewayModalOpen(true);
+    navigate(`${ROUTES.SUBSCRIPTION}/select-payment/${plan.id}`);
   };
 
   const isCurrentPlan = currentPlanId === plan.id;
@@ -129,34 +53,19 @@ export const PlanCard = ({
           label={
             isCurrentPlan
               ? "Current Plan"
-              : currentSubscriptionId
+              : hasCurrentSubscription
                 ? "Change Plan"
                 : "Choose Plan"
           }
           isPopular={isPopular}
           onClick={isCurrentPlan ? undefined : handleChoosePlan}
-          loading={isSubmitting}
-          disabled={isCurrentPlan || isSubmitting}
+          disabled={isCurrentPlan}
         />
         <PricingCardFeatures
           features={plan.features ?? []}
           allFeatures={allFeatures}
           showUnavailable={Boolean(allFeatures?.length)}
         />{" "}
-        <PaymentGatewaySelectionModal
-          isOpen={isGatewayModalOpen}
-          plan={plan}
-          isSubmitting={isSubmitting}
-          selectedGateway={selectedGateway}
-          onClose={() => {
-            if (!isSubmitting) {
-              setIsGatewayModalOpen(false);
-              setSelectedGateway(null);
-            }
-          }}
-          onSelect={handleGatewaySelect}
-          onContinue={handleContinuePayment}
-        />
       </div>
     </div>
   );
