@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import type { ProfileSettlementModal } from "../configs/myProfile.settlement.config";
 
@@ -13,12 +13,6 @@ export const useSettlementModal = (
   );
 
   const isAllowed = activeModal !== null && allowedModals.includes(activeModal);
-
-  useEffect(() => {
-    if (activeModal && !isAllowed) {
-      setActiveModal(null);
-    }
-  }, [activeModal, isAllowed]);
 
   const close = useCallback(() => setActiveModal(null), []);
 

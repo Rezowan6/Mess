@@ -110,7 +110,6 @@ export const PERMISSIONS = {
   SETTLEMENT_VIEW: "settlement.view",
   SETTLEMENT_CREATE: "settlement.create",
   SETTLEMENT_UPDATE: "settlement.update",
-  SETTLEMENT_DELETE: "settlement.delete",
 
   // current bill
   CURRENT_BILL_VIEW: "current-bill.view",

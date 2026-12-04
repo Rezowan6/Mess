@@ -149,13 +149,6 @@ export const settlementApi = {
     return data;
   },
 
-  delete: async (id: string | number): Promise<ISettlementDetailResponse> => {
-    const { data } = await API.delete<ISettlementDetailResponse>(
-      API_ENDPOINTS.SETTLEMENT.DELETE(id),
-    );
-
-    return data;
-  },
 };
 
 export type SettlementListResult = Awaited<
