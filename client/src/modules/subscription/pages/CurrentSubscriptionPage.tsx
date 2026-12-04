@@ -196,7 +196,7 @@ export const CurrentSubscriptionPage = () => {
   if (pendingSubscription && currentPlan) {
     return (
       <div className="space-y-6">
-        <div className="rounded-2xl border border-warning/30 bg-warning/10 p-5 sm:p-6">
+        <div className="rounded-xl border border-theme-warning bg-theme-warning/10 p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-3">
@@ -218,6 +218,7 @@ export const CurrentSubscriptionPage = () => {
               variant="primary"
               onClick={() => void handleResumePendingPayment()}
               disabled={createPayment.isPending}
+              loading={createPayment.isPending}
             >
               {pendingPayment?.status === "processing"
                 ? "Continue Payment"

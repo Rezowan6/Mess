@@ -2,7 +2,6 @@ import { useActivePlans } from "@/modules/plan/hooks/useActivePlans";
 import { EmptyState } from "@/shared/components/feedback/EmptyState";
 import { ErrorState } from "@/shared/components/feedback/ErrorState";
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
-import { BackButton } from "@/shared/components/ui/BackButton";
 import { PricingCardsSkeleton } from "../components/PricingCardsSkeleton";
 import { PlanCard } from "../components/PlanCard";
 import { useMemo } from "react";
@@ -44,7 +43,6 @@ export const UpgradePlanPage = () => {
     <ManagementPage
       title="Choose Your Plan"
       description="Compare plans and choose the best subscription for your mess."
-      footer={<BackButton />}
     >
       {isPending && <PricingCardsSkeleton />}
 

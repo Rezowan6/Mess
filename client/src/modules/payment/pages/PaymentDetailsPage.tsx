@@ -1,7 +1,6 @@
 import { useLocation, useParams } from "react-router-dom";
 
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
-import { BackButton } from "@/shared/components/ui/BackButton";
 import { Badge } from "@/shared/components/ui/Badge";
 import { InfoCard } from "@/shared/components/ui/InfoCard";
 
@@ -47,10 +46,11 @@ export const PaymentDetailsPage = () => {
       description={`Payment #${payment.id} transaction information.`}
       action={
         payment.status.toLowerCase() === "success" && (
-          <Badge variant="success">Payment completed successfully</Badge>
+          <Badge size="sm" variant="success">
+            Payment completed successfully
+          </Badge>
         )
       }
-      footer={<BackButton />}
     >
       <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

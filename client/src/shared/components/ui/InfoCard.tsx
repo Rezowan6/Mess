@@ -39,7 +39,7 @@ export const InfoCard = ({
         )}
 
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-widest text-theme-text-muted">
+          <p className="text-xs font-medium tracking-widest text-theme-text-muted">
             {title}
           </p>
 

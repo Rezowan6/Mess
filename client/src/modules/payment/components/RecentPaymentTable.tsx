@@ -24,7 +24,7 @@ export const RecentPaymentTable = ({
     .slice(0, 5);
 
   return (
-    <div className="rounded-xl border border-base-300 p-5">
+    <>
       <div className="mb-5">
         <h2 className="text-lg font-semibold">Recent Payments</h2>
 
@@ -40,6 +40,6 @@ export const RecentPaymentTable = ({
         error={error}
         refetch={refetch}
       />
-    </div>
+    </>
   );
 };
