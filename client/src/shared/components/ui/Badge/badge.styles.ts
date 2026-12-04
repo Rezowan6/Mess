@@ -24,6 +24,7 @@ export const variantStyles: Record<IBadgeVariant, string> = {
 // The text size grows with the screen. Padding is in em, so the badge grows with its text.
 // Base heights stay the same as before: about 24px, 28px and 32px.
 export const sizeStyles: Record<BadgeSize, string> = {
+  xs: "px-[0.5em] py-[0.32em] text-[10px] lg:text-[0.7125rem] 2xl:text-sm",
   sm: "px-[0.9em] py-[0.42em] text-xs lg:text-[0.8125rem] 2xl:text-sm",
   md: "px-[1.05em] py-[0.42em] text-sm lg:text-[0.9375rem] 2xl:text-base",
   lg: "px-[1.15em] py-[0.42em] text-base lg:text-[1.0625rem] 2xl:text-lg",
