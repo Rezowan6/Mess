@@ -1,5 +1,3 @@
-import { MemberShipRole } from "@/middlewares/role.middleware.js";
-import { IMealSessionReq } from "@/modules/mealSession/mealSession.interface.js";
 import { IGetTenantContentRes } from "@/types/requestContext.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { Request } from "express";

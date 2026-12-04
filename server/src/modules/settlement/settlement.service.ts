@@ -1,4 +1,3 @@
-import sequelize from "@/configs/db.js";
 import { MemberRole } from "@/constans/index.js";
 import { auditLogService } from "@/modules/auditLog/auditLog.service.js";
 import { monthlyCalculationService } from "@/modules/monthlyCalculation/monthlyCalculation.service.js";
@@ -26,7 +25,6 @@ import type {
   ISettlementSummaryQuery,
   ISettlementViewer,
   IUpdateSettlementInput,
-  SelfServiceAllowedRole,
   SettlementPaymentMethod,
   SettlementStatus,
 } from "./settlement.interface.js";
@@ -279,7 +277,7 @@ class SettlementService {
         };
       }
     } else {
-      const selfServiceAllowedRoles: SelfServiceAllowedRole[] = [
+      const selfServiceAllowedRoles: MemberShipRole[] = [
         MemberRole.ADMIN,
         MemberRole.MEMBER,
         MemberRole.KHALA_BILL_MANAGER,
