@@ -13,6 +13,8 @@ export const useCreateSubscription = () => {
   return useMutation({
     mutationFn: subscriptionApi.create,
 
+    meta: { suppressSuccessToast: true },
+
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.subscriptions.current(tenantId),

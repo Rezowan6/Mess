@@ -41,12 +41,14 @@ export const PlanCard = ({
     createPayment.isPending ||
     changePlan.isPending;
 
-  const handleGatewaySelect = async (gateway: PaymentGatewayType) => {
-    if (isSubmitting) {
+  const handleGatewaySelect = (gateway: PaymentGatewayType) => {
+    setSelectedGateway(gateway);
+  };
+
+  const handleContinuePayment = async () => {
+    if (isSubmitting || !selectedGateway) {
       return;
     }
-
-    setSelectedGateway(gateway);
 
     try {
       const subscriptionResponse = currentSubscriptionId
@@ -60,7 +62,7 @@ export const PlanCard = ({
 
       const paymentResponse = await createPayment.mutateAsync({
         subscriptionId: subscriptionResponse.data.id,
-        gateway,
+        gateway: selectedGateway,
         idempotencyKey: window.crypto.randomUUID(),
       });
 
@@ -81,7 +83,7 @@ export const PlanCard = ({
         state: {
           redirectUrl: payment.redirectUrl,
           paymentId: payment.paymentId,
-          gateway,
+          gateway: selectedGateway,
         },
       });
     } catch {
@@ -98,55 +100,6 @@ export const PlanCard = ({
     setSelectedGateway(null);
     setIsGatewayModalOpen(true);
   };
-
-  // const handleChoosePlan = async () => {
-  //   if (
-  //     createSubscription.isPending ||
-  //     createPayment.isPending ||
-  //     changePlan.isPending
-  //   ) {
-  //     return;
-  //   }
-
-  //   try {
-  //     const subscriptionResponse = currentSubscriptionId
-  //       ? await changePlan.mutateAsync({
-  //           subscriptionId: currentSubscriptionId,
-  //           planId: plan.id,
-  //         })
-  //       : await createSubscription.mutateAsync({
-  //           planId: plan.id,
-  //         });
-
-  //     const subscription = subscriptionResponse.data;
-
-  //     const paymentResponse = await createPayment.mutateAsync({
-  //       subscriptionId: subscription.id,
-  //       gateway: PaymentGateway.BKASH,
-  //       idempotencyKey: window.crypto.randomUUID(),
-  //     });
-
-  //     const payment = paymentResponse.data;
-
-  //     if (!payment.redirectUrl) {
-  //       navigate(`${ROUTES.PAYMENT}/result/${payment.paymentId}`, {
-  //         replace: true,
-  //       });
-
-  //       return;
-  //     }
-
-  //     navigate(`${ROUTES.PAYMENT}/checkout`, {
-  //       replace: true,
-  //       state: {
-  //         redirectUrl: payment.redirectUrl,
-  //         paymentId: payment.paymentId,
-  //       },
-  //     });
-  //   } catch {
-  //     // Central MutationCache already handles success/error feedback.
-  //   }
-  // };
 
   const isCurrentPlan = currentPlanId === plan.id;
   const isPopular = isPopularPlan(plan);
@@ -202,6 +155,7 @@ export const PlanCard = ({
             }
           }}
           onSelect={handleGatewaySelect}
+          onContinue={handleContinuePayment}
         />
       </div>
     </div>

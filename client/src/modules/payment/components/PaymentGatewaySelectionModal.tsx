@@ -18,6 +18,7 @@ interface Props {
   selectedGateway: PaymentGatewayType | null;
   onClose: () => void;
   onSelect: (gateway: PaymentGatewayType) => void | Promise<void>;
+  onContinue: () => void | Promise<void>;
 }
 
 export const PaymentGatewaySelectionModal = ({
@@ -27,6 +28,7 @@ export const PaymentGatewaySelectionModal = ({
   selectedGateway,
   onClose,
   onSelect,
+  onContinue,
 }: Props) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Choose Payment Method">
@@ -93,11 +95,11 @@ export const PaymentGatewaySelectionModal = ({
                   disabled={isDisabled}
                   onClick={() => {
                     if (option.enabled) {
-                      void onSelect(option.key as PaymentGatewayType);
+                      onSelect(option.key as PaymentGatewayType);
                     }
                   }}
                   className={[
-                    "flex min-h-24 items-center gap-4 rounded-2xl border border-theme-brand p-4 text-left transition-all",
+                    "flex min-h-24 items-center gap-4 rounded-2xl border-2 p-4 text-left transition-colors duration-200",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-brand",
                     "disabled:cursor-not-allowed",
                     option.accentClassName,
@@ -153,11 +155,7 @@ export const PaymentGatewaySelectionModal = ({
             loading={isSubmitting}
             loadingText="Starting payment..."
             disabled={!selectedGateway || isSubmitting}
-            onClick={() => {
-              if (selectedGateway) {
-                void onSelect(selectedGateway);
-              }
-            }}
+            onClick={onContinue}
           >
             Continue with{" "}
             {selectedGateway === PaymentGateway.BKASH ? "bKash" : "Payment"}
