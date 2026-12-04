@@ -1,21 +1,21 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/shared/constants/queryKeys";
-import { invalidateDerived } from "@/services/query/common.invalidation";
+import { invalidateSettlementConfirmationQueries } from "@/modules/settlement-confirmation/query/settlementConfirmation.invalidation";
 
-export const invalidateSettlementQueries = (
+export const invalidateSettlementQueries = async (
   queryClient: QueryClient,
   tenantId?: number,
   mealSessionId?: number,
 ) => {
-  return Promise.all([
+  await Promise.all([
     queryClient.invalidateQueries({
       queryKey: queryKeys.settlements.all(tenantId, mealSessionId),
     }),
     queryClient.invalidateQueries({
       queryKey: queryKeys.settlements.summary(tenantId, mealSessionId),
     }),
-    invalidateDerived(queryClient, {
+    invalidateSettlementConfirmationQueries(queryClient, {
       tenantId,
       mealSessionId,
     }),

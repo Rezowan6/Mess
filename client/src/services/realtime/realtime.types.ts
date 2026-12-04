@@ -19,7 +19,7 @@ export type RealtimeResource =
 
   | "payment-method"
   | "my-profile"
-  | "my-profile"
+  | "settlement"
   | "current-bill";
 
 export interface IDataUpdatedPayload {

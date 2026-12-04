@@ -341,6 +341,8 @@ Reference rules:
 
 ## Phase 5 — New Attempt Lifecycle (C4)
 
+# Status: COMPLETED
+
 **Server dependency:** The Server's `NEW_ATTEMPT` eligibility policy and related tests must be verified as passing before enabling this workflow in production.
 
 ### Tasks
@@ -369,6 +371,8 @@ Reference rules:
 ---
 
 ## Phase 6 — Settlement Details & History (C5)
+
+# Status: COMPLETED
 
 ### Tasks
 
@@ -404,6 +408,8 @@ Reference rules:
 ---
 
 ## Phase 7 — Realtime & Query Cache (C6)
+
+# Status: COMPLETED
 
 ### Tasks
 

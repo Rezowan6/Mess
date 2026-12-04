@@ -24,6 +24,7 @@ import { invalidatePaymentMethodQueries } from "@/modules/payment-method/query/p
 
 import { invalidateCurrentBillQueries } from "@/modules/current-bill/query/currentBill.invalidation";
 import { invalidateNotificationQueries } from "@/modules/notification/query/notification.invalidation";
+import { invalidateSettlementQueries } from "@/modules/settlement/query/settlement.invalidation";
 import {
   invalidateMembershipQueries,
   invalidateTenantQueries,
@@ -117,6 +118,11 @@ export const invalidateRealtimeQueries = (
     }
     case "my-profile": {
       invalidateMyProfileQueries(queryClient, { tenantId, mealSessionId });
+      break;
+    }
+
+    case "settlement": {
+      void invalidateSettlementQueries(queryClient, tenantId, mealSessionId);
       break;
     }
 

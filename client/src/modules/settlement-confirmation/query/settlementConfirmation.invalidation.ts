@@ -10,7 +10,10 @@ export const invalidateSettlementConfirmationQueries = async (
 ) => {
   await Promise.all([
     queryClient.invalidateQueries({
-      queryKey: queryKeys.settlementConfirmations.all(tenantId),
+      queryKey: queryKeys.settlementConfirmations.all(
+        tenantId,
+        mealSessionId,
+      ),
     }),
 
     queryClient.invalidateQueries({

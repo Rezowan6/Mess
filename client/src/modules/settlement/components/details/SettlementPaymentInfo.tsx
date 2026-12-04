@@ -38,6 +38,18 @@ export const SettlementPaymentInfo = ({ settlement }: Props) => (
         {settlement.paidAt ? formatDateTime(settlement.paidAt) : <Empty />}
       </DetailRow>
 
+      {settlement.paymentProviderSnapshot && (
+        <DetailRow label="Payment provider">
+          {settlement.paymentProviderSnapshot}
+        </DetailRow>
+      )}
+
+      {settlement.accountLast4 && (
+        <DetailRow label="Account ending">
+          **** {settlement.accountLast4}
+        </DetailRow>
+      )}
+
       <DetailRow label="Last updated">
         {formatDateTime(settlement.updatedAt)}
       </DetailRow>
