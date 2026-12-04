@@ -32,12 +32,14 @@ interface Props {
   onEdit: (settlement: ISettlement) => void;
   onView: (settlement: ISettlement) => void;
   onStatusAction: (settlement: ISettlement, mode: SettlementActionMode) => void;
+  onDispute: (settlement: ISettlement) => void;
 }
 
 export const getSettlementColumns = ({
   onEdit,
   onView,
   onStatusAction,
+  onDispute,
 }: Props): TableColumn<ISettlement>[] => [
   {
     key: "member",
@@ -123,6 +125,7 @@ export const getSettlementColumns = ({
         settlement={settlement}
         onEdit={onEdit}
         onStatusAction={onStatusAction}
+        onDispute={onDispute}
       />
     ),
   },

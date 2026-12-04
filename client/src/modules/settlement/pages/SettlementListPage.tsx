@@ -22,11 +22,14 @@ import { SettlementFormModal } from "../components/AddSettlementModal";
 
 import { createSettlementIdempotencyKey } from "../utils/settlement.idempotency";
 import { settlementApi } from "../api/settlement.api";
+import { SettlementConfirmationActionModal } from "@/modules/settlement-confirmation/components/SettlementConfirmationActionModal";
 
 export const SettlementListPage = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
   const [filters, setFilters] = useState(DEFAULT_SETTLEMENT_FILTERS);
+  const [disputingSettlement, setDisputingSettlement] =
+    useState<ISettlement | null>(null);
 
   const [editingSettlement, setEditingSettlement] =
     useState<ISettlement | null>(null);
@@ -80,6 +83,7 @@ export const SettlementListPage = () => {
 
       setStatusAction({ settlement, mode });
     },
+    onDispute: setDisputingSettlement,
   });
 
   return (
@@ -131,6 +135,18 @@ export const SettlementListPage = () => {
         mode={statusAction?.mode ?? null}
         idempotencyKey={statusAction?.idempotencyKey}
         onClose={() => setStatusAction(null)}
+      />
+
+      <SettlementConfirmationActionModal
+        isOpen={Boolean(disputingSettlement)}
+        onClose={() => setDisputingSettlement(null)}
+        initialAction="dispute"
+        initialSettlementId={disputingSettlement?.id ?? null}
+        settlementAllowedActions={disputingSettlement?.allowedActions}
+        onSuccess={() => {
+          void query.refetch();
+          setDisputingSettlement(null);
+        }}
       />
     </div>
   );

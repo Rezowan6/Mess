@@ -1,25 +1,31 @@
-import { Ban, Pencil, RotateCcw, Scale, AlertTriangle } from "lucide-react";
+import {
+  Ban,
+  Pencil,
+  RotateCcw,
+  Scale,
+  AlertTriangle,
+  ShieldAlert,
+} from "lucide-react";
 
 import { Button } from "@/shared/components/ui/Button";
 
 import type { ISettlement } from "../types/settlement.types";
 
 export type SettlementActionMode =
-  | "cancel"
-  | "resolve"
-  | "escalate"
-  | "new-attempt";
+  "cancel" | "resolve" | "escalate" | "new-attempt";
 
 interface Props {
   settlement: ISettlement;
   onEdit: (settlement: ISettlement) => void;
   onStatusAction: (settlement: ISettlement, mode: SettlementActionMode) => void;
+  onDispute: (settlement: ISettlement) => void;
 }
 
 export const SettlementActions = ({
   settlement,
   onEdit,
   onStatusAction,
+  onDispute,
 }: Props) => {
   const actions = settlement.allowedActions ?? [];
 
@@ -28,13 +34,15 @@ export const SettlementActions = ({
   const canResolve = actions.includes("RESOLVE_DISPUTE");
   const canEscalate = actions.includes("ESCALATE_DISPUTE");
   const canNewAttempt = actions.includes("NEW_ATTEMPT");
+  const canDispute = actions.includes("DISPUTE");
 
   if (
     !canUpdate &&
     !canCancel &&
     !canResolve &&
     !canEscalate &&
-    !canNewAttempt
+    !canNewAttempt &&
+    !canDispute
   ) {
     return null;
   }
@@ -61,6 +69,18 @@ export const SettlementActions = ({
           className="text-theme-danger"
           leftIcon={<Ban size={16} />}
           onClick={() => onStatusAction(settlement, "cancel")}
+        />
+      )}
+
+      {canDispute && (
+        <Button
+          type="button"
+          variant="error"
+          tooltip="Dispute settlement"
+          aria-label="Dispute settlement"
+          className="text-theme-danger"
+          leftIcon={<ShieldAlert size={16} />}
+          onClick={() => onDispute(settlement)}
         />
       )}
 

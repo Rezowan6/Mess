@@ -20,11 +20,11 @@ const Card = ({
   count: number;
 }) => (
   <div className="rounded-theme-lg border border-theme-border bg-theme-card p-4 shadow-theme-sm">
-    <p className="text-xs font-medium uppercase tracking-wide text-theme-text-muted">
+    <p className="text-xs font-medium tracking-wide text-theme-text-muted">
       {title}
     </p>
 
-    <p className="mt-2 text-xl font-bold text-theme-text">
+    <p className="mt-2 text-xl font-bold text-theme-brand">
       {formatCurrency(Number(amount), "BDT")}
     </p>
 
@@ -42,7 +42,7 @@ export const SettlementSummaryCards = ({ summary }: Props) => {
   );
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
       <Card
         title="All settlements"
         amount={summary.totalAmount}
