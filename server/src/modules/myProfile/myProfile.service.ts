@@ -10,6 +10,7 @@ import { settlementRepository } from "../settlement/settlement.repository.js";
 import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
 import type { MemberShipRole } from "../tenantMembership/tenantMembership.interface.js";
 import { myProfileRepository } from "./myProfile.repository.js";
+import { getAllowedActionsForSettlements } from "../settlement/settlement.authority.js";
 
 class MyProfileService {
   async getMyProfile({
@@ -112,6 +113,17 @@ class MyProfileService {
           })
         : null;
 
+    const settlementsForPolicy = [
+      ...(currentSettlement ? [currentSettlement] : []),
+      ...(managerApprovalSettlement ? [managerApprovalSettlement] : []),
+    ];
+
+    const allowedActionsBySettlementId = await getAllowedActionsForSettlements(
+      tenantId,
+      { userId, role },
+      settlementsForPolicy,
+    );
+
     const activeManager =
       currentSettlement || role === MemberRole.MANAGER
         ? null
@@ -205,6 +217,27 @@ class MyProfileService {
             payeeId: currentSettlement.payeeId,
             amount: String(currentSettlement.amount),
             status: currentSettlement.status,
+            attemptNumber: currentSettlement.attemptNumber,
+            previousAttemptId:
+              currentSettlement.previousAttemptId == null
+                ? null
+                : String(currentSettlement.previousAttemptId),
+
+            rootSettlementId:
+              currentSettlement.rootSettlementId == null
+                ? null
+                : String(currentSettlement.rootSettlementId),
+
+            resolutionType: currentSettlement.resolutionType ?? null,
+
+            paymentProviderSnapshot:
+              currentSettlement.paymentProviderSnapshot ?? null,
+
+            accountLast4: currentSettlement.accountLast4 ?? null,
+
+            allowedActions:
+              allowedActionsBySettlementId.get(String(currentSettlement.id)) ??
+              [],
           }
         : null,
       settlementRecipientId:
@@ -222,6 +255,29 @@ class MyProfileService {
             amount: String(managerApprovalSettlement.amount),
             status: managerApprovalSettlement.status,
             payer: managerApprovalSettlement.payer,
+            attemptNumber: managerApprovalSettlement.attemptNumber,
+
+            previousAttemptId:
+              managerApprovalSettlement.previousAttemptId == null
+                ? null
+                : String(managerApprovalSettlement.previousAttemptId),
+
+            rootSettlementId:
+              managerApprovalSettlement.rootSettlementId == null
+                ? null
+                : String(managerApprovalSettlement.rootSettlementId),
+
+            resolutionType: managerApprovalSettlement.resolutionType ?? null,
+
+            paymentProviderSnapshot:
+              managerApprovalSettlement.paymentProviderSnapshot ?? null,
+
+            accountLast4: managerApprovalSettlement.accountLast4 ?? null,
+
+            allowedActions:
+              allowedActionsBySettlementId.get(
+                String(managerApprovalSettlement.id),
+              ) ?? [],
           }
         : null,
 

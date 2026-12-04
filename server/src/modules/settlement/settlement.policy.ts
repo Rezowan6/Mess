@@ -483,6 +483,12 @@ export const checkNewAttemptEligibility = (
   const neverPaid =
     input.previousResolutionType === null && !input.hasMarkedPaidConfirmation;
 
+  if (!resolved && !neverPaid) {
+    return denied(
+      "NEW_ATTEMPT_NOT_ALLOWED",
+      "A new attempt cannot be created while the previous payment remains unresolved.",
+    );
+  }
   if (input.hasActiveAttempt) {
     return denied(
       "NEW_ATTEMPT_NOT_ALLOWED",

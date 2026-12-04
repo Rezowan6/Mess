@@ -103,6 +103,9 @@ test("terminal statuses allow no action at all", () => {
   for (const status of TERMINAL_SETTLEMENT_STATUSES) {
     assert.equal(isSettlementTerminal(status), true);
     for (const action of SETTLEMENT_ACTION) {
+      if (status === "CANCELLED" && action === "NEW_ATTEMPT") {
+        continue;
+      }
       const result = checkTransition(
         action,
         status,

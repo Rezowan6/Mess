@@ -122,6 +122,20 @@ class SettlementConfirmationService {
           memberId: confirmation.settlement.memberId,
           payerId: confirmation.settlement.payerId,
           payeeId: confirmation.settlement.payeeId,
+          previousAttemptId:
+            confirmation.settlement.previousAttemptId == null
+              ? null
+              : String(confirmation.settlement.previousAttemptId),
+
+          rootSettlementId:
+            confirmation.settlement.rootSettlementId == null
+              ? null
+              : String(confirmation.settlement.rootSettlementId),
+
+          paymentProviderSnapshot:
+            confirmation.settlement.paymentProviderSnapshot ?? null,
+
+          accountLast4: confirmation.settlement.accountLast4 ?? null,
           resolutionType: confirmation.settlement.resolutionType ?? null,
           ...(confirmation.settlement.member && {
             member: toUserSummary(confirmation.settlement.member),

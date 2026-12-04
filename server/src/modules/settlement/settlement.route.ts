@@ -1,6 +1,7 @@
 import {
   settlementAllAccess,
   settlementManagerAccess,
+  settlementAdminAndManagerAccess,
 } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import express from "express";
@@ -65,7 +66,7 @@ router.post(
 
 router.post(
   "/:id/resolve-dispute",
-  ...settlementManagerAccess,
+  ...settlementAdminAndManagerAccess,
   validate({
     params: settlementIdParamSchema,
     body: resolveSettlementDisputeSchema,

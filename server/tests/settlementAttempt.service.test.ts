@@ -3,7 +3,6 @@ import { afterEach, test } from "node:test";
 import "./helpers/testEnv.js";
 import { patch, restoreAll } from "./helpers/patch.js";
 const { default: sequelize } = await import("../src/configs/db.js");
-import { TenantMembership } from "../src/modules/tenantMembership/tenantMembership.model.js";
 
 const { settlementService } =
   await import("../src/modules/settlement/settlement.service.js");
@@ -11,6 +10,7 @@ const { settlementRepository } =
   await import("../src/modules/settlement/settlement.repository.js");
 const { monthlyCalculationService } =
   await import("../src/modules/monthlyCalculation/monthlyCalculation.service.js");
+import { TenantMembership } from "../src/modules/tenantMembership/tenantMembership.model.js";
 
 afterEach(() => restoreAll());
 

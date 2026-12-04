@@ -133,6 +133,7 @@ const serializeSettlement = (
         : String(settlement.paymentMethodId),
     paymentMethod: settlement.paymentMethod,
     paymentProviderSnapshot: settlement.paymentProviderSnapshot,
+    accountLast4: settlement.accountLast4 ?? null,
     transactionReference: settlement.transactionReference,
     note: settlement.note,
     calculationSnapshot: redactSnapshot(settlement.calculationSnapshot),

@@ -46,7 +46,10 @@ export const settlementManagerAccess = [...managerAccess, closedMealSession];
 export const settlementAllAccess = [...allAccess, closedMealSession];
 
 export const settlementAdminAccess = [...adminAccess, closedMealSession];
-
+export const settlementAdminAndManagerAccess = [
+  ...adminAndManagerAccess,
+  closedMealSession,
+];
 // Khala Bill management access
 export const khalaBillManagementAccess = access({
   roles: [MemberRole.KHALA_BILL_MANAGER],
