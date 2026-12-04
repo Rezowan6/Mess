@@ -1,11 +1,41 @@
 import { BaseRepository } from "@/common/repo/base.repository.js";
 import { SettlementConfirmation } from "@/models/index.js";
+import type { Includeable, Transaction } from "sequelize";
 import type {
   ISettlementConfirmationCreateInput,
   ISettlementConfirmationPagination,
   SettlementConfirmationAction,
 } from "./settlementConfirmation.interface.js";
-import type { Transaction } from "sequelize";
+
+const USER_ATTRIBUTES = ["id", "name", "email", "avatar"];
+const PARTY_ATTRIBUTES = ["id", "name", "avatar"];
+
+// The settlement part of a confirmation response. It is also the tenant and
+// meal session guard, because the join is required.
+const settlementSummaryInclude = (
+  tenantId: number,
+  mealSessionId: number,
+): Includeable => ({
+  association: "settlement",
+  attributes: [
+    "id",
+    "status",
+    "amount",
+    "currency",
+    "attemptNumber",
+    "memberId",
+    "payerId",
+    "payeeId",
+    "resolutionType",
+  ],
+  where: { tenantId, mealSessionId },
+  required: true,
+  include: [
+    { association: "member", attributes: PARTY_ATTRIBUTES, required: false },
+    { association: "payer", attributes: PARTY_ATTRIBUTES, required: false },
+    { association: "payee", attributes: PARTY_ATTRIBUTES, required: false },
+  ],
+});
 
 class SettlementConfirmationRepository extends BaseRepository<SettlementConfirmation> {
   constructor() {
@@ -22,16 +52,8 @@ class SettlementConfirmationRepository extends BaseRepository<SettlementConfirma
       {
         where: { settlementId, tenantId },
         include: [
-          {
-            association: "settlement",
-            attributes: [],
-            where: { tenantId, mealSessionId },
-            required: true,
-          },
-          {
-            association: "user",
-            attributes: ["id", "name", "email", "avatar"],
-          },
+          settlementSummaryInclude(tenantId, mealSessionId),
+          { association: "user", attributes: USER_ATTRIBUTES },
         ],
         order: [
           ["createdAt", pagination.sortOrder],
@@ -64,16 +86,8 @@ class SettlementConfirmationRepository extends BaseRepository<SettlementConfirma
     return this.findOneWithOptions({
       where: { id, tenantId },
       include: [
-        {
-          association: "user",
-          attributes: ["id", "name", "email", "avatar"],
-        },
-        {
-          association: "settlement",
-          attributes: [],
-          where: { tenantId, mealSessionId },
-          required: true,
-        },
+        { association: "user", attributes: USER_ATTRIBUTES },
+        settlementSummaryInclude(tenantId, mealSessionId),
       ],
     });
   }
@@ -88,16 +102,8 @@ class SettlementConfirmationRepository extends BaseRepository<SettlementConfirma
       {
         where: { tenantId, userId },
         include: [
-          {
-            association: "user",
-            attributes: ["id", "name", "email", "avatar"],
-          },
-          {
-            association: "settlement",
-            attributes: [],
-            where: { tenantId, mealSessionId },
-            required: true,
-          },
+          { association: "user", attributes: USER_ATTRIBUTES },
+          settlementSummaryInclude(tenantId, mealSessionId),
         ],
         order: [
           ["createdAt", pagination.sortOrder],

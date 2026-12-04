@@ -18,6 +18,7 @@ import { logger } from "@/utils/logger.js";
 import { UniqueConstraintError, type Transaction } from "sequelize";
 import type {
   ICreateSettlementInput,
+  IMySettlementListQuery,
   IResolveSettlementDisputeInput,
   ISettlementContext,
   ISettlementListQuery,
@@ -633,6 +634,30 @@ class SettlementService {
     };
   }
 
+  async getMySettlements(
+    scope: ISettlementScope,
+    viewer: ISettlementViewer,
+    query: IMySettlementListQuery,
+  ) {
+    const result = await settlementRepository.findMySettlements(
+      scope,
+      viewer.userId,
+      query,
+    );
+    const allowed = await getAllowedActionsForSettlements(
+      scope.tenantId,
+      viewer,
+      result.data,
+    );
+
+    return {
+      ...result,
+      data: result.data.map((settlement) =>
+        serializeSettlement(settlement, allowed.get(String(settlement.id))),
+      ),
+    };
+  }
+
   async getSettlementById(
     id: string,
     scope: ISettlementScope,
@@ -1097,36 +1122,36 @@ class SettlementService {
           throw new ApiError(404, "Settlement not found.");
         }
 
-        const { checkNewAttemptEligibility } =
-          await import("./settlement.policy.js");
         const hasMarkedPaid = await settlementRepository.hasMarkedPaid(
           String(previous.id),
           context.tenantId,
           transaction,
         );
-        const eligibility = checkNewAttemptEligibility({
-          previousStatus: previous.status,
-          previousResolutionType: previous.resolutionType ?? null,
-          hasMarkedPaidConfirmation: hasMarkedPaid,
-        });
-        if (!eligibility.allowed) {
-          throw new ApiError(
-            getPolicyDenialStatus(eligibility.code),
-            eligibility.message,
-          );
-        }
 
-        const isManager =
-          context.role === MemberRole.ADMIN ||
-          context.role === MemberRole.MANAGER;
-        const isParty =
-          context.userId === previous.memberId ||
-          context.userId === previous.payerId ||
-          context.userId === previous.payeeId;
-        if (!isManager && !isParty) {
+        // hasActiveAttempt is NOT passed here on purpose: the idempotency check
+        // below must still return the existing attempt when the request is retried.
+        const policyContext = await loadSettlementPolicyContext({
+          tenantId: context.tenantId,
+          payerId: previous.payerId,
+          payeeId: previous.payeeId,
+          actorId: context.userId,
+          actorRole: context.role,
+          memberId: previous.memberId,
+          newAttempt: {
+            previousResolutionType: previous.resolutionType ?? null,
+            hasMarkedPaid,
+          },
+          transaction,
+        });
+        const decision = evaluateSettlementAction({
+          action: "NEW_ATTEMPT",
+          status: previous.status,
+          context: policyContext,
+        });
+        if (!decision.allowed) {
           throw new ApiError(
-            403,
-            "Only a settlement party or tenant manager can create a new attempt.",
+            getPolicyDenialStatus(decision.code),
+            decision.message,
           );
         }
 

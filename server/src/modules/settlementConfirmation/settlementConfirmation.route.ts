@@ -84,7 +84,7 @@ router.post(
 
 router.get(
   "/:settlementId/history",
-  ...settlementManagerAccess,
+  ...settlementAllAccess,
   validate({
     params: settlementIdParamSchema,
     query: settlementConfirmationListQuerySchema,
@@ -94,7 +94,7 @@ router.get(
 
 router.get(
   "/:settlementId",
-  ...settlementManagerAccess,
+  ...settlementAllAccess,
   validate({
     params: settlementIdParamSchema,
     query: settlementConfirmationListQuerySchema,

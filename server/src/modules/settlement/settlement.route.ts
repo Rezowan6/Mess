@@ -10,6 +10,7 @@ import {
   createSettlementFromCalculationSchema,
   createSettlementSchema,
   escalateSettlementDisputeSchema,
+  mySettlementListQuerySchema,
   newSettlementAttemptSchema,
   resolveSettlementDisputeSchema,
   settlementIdParamSchema,
@@ -89,6 +90,13 @@ router.post(
     body: newSettlementAttemptSchema,
   }),
   settlementController.createNewAttempt,
+);
+
+router.get(
+  "/my",
+  ...settlementAllAccess,
+  validate({ query: mySettlementListQuerySchema }),
+  settlementController.getMy,
 );
 
 router.get(

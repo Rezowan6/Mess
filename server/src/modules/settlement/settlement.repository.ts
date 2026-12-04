@@ -1,6 +1,7 @@
 import { BaseRepository } from "@/common/repo/base.repository.js";
 import { MealSession, Settlement } from "@/models/index.js";
 import type {
+  IMySettlementListQuery,
   ISettlementListQuery,
   ISettlementScope,
   ISettlementSummaryQuery,
@@ -13,6 +14,7 @@ import {
   type Transaction,
   where as sequelizeWhere,
   type WhereOptions,
+  Includeable,
 } from "sequelize";
 import { MealSessionStatus } from "../mealSession/mealSession.interface.js";
 
@@ -207,19 +209,17 @@ class SettlementRepository extends BaseRepository<Settlement> {
     });
   }
 
+  // paidAt is set when the payer marks the payment as paid and is never cleared,
+  // so it stays true for a settlement that was cancelled later.
   async hasMarkedPaid(
     settlementId: string,
     tenantId: number,
     transaction: Transaction,
   ): Promise<boolean> {
-    // Prefer confirmation table if available; fallback status-based:
     const row = await this.findOneWithOptions({
       where: {
         id: settlementId,
         tenantId,
-        status: {
-          [Op.in]: ["PAID", "AWAITING_CONFIRMATION", "COMPLETED", "DISPUTED"],
-        },
         paidAt: { [Op.ne]: null },
       },
       attributes: ["id"],
@@ -293,6 +293,87 @@ class SettlementRepository extends BaseRepository<Settlement> {
       count: String(row.get("settlementCount") ?? "0"),
       amount: String(row.get("totalAmount") ?? "0"),
     }));
+  }
+
+  private listIncludes(tenantId: number): Includeable[] {
+    return [
+      {
+        association: "member",
+        attributes: ["id", "name", "avatar"],
+        required: false,
+      },
+      {
+        association: "payer",
+        attributes: ["id", "name", "avatar"],
+        required: false,
+      },
+      {
+        association: "payee",
+        attributes: ["id", "name", "avatar"],
+        required: false,
+      },
+      {
+        association: "mealSession",
+        attributes: ["id", "month", "year"],
+        required: true,
+        where: { tenantId },
+      },
+    ];
+  }
+
+  // The signed-in user's own settlements: as member, payer or payee
+  async findMySettlements(
+    scope: ISettlementScope,
+    userId: number,
+    query: IMySettlementListQuery,
+  ) {
+    const conditions: WhereOptions[] = [
+      { tenantId: scope.tenantId, mealSessionId: scope.mealSessionId },
+      {
+        [Op.or]: [
+          { memberId: userId },
+          { payerId: userId },
+          { payeeId: userId },
+        ],
+      },
+      ...(query.status ? [{ status: query.status }] : []),
+    ];
+
+    return this.paginate(
+      {
+        where: { [Op.and]: conditions },
+        include: this.listIncludes(scope.tenantId),
+        order: [
+          ["createdAt", query.sortOrder],
+          ["id", query.sortOrder],
+        ],
+      },
+      query,
+    );
+  }
+
+  // Keys "mealSessionId:memberId" of members that already have an active attempt
+  async findActiveAttemptKeys(
+    tenantId: number,
+    items: ReadonlyArray<{ mealSessionId: number; memberId: number }>,
+  ): Promise<Set<string>> {
+    if (items.length === 0) return new Set();
+
+    const rows = await this.findAll({
+      where: {
+        tenantId,
+        mealSessionId: {
+          [Op.in]: [...new Set(items.map((item) => item.mealSessionId))],
+        },
+        memberId: {
+          [Op.in]: [...new Set(items.map((item) => item.memberId))],
+        },
+        status: { [Op.notIn]: ["CANCELLED", "EXPIRED"] },
+      },
+      attributes: ["mealSessionId", "memberId"],
+    });
+
+    return new Set(rows.map((row) => `${row.mealSessionId}:${row.memberId}`));
   }
 }
 

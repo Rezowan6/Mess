@@ -205,3 +205,12 @@ export const newSettlementAttemptSchema = z
     idempotencyKey: z.string().trim().min(1).max(100).optional(),
   })
   .strict();
+
+export const mySettlementListQuerySchema = z
+  .object({
+    status: z.enum(SETTLEMENT_STATUS).optional(),
+    page: z.coerce.number().int().positive().default(1),
+    limit: z.coerce.number().int().positive().max(100).default(10),
+    sortOrder: z.enum(["ASC", "DESC"]).default("DESC"),
+  })
+  .strict();

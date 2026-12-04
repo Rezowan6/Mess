@@ -4,15 +4,19 @@ import { TenantMembership } from "@/modules/tenantMembership/tenantMembership.mo
 import { Op, type Transaction } from "sequelize";
 import type {
   ISettlementViewer,
+  SettlementResolutionOutcome,
   SettlementStatus,
 } from "./settlement.interface.js";
+
 import {
   getAvailableActions,
   getEligibleResolverIds,
+  INewAttemptFacts,
   type IResolverCandidate,
   type ISettlementPolicyContext,
   type SettlementAction,
 } from "./settlement.policy.js";
+import { settlementRepository } from "./settlement.repository.js";
 
 const withTransaction = (transaction?: Transaction) =>
   transaction ? { transaction } : {};
@@ -62,6 +66,23 @@ export interface ILoadPolicyContextInput {
   payeeId: number;
   actorId: number;
   actorRole: MemberShipRole;
+  // Needed only for NEW_ATTEMPT
+  memberId?: number;
+  newAttempt?: INewAttemptFacts;
+  // Needed only for dispute escalation
+  withResolverCheck?: boolean;
+  transaction?: Transaction;
+}
+
+export interface ILoadPolicyContextInput {
+  tenantId: number;
+  payerId: number;
+  payeeId: number;
+  actorId: number;
+  actorRole: MemberShipRole;
+  // Needed only for NEW_ATTEMPT
+  memberId?: number;
+  newAttempt?: INewAttemptFacts;
   // Needed only for dispute escalation
   withResolverCheck?: boolean;
   transaction?: Transaction;
@@ -82,6 +103,8 @@ export const loadSettlementPolicyContext = async (
     payerId: input.payerId,
     payeeId: input.payeeId,
     payerRole,
+    ...(input.memberId !== undefined && { memberId: input.memberId }),
+    ...(input.newAttempt !== undefined && { newAttempt: input.newAttempt }),
   };
 
   if (!input.withResolverCheck) return context;
@@ -104,13 +127,17 @@ export const loadSettlementPolicyContext = async (
 
 export interface IAllowedActionsSettlement {
   id: string;
+  mealSessionId: number;
+  memberId: number;
   status: SettlementStatus;
   payerId: number;
   payeeId: number;
+  paidAt: Date | null;
+  resolutionType: SettlementResolutionOutcome | null;
 }
 
-// One query for the payer roles and at most one for the resolvers,
-// however many settlements are in the list.
+// One query for the payer roles, at most one for the resolvers and at most one
+// for the active attempts, however many settlements are in the list.
 export const getAllowedActionsForSettlements = async (
   tenantId: number,
   viewer: ISettlementViewer,
@@ -141,6 +168,12 @@ export const getAllowedActionsForSettlements = async (
     ? await listActiveResolverCandidates(tenantId)
     : [];
 
+  const cancelled = settlements.filter((item) => item.status === "CANCELLED");
+  const activeAttemptKeys = await settlementRepository.findActiveAttemptKeys(
+    tenantId,
+    cancelled,
+  );
+
   for (const item of settlements) {
     const payerRole =
       roleByUser.get(item.payerId) ?? (MemberRole.MEMBER as MemberShipRole);
@@ -151,6 +184,7 @@ export const getAllowedActionsForSettlements = async (
       payerId: item.payerId,
       payeeId: item.payeeId,
       payerRole,
+      memberId: item.memberId,
       ...(item.status === "DISPUTED" && {
         hasEligibleResolver:
           getEligibleResolverIds({
@@ -158,6 +192,15 @@ export const getAllowedActionsForSettlements = async (
             payerRole,
             candidates,
           }).length > 0,
+      }),
+      ...(item.status === "CANCELLED" && {
+        newAttempt: {
+          previousResolutionType: item.resolutionType ?? null,
+          hasMarkedPaid: item.paidAt != null,
+          hasActiveAttempt: activeAttemptKeys.has(
+            `${item.mealSessionId}:${item.memberId}`,
+          ),
+        },
       }),
     };
 

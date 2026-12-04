@@ -5,6 +5,7 @@ import { ApiError } from "@/utils/ApiError.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import type { Request, Response } from "express";
 import type {
+  IMySettlementListQuery,
   ISettlementContext,
   ISettlementListQuery,
   ISettlementSummaryQuery,
@@ -21,6 +22,7 @@ import {
   updateSettlementSchema,
   escalateSettlementDisputeSchema,
   newSettlementAttemptSchema,
+  mySettlementListQuerySchema,
 } from "./settlement.validation.js";
 
 class SettlementController {
@@ -154,6 +156,28 @@ class SettlementController {
         ? "Settlement created from monthly calculation."
         : "Existing settlement returned for this idempotency key.",
       data: result.settlement,
+    });
+  });
+
+  getMy = asyncHandler(async (req: Request, res: Response) => {
+    const query = mySettlementListQuerySchema.parse(req.query);
+    const listQuery: IMySettlementListQuery = {
+      page: query.page,
+      limit: query.limit,
+      sortOrder: query.sortOrder,
+      ...(query.status && { status: query.status }),
+    };
+    const result = await settlementService.getMySettlements(
+      this.getScope(req),
+      this.getViewer(req),
+      listQuery,
+    );
+
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Your settlements fetched successfully.",
+      data: result.data,
+      meta: result.meta,
     });
   });
 

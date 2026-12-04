@@ -38,6 +38,7 @@ export const SETTLEMENT_ACTION = [
   "DISPUTE",
   "RESOLVE_DISPUTE",
   "ESCALATE_DISPUTE",
+  "NEW_ATTEMPT",
 ] as const;
 
 export type SettlementAction = (typeof SETTLEMENT_ACTION)[number];
@@ -125,6 +126,9 @@ export const SETTLEMENT_TRANSITIONS: Readonly<
   RESOLVE_DISPUTE: { from: ["DISPUTED"], to: null },
   // Escalation records a manual review request; the status does not change
   ESCALATE_DISPUTE: { from: ["DISPUTED"], to: "DISPUTED" },
+  // The previous attempt stays CANCELLED. "to" is the status of the NEW attempt.
+  // Eligibility is checked by checkNewAttemptEligibility, not by checkTransition.
+  NEW_ATTEMPT: { from: ["CANCELLED"], to: "PENDING" },
 };
 
 // ---------- Dispute resolution outcomes ----------
@@ -187,6 +191,12 @@ export const checkTransition = (
 };
 
 // ---------- Actor rules ----------
+export interface INewAttemptFacts {
+  previousResolutionType: SettlementResolutionOutcome | null;
+  hasMarkedPaid: boolean;
+  // Only the list view supplies this. The create service must not (idempotent retry).
+  hasActiveAttempt?: boolean;
+}
 
 export interface ISettlementPolicyContext {
   actorId: number;
@@ -198,6 +208,10 @@ export interface ISettlementPolicyContext {
   // Computed by the service from the active members (see
   // getEligibleResolverIds). Escalation is allowed only when this is false.
   hasEligibleResolver?: boolean;
+  // The member the settlement belongs to (needed for NEW_ATTEMPT)
+  memberId?: number;
+  // Facts about the previous attempt. Needed only for NEW_ATTEMPT.
+  newAttempt?: INewAttemptFacts;
 }
 
 const isManagerOrAdmin = (role: MemberShipRole): boolean =>
@@ -362,6 +376,17 @@ export const checkActor = (
           "An eligible resolver exists, so the dispute cannot be escalated.",
         );
       }
+
+    case "NEW_ATTEMPT":
+      return isPayer ||
+        isPayee ||
+        (context.memberId !== undefined && actorId === context.memberId) ||
+        isManagerOrAdmin(actorRole)
+        ? ALLOWED
+        : denied(
+            "NOT_A_PARTY",
+            "Only a settlement party or tenant manager can create a new attempt.",
+          );
       return ALLOWED;
   }
 };
@@ -381,6 +406,31 @@ export const evaluateSettlementAction = (
 ): IPolicyDenied | ITransitionAllowed => {
   const actor = checkActor(input.action, input.context);
   if (!actor.allowed) return actor;
+
+  if (input.action === "NEW_ATTEMPT") {
+    const facts = input.context.newAttempt;
+    if (!facts) {
+      return denied(
+        "NEW_ATTEMPT_NOT_ALLOWED",
+        "New attempt facts are required to check eligibility.",
+      );
+    }
+
+    const eligibility = checkNewAttemptEligibility({
+      previousStatus: input.status,
+      previousResolutionType: facts.previousResolutionType,
+      hasMarkedPaidConfirmation: facts.hasMarkedPaid,
+      ...(facts.hasActiveAttempt !== undefined && {
+        hasActiveAttempt: facts.hasActiveAttempt,
+      }),
+    });
+    if (!eligibility.allowed) return eligibility;
+
+    return {
+      allowed: true,
+      next: SETTLEMENT_TRANSITIONS.NEW_ATTEMPT.to ?? input.status,
+    };
+  }
 
   return checkTransition(input.action, input.status, input.outcome);
 };
@@ -408,6 +458,7 @@ export interface INewAttemptEligibilityInput {
   previousStatus: SettlementStatus;
   previousResolutionType: SettlementResolutionOutcome | null;
   hasMarkedPaidConfirmation: boolean;
+  hasActiveAttempt?: boolean;
 }
 
 /**
@@ -432,10 +483,10 @@ export const checkNewAttemptEligibility = (
   const neverPaid =
     input.previousResolutionType === null && !input.hasMarkedPaidConfirmation;
 
-  if (!resolved && !neverPaid) {
+  if (input.hasActiveAttempt) {
     return denied(
       "NEW_ATTEMPT_NOT_ALLOWED",
-      "The previous payment is not resolved yet. Resolve the dispute first.",
+      "An active settlement already exists for this member and meal session.",
     );
   }
 

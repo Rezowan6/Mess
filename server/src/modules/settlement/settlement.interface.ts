@@ -105,3 +105,10 @@ export interface INewSettlementAttemptInput {
   note?: string | null;
   idempotencyKey?: string | null;
 }
+
+export interface IMySettlementListQuery {
+  page: number;
+  limit: number;
+  sortOrder: "ASC" | "DESC";
+  status?: SettlementStatus;
+}

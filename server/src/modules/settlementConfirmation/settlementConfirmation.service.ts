@@ -7,6 +7,7 @@ import {
   RealtimeAction,
   RealtimeResource,
 } from "@/socket/realtime.constant.js";
+import type { User } from "@/modules/user/user.model.js";
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { ApiError } from "@/utils/ApiError.js";
@@ -70,6 +71,11 @@ const isSettlementParty = (
   userId: number,
 ) => settlement.payerId === userId || settlement.payeeId === userId;
 
+const toUserSummary = (user: Pick<User, "id" | "name" | "avatar">) => ({
+  id: user.id,
+  name: user.name,
+  avatar: user.avatar,
+});
 // Called only after the policy accepted the actor. A non-payer actor acts for
 // the payee side: the payee, or an admin confirming a manager's payment.
 const partyRoleOf = (
@@ -103,6 +109,29 @@ class SettlementConfirmationService {
           name: confirmation.user.name,
           email: confirmation.user.email,
           avatar: confirmation.user.avatar,
+        },
+      }),
+
+      ...(confirmation.settlement && {
+        settlement: {
+          id: String(confirmation.settlement.id),
+          status: confirmation.settlement.status,
+          amount: String(confirmation.settlement.amount),
+          currency: confirmation.settlement.currency,
+          attemptNumber: confirmation.settlement.attemptNumber,
+          memberId: confirmation.settlement.memberId,
+          payerId: confirmation.settlement.payerId,
+          payeeId: confirmation.settlement.payeeId,
+          resolutionType: confirmation.settlement.resolutionType ?? null,
+          ...(confirmation.settlement.member && {
+            member: toUserSummary(confirmation.settlement.member),
+          }),
+          ...(confirmation.settlement.payer && {
+            payer: toUserSummary(confirmation.settlement.payer),
+          }),
+          ...(confirmation.settlement.payee && {
+            payee: toUserSummary(confirmation.settlement.payee),
+          }),
         },
       }),
     };
