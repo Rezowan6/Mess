@@ -26,6 +26,7 @@ import type {
   ISettlementSummaryQuery,
   ISettlementViewer,
   IUpdateSettlementInput,
+  SelfServiceAllowedRole,
   SettlementPaymentMethod,
   SettlementStatus,
 } from "./settlement.interface.js";
@@ -45,6 +46,7 @@ import {
   type SettlementAction,
 } from "./settlement.policy.js";
 import { runSettlementTransaction } from "./settlement.transaction.js";
+import { MemberShipRole } from "../tenantMembership/tenantMembership.interface.js";
 
 const MAX_SETTLEMENT_CENTS = 9_999_999_999n;
 const SENSITIVE_KEY_PATTERN =
@@ -277,18 +279,25 @@ class SettlementService {
         };
       }
     } else {
-      if (
-        context.role !== MemberRole.MEMBER ||
-        input.memberId !== context.userId
-      ) {
+      const selfServiceAllowedRoles: SelfServiceAllowedRole[] = [
+        MemberRole.ADMIN,
+        MemberRole.MEMBER,
+        MemberRole.KHALA_BILL_MANAGER,
+        MemberRole.CURRENT_BILL_MANAGER,
+      ];
+
+      if (!selfServiceAllowedRoles.includes(context.role)) {
         throw new ApiError(
           403,
-          "Members can only create settlements for themselves.",
+          "Your role is not allowed to create self-service settlements.",
         );
       }
 
-      if (input.payerId !== context.userId) {
-        throw new ApiError(403, "A member must be the settlement payer.");
+      if (input.memberId !== context.userId) {
+        throw new ApiError(
+          403,
+          "You can only create settlements for yourself.",
+        );
       }
 
       const manager = await membershipRepository.findActiveManager(

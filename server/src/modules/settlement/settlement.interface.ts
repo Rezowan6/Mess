@@ -51,12 +51,14 @@ export type IUpdateSettlementInput = Partial<
   Pick<ICreateSettlementInput, "transactionReference" | "note">
 >;
 
+export type SelfServiceAllowedRole = Exclude<MemberShipRole, "systemOwner">;
+
 export interface ISettlementContext {
   tenantId: number;
   mealSessionId: number;
   session: IMealSessionReq;
   userId: number;
-  role: MemberShipRole;
+  role: SelfServiceAllowedRole;
   requestId: string | null;
   ipAddress: string | null;
   userAgent: string | null;
