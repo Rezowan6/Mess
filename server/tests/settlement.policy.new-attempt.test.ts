@@ -1,165 +1,228 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import test from "node:test";
+import type {
+  SettlementResolutionOutcome,
+  SettlementStatus,
+} from "../src/modules/settlement/settlement.interface.js";
 import {
   checkNewAttemptEligibility,
   evaluateSettlementAction,
   getAvailableActions,
   getPolicyDenialStatus,
+  type IPolicyDenied,
   type ISettlementPolicyContext,
-} from "./settlement.policy.js";
+} from "../src/modules/settlement/settlement.policy.js";
 
-const context = (
+const codeOf = (result: IPolicyDenied | { allowed: true }) =>
+  result.allowed ? null : result.code;
+
+// Default: member 10 (the settlement member) pays manager 20.
+// No newAttempt facts, so each test says exactly what it needs.
+const makeContext = (
   overrides: Partial<ISettlementPolicyContext> = {},
 ): ISettlementPolicyContext => ({
-  actorId: 1,
+  actorId: 10,
   actorRole: "member",
-  payerId: 1,
-  payeeId: 2,
+  payerId: 10,
+  payeeId: 20,
   payerRole: "member",
-  memberId: 1,
-  newAttempt: { previousResolutionType: null, hasMarkedPaid: false },
+  memberId: 10,
   ...overrides,
 });
 
+const withFacts = (
+  previousResolutionType: SettlementResolutionOutcome | null,
+  hasMarkedPaid: boolean,
+  hasActiveAttempt?: boolean,
+  overrides: Partial<ISettlementPolicyContext> = {},
+) =>
+  makeContext({
+    newAttempt: {
+      previousResolutionType,
+      hasMarkedPaid,
+      ...(hasActiveAttempt !== undefined && { hasActiveAttempt }),
+    },
+    ...overrides,
+  });
+
 const evaluate = (
-  status: Parameters<typeof evaluateSettlementAction>[0]["status"],
-  ctx: ISettlementPolicyContext,
-) => evaluateSettlementAction({ action: "NEW_ATTEMPT", status, context: ctx });
+  status: SettlementStatus,
+  context: ISettlementPolicyContext,
+) => evaluateSettlementAction({ action: "NEW_ATTEMPT", status, context });
 
-describe("NEW_ATTEMPT policy", () => {
-  it("allows the payer after CANCELLED_NO_PAYMENT", () => {
-    const result = evaluate(
-      "CANCELLED",
-      context({
-        newAttempt: {
-          previousResolutionType: "CANCELLED_NO_PAYMENT",
-          hasMarkedPaid: true,
-        },
-      }),
+test("new attempt is allowed after a resolved cancellation and starts as PENDING", () => {
+  for (const outcome of [
+    "CANCELLED_NO_PAYMENT",
+    "REFUNDED_OR_REVERSED",
+  ] as const) {
+    const result = evaluate("CANCELLED", withFacts(outcome, true));
+    assert.equal(result.allowed, true, outcome);
+    if (result.allowed) assert.equal(result.next, "PENDING", outcome);
+  }
+});
+
+test("new attempt is allowed when it was cancelled while PENDING and never paid", () => {
+  assert.equal(evaluate("CANCELLED", withFacts(null, false)).allowed, true);
+});
+
+test("new attempt is refused while a marked payment is unresolved", () => {
+  const result = evaluate("CANCELLED", withFacts(null, true));
+
+  assert.equal(codeOf(result), "NEW_ATTEMPT_NOT_ALLOWED");
+  if (!result.allowed) assert.equal(getPolicyDenialStatus(result.code), 409);
+});
+
+test("new attempt is refused while another attempt is active", () => {
+  assert.equal(
+    codeOf(evaluate("CANCELLED", withFacts(null, false, true))),
+    "NEW_ATTEMPT_NOT_ALLOWED",
+  );
+  // An unknown value is not a refusal: the create service relies on this
+  // so an idempotent retry can still return the existing attempt
+  assert.equal(evaluate("CANCELLED", withFacts(null, false)).allowed, true);
+  assert.equal(
+    evaluate("CANCELLED", withFacts(null, false, false)).allowed,
+    true,
+  );
+});
+
+test("new attempt needs a CANCELLED settlement", () => {
+  for (const status of [
+    "PENDING",
+    "PAID",
+    "AWAITING_CONFIRMATION",
+    "COMPLETED",
+    "DISPUTED",
+    "EXPIRED",
+  ] as const) {
+    assert.equal(
+      codeOf(evaluate(status, withFacts(null, false))),
+      "NEW_ATTEMPT_NOT_ALLOWED",
+      status,
     );
-    expect(result).toEqual({ allowed: true, next: "PENDING" });
+  }
+});
+
+test("new attempt is refused when the facts are missing", () => {
+  assert.equal(
+    codeOf(evaluate("CANCELLED", makeContext())),
+    "NEW_ATTEMPT_NOT_ALLOWED",
+  );
+});
+
+test("new attempt: a stranger gets 403 before the state is checked", () => {
+  const stranger = withFacts(null, false, undefined, {
+    actorId: 99,
+    actorRole: "member",
   });
 
-  it("allows after REFUNDED_OR_REVERSED", () => {
-    const result = evaluate(
+  // Even on a status that would be a 409 for a party
+  for (const status of ["PENDING", "CANCELLED"] as const) {
+    const result = evaluate(status, stranger);
+
+    assert.equal(codeOf(result), "NOT_A_PARTY", status);
+    if (!result.allowed) assert.equal(getPolicyDenialStatus(result.code), 403);
+  }
+});
+
+test("new attempt: the member, the payee and any manager or admin may start it", () => {
+  const facts = withFacts(null, false);
+
+  // The payer who is the member
+  assert.equal(evaluate("CANCELLED", facts).allowed, true);
+  // The payee manager
+  assert.equal(
+    evaluate("CANCELLED", { ...facts, actorId: 20, actorRole: "manager" })
+      .allowed,
+    true,
+  );
+  // A member who is neither payer nor payee, but the settlement member
+  assert.equal(
+    evaluate("CANCELLED", {
+      ...facts,
+      actorId: 5,
+      payerId: 20,
+      payeeId: 5,
+      memberId: 5,
+    }).allowed,
+    true,
+  );
+  // A manager and an admin who are not parties
+  assert.equal(
+    evaluate("CANCELLED", { ...facts, actorId: 99, actorRole: "manager" })
+      .allowed,
+    true,
+  );
+  assert.equal(
+    evaluate("CANCELLED", { ...facts, actorId: 98, actorRole: "admin" })
+      .allowed,
+    true,
+  );
+});
+
+test("available actions list NEW_ATTEMPT only for an eligible cancelled settlement", () => {
+  assert.deepEqual(getAvailableActions("CANCELLED", withFacts(null, false)), [
+    "NEW_ATTEMPT",
+  ]);
+  assert.deepEqual(
+    getAvailableActions("CANCELLED", withFacts("CANCELLED_NO_PAYMENT", true)),
+    ["NEW_ATTEMPT"],
+  );
+
+  // Not eligible
+  assert.deepEqual(getAvailableActions("CANCELLED", withFacts(null, true)), []);
+  assert.deepEqual(
+    getAvailableActions("CANCELLED", withFacts(null, false, true)),
+    [],
+  );
+  // Facts not supplied
+  assert.deepEqual(getAvailableActions("CANCELLED", makeContext()), []);
+  // A stranger
+  assert.deepEqual(
+    getAvailableActions(
       "CANCELLED",
-      context({
-        newAttempt: {
-          previousResolutionType: "REFUNDED_OR_REVERSED",
-          hasMarkedPaid: true,
-        },
-      }),
-    );
-    expect(result.allowed).toBe(true);
-  });
+      withFacts(null, false, undefined, { actorId: 99, actorRole: "member" }),
+    ),
+    [],
+  );
+});
 
-  it("allows when it was cancelled while PENDING and never paid", () => {
-    expect(evaluate("CANCELLED", context()).allowed).toBe(true);
-  });
-
-  it("denies (409) when a payment was marked but never resolved", () => {
-    const result = evaluate(
-      "CANCELLED",
-      context({
-        newAttempt: { previousResolutionType: null, hasMarkedPaid: true },
-      }),
-    );
-    expect(result).toMatchObject({
-      allowed: false,
-      code: "NEW_ATTEMPT_NOT_ALLOWED",
-    });
-    if (!result.allowed) expect(getPolicyDenialStatus(result.code)).toBe(409);
-  });
-
-  it("denies when an active attempt already exists", () => {
-    const result = evaluate(
-      "CANCELLED",
-      context({
-        newAttempt: {
-          previousResolutionType: null,
-          hasMarkedPaid: false,
-          hasActiveAttempt: true,
-        },
-      }),
-    );
-    expect(result).toMatchObject({ allowed: false });
-  });
-
-  it.each([
+test("other statuses never list NEW_ATTEMPT, even with facts", () => {
+  for (const status of [
     "PENDING",
     "AWAITING_CONFIRMATION",
     "COMPLETED",
     "DISPUTED",
-  ] as const)("denies when the previous status is %s", (status) => {
-    expect(evaluate(status, context())).toMatchObject({
-      allowed: false,
-      code: "NEW_ATTEMPT_NOT_ALLOWED",
-    });
-  });
-
-  it("denies when the facts are missing", () => {
-    const { newAttempt: _omit, ...withoutFacts } = context();
-    expect(evaluate("CANCELLED", withoutFacts)).toMatchObject({
-      allowed: false,
-      code: "NEW_ATTEMPT_NOT_ALLOWED",
-    });
-  });
-
-  it("denies a stranger with 403 before it checks the state", () => {
-    const result = evaluate(
-      "PENDING",
-      context({ actorId: 9, actorRole: "member" }),
-    );
-    expect(result).toMatchObject({ allowed: false, code: "NOT_A_PARTY" });
-    if (!result.allowed) expect(getPolicyDenialStatus(result.code)).toBe(403);
-  });
-
-  it("allows the member of the settlement and any manager", () => {
-    expect(
-      evaluate("CANCELLED", context({ actorId: 5, memberId: 5 })).allowed,
-    ).toBe(true);
-    expect(
-      evaluate("CANCELLED", context({ actorId: 9, actorRole: "manager" }))
-        .allowed,
-    ).toBe(true);
-  });
-});
-
-describe("NEW_ATTEMPT in getAvailableActions", () => {
-  it("is listed for an eligible CANCELLED settlement", () => {
-    expect(getAvailableActions("CANCELLED", context())).toContain(
-      "NEW_ATTEMPT",
-    );
-  });
-
-  it("is not listed when the facts are missing", () => {
-    const { newAttempt: _omit, ...withoutFacts } = context();
-    expect(getAvailableActions("CANCELLED", withoutFacts)).not.toContain(
-      "NEW_ATTEMPT",
-    );
-  });
-
-  it("is never listed for other statuses", () => {
-    for (const status of [
-      "PENDING",
-      "AWAITING_CONFIRMATION",
-      "COMPLETED",
-      "DISPUTED",
-    ] as const) {
-      expect(getAvailableActions(status, context())).not.toContain(
+    "EXPIRED",
+  ] as const) {
+    assert.equal(
+      getAvailableActions(status, withFacts(null, false)).includes(
         "NEW_ATTEMPT",
-      );
-    }
-  });
+      ),
+      false,
+      status,
+    );
+  }
 });
 
-describe("checkNewAttemptEligibility (unchanged callers)", () => {
-  it("still works without hasActiveAttempt", () => {
-    expect(
+test("the eligibility check keeps working for callers without hasActiveAttempt", () => {
+  assert.equal(
+    checkNewAttemptEligibility({
+      previousStatus: "CANCELLED",
+      previousResolutionType: null,
+      hasMarkedPaidConfirmation: false,
+    }).allowed,
+    true,
+  );
+  assert.equal(
+    codeOf(
       checkNewAttemptEligibility({
         previousStatus: "CANCELLED",
         previousResolutionType: null,
         hasMarkedPaidConfirmation: false,
-      }).allowed,
-    ).toBe(true);
-  });
+        hasActiveAttempt: true,
+      }),
+    ),
+    "NEW_ATTEMPT_NOT_ALLOWED",
+  );
 });

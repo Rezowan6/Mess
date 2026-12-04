@@ -75,6 +75,7 @@ test("transition table allows each action only from the expected statuses", () =
     DISPUTE: ["PENDING", "PAID", "AWAITING_CONFIRMATION"],
     RESOLVE_DISPUTE: ["DISPUTED"],
     ESCALATE_DISPUTE: ["DISPUTED"],
+    NEW_ATTEMPT: ["CANCELLED"],
   };
 
   for (const action of SETTLEMENT_ACTION) {

@@ -3,6 +3,7 @@ import { afterEach, test } from "node:test";
 import "./helpers/testEnv.js";
 import { patch, restoreAll } from "./helpers/patch.js";
 const { default: sequelize } = await import("../src/configs/db.js");
+import { TenantMembership } from "../src/modules/tenantMembership/tenantMembership.model.js";
 
 const { settlementService } =
   await import("../src/modules/settlement/settlement.service.js");
@@ -44,7 +45,7 @@ test("createNewAttempt rejects non-cancelled previous", async () => {
     async (callback: (tx: unknown) => Promise<unknown>) =>
       callback({ LOCK: { UPDATE: "UPDATE" } }),
   );
-
+  patch(TenantMembership, "findOne", async () => null);
   patch(settlementRepository, "hasMarkedPaid", async () => false);
 
   await assert.rejects(
