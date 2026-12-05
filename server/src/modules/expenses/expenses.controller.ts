@@ -6,18 +6,18 @@ import { getPaginationQuery } from "@/utils/pagination.util.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { Request, Response } from "express";
 import { expenseService } from "./expenses.service.js";
+import { getIdParam } from "@/helpers/getIdParam.helper.js";
 
 class ExpensesController {
   create = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId, userId, mealSessionId } = getTenantContext(req);
-    const expenseDate = getAppDate();
 
     const expenses = await expenseService.create({
       ...req.body,
       tenantId,
       mealSessionId,
       createdBy: userId,
-      expenseDate,
+      expenseDate: getAppDate(),
     });
 
     return sendResponse(res, {
@@ -85,18 +85,14 @@ class ExpensesController {
   });
 
   update = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
-
-    const id = Number(req.params.id);
-    if (Number.isNaN(id)) {
-      throw new ApiError(400, "Valid expense id is required");
-    }
+    const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
     const data = await expenseService.update({
-      id,
+      data: { ...req.body },
       tenantId,
+      createdBy: userId,
       mealSessionId,
-      data: req.body,
+      id: getIdParam(req),
     });
 
     return sendResponse(res, {
@@ -107,17 +103,12 @@ class ExpensesController {
   });
 
   delete = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
-
-    const id = Number(req.params.id);
-
-    if (Number.isNaN(id)) {
-      throw new ApiError(400, "Valid expense id is required");
-    }
+    const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
     await expenseService.delete({
-      id,
+      id: getIdParam(req),
       tenantId,
+      createdBy: userId,
       mealSessionId,
     });
 

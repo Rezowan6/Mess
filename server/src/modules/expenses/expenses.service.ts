@@ -11,10 +11,12 @@ import { IMealSessionReq } from "../mealSession/mealSession.interface.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { CreateExpensesDto, UpdateExpenseDto } from "./expenses.interface.js";
 import { expensesRepository } from "./expenses.repository.js";
+import { notificationService } from "../notification/notification.service.js";
+import { Notification } from "../notification/notification.interface.js";
 
 class ExpensesService {
   async create(data: CreateExpensesDto) {
-    const { tenantId, expenseDate, mealSessionId } = data;
+    const { tenantId, expenseDate, mealSessionId, createdBy } = data;
 
     await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
 
@@ -40,6 +42,15 @@ class ExpensesService {
       action: RealtimeAction.CREATED,
       tenantId,
       mealSessionId,
+    });
+
+    await notificationService.notifyActiveMembers({
+      tenantId,
+      mealSessionId,
+      createdBy,
+      title: "Expense Added",
+      message: `A new expense of ৳ ${Number(data.amount).toFixed(2)} has been added.`,
+      type: Notification.EXPENSE_ADDED,
     });
 
     return result;
@@ -91,11 +102,13 @@ class ExpensesService {
   async update({
     id,
     tenantId,
+    createdBy,
     mealSessionId,
     data,
   }: {
     id: number;
     tenantId: number;
+    createdBy: number;
     mealSessionId: number;
     data: UpdateExpenseDto;
   }) {
@@ -130,16 +143,27 @@ class ExpensesService {
       mealSessionId,
     });
 
+    await notificationService.notifyActiveMembers({
+      tenantId,
+      mealSessionId,
+      createdBy,
+      title: "Expense Updated",
+      message: `Your expense amount has been updated from ৳ ${Number(expense.amount).toFixed(2)} to ৳ ${Number(data.amount ?? expense.amount).toFixed(2)}.`,
+      type: Notification.EXPENSE_UPDATED,
+    });
+
     return null;
   }
 
   async delete({
     id,
     tenantId,
+    createdBy,
     mealSessionId,
   }: {
     id: number;
     tenantId: number;
+    createdBy: number;
     mealSessionId: number;
   }) {
     await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
@@ -167,6 +191,15 @@ class ExpensesService {
       action: RealtimeAction.DELETED,
       tenantId,
       mealSessionId,
+    });
+
+    await notificationService.notifyActiveMembers({
+      tenantId,
+      mealSessionId,
+      createdBy,
+      title: "Expense Deleted",
+      message: `An expense of ৳ ${Number(expense.amount).toFixed(2)} has been deleted.`,
+      type: Notification.EXPENSE_DELETED,
     });
 
     return null;

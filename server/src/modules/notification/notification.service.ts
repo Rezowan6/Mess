@@ -10,6 +10,7 @@ import {
   INotificationPaginationContext,
 } from "./notification.interface.js";
 import { notificationRepository } from "./notification.repository.js";
+import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
 
 type PushDispatchInput = Pick<
   ICreateNotification,
@@ -224,6 +225,47 @@ class NotificationService {
     });
 
     return null;
+  }
+
+  public async notifyActiveMembers({
+    tenantId,
+    mealSessionId,
+    createdBy,
+    title,
+    message,
+    type,
+  }: {
+    tenantId: number;
+    mealSessionId: number;
+    createdBy: number;
+    title: string;
+    message: string;
+    type: string;
+  }) {
+    const members = await membershipRepository.findActiveMembers(tenantId);
+
+    const uniqueUserIds = [...new Set(members.map((member) => member.userId))];
+
+    await Promise.all(
+      uniqueUserIds.map(async (userId) => {
+        try {
+          await notificationService.create({
+            tenantId,
+            userId,
+            createdBy,
+            mealSessionId,
+            title,
+            message,
+            type,
+          });
+        } catch (error) {
+          logger.error(
+            { error, tenantId, userId },
+            "Rice notification creation failed",
+          );
+        }
+      }),
+    );
   }
 }
 
