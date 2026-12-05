@@ -249,12 +249,12 @@ export const PaymentResultPage = () => {
                         <Timeline key={index} className="space-y-5">
                           {items.map((item) => (
                             <TimelineItem key={item.key} tone={item.tone}>
-                              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                                <p className="text-xs font-medium text-theme-text-muted">
+                              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                                <p className="text-sm font-medium text-theme-text-muted">
                                   {item.title}
                                 </p>
 
-                                <p className="min-w-0 break-all text-sm font-semibold text-theme-text">
+                                <p className="text-sm font-semibold text-theme-text wrap-break-word">
                                   {item.value}
                                 </p>
                               </div>
