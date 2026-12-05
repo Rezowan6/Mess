@@ -51,7 +51,7 @@ class MealRequestGenerationJobService {
       // সব পরিবর্তন একসঙ্গে rollback হবে।
       const result = await sequelize.transaction(async (transaction) => {
         // Application timezone অনুযায়ী বর্তমান সময় নেওয়া হচ্ছে।
-        const now = getAppDate();
+        const now = appTime().toDate();
         // Worker-এর জন্য একটি runnable generation job খুঁজে বের করা হচ্ছে।
         // Row lock ব্যবহার করায় একই Job একাধিক Worker একসঙ্গে claim করতে পারবে না।
         const job =
