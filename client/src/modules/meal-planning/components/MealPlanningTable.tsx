@@ -112,7 +112,7 @@ export const MealPlanningTable = ({
               ? "—"
               : `${members.length} ${
                   members.length === 1 ? "member" : "members"
-                } shown`}
+                }`}
           </Badge>
         </div>
       </div>
