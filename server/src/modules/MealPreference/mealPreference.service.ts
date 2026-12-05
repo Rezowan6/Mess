@@ -98,7 +98,7 @@ class MealPreferenceService {
     return result;
   }
 
-  async createAutoMealReq(targetDate: Date) {
+  async createAutoMealReq(targetDate: string) {
     const jobsAffectedCount =
       await mealRequestGenerationJobService.enqueueForDate(targetDate);
 

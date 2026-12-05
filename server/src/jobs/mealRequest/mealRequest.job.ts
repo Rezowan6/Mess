@@ -123,7 +123,7 @@ const runSchedulerTick = async (): Promise<void> => {
         fromDate: appTime(approvalDate).startOf("day").toDate(),
         toDate: appTime(approvalDate).endOf("day").toDate(),
       }),
-      runMealRequestGeneration(appTime(generationDate).startOf("day").toDate()),
+      runMealRequestGeneration(generationDate),
     ]);
 
     if (approval.status === "rejected" || generation.status === "rejected") {

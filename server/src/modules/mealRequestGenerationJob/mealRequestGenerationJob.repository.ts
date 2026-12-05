@@ -8,7 +8,7 @@ import { MealRequestGenerationJob } from "@/modules/mealRequestGenerationJob/mea
 import { Op, QueryTypes, Transaction } from "sequelize";
 
 export class MealRequestGenerationJobRepository {
-  async enqueueForDate(targetDate: Date): Promise<number> {
+  async enqueueForDate(targetDate: string): Promise<number> {
     const [, affectedRows] = await sequelize.query(
       `
       INSERT INTO meal_request_generation_jobs (
@@ -35,13 +35,6 @@ export class MealRequestGenerationJobRepository {
         ON s.tenant_id = t.id
         AND s.status = 'open'
         AND s.deleted_at IS NULL
-        AND s.id = (
-          SELECT MIN(open_session.id)
-          FROM meal_sessions open_session
-          WHERE open_session.tenant_id = t.id
-            AND open_session.status = 'open'
-            AND open_session.deleted_at IS NULL
-        )
       WHERE t.status = 'active'
         AND t.deleted_at IS NULL
       ON DUPLICATE KEY UPDATE
@@ -136,13 +129,6 @@ export class MealRequestGenerationJobRepository {
               AND s.tenant_id = p.tenant_id
               AND s.status = 'open'
               AND s.deleted_at IS NULL
-              AND s.id = (
-                SELECT MIN(open_session.id)
-                FROM meal_sessions open_session
-                WHERE open_session.tenant_id = p.tenant_id
-                  AND open_session.status = 'open'
-                  AND open_session.deleted_at IS NULL
-              )
           )
           AND EXISTS (
             SELECT 1 FROM users u

@@ -3,6 +3,7 @@
 **Repository:** `Rezowan6/Mess`  
 **Target branch:** `main`  
 **Source documents:**
+
 - `server/src/modules/mealRequestGenerationJob/meal-request-generation-requirements-bn.md`
 - `meal-request-generation-job-analysis-report-bn.md`
 
@@ -31,6 +32,7 @@
 **Code change:** None
 
 ### কাজ
+
 - Target branch ও working implementation পুনরায় verify করা।
 - Generation Requirements এবং Analysis Report-এর সঙ্গে বর্তমান source মিলিয়ে দেখা।
 - সংশ্লিষ্ট scheduler → handler → service → repository → database → outbox → realtime → Planning flow-এর dependencies চিহ্নিত করা।
@@ -38,6 +40,7 @@
 - Phase 1-এর আগে কোনো unreported blocker বা ইতোমধ্যে fix হয়ে যাওয়া issue আছে কি না যাচাই করা।
 
 ### Completion criteria
+
 - Phase 1-এর exact file/method/code scope নিশ্চিত।
 - কোনো code পরিবর্তন নয়।
 
@@ -45,16 +48,20 @@
 
 ## Phase 1 — GEN-01: Exact Runtime Timestamp & Lease Fix
 
+<!-- # Status: COMPLETED -->
+
 **Priority:** Critical  
 **Main file:** `server/src/modules/mealRequestGenerationJob/mealRequestGenerationJob.service.ts`  
 **Method:** `processOneBatch()`
 
 ### কাজ
+
 - Worker runtime-এর `now` যেন Dhaka দিনের শুরুতে truncate না হয়, তা নিশ্চিত করা।
 - `availableAt` comparison, `lockedAt`, `lastHeartbeatAt` এবং `leaseExpiresAt`-এ exact current instant ব্যবহার নিশ্চিত করা।
 - Target calendar date normalize করার existing `getAppDate(job.targetDate)` behavior অক্ষত রাখা।
 
 ### Verification
+
 - Job enqueue হওয়ার পর একই দিনে worker job claim করতে পারে।
 - Lease current time থেকে নির্ধারিত duration অনুযায়ী তৈরি হয়।
 - Heartbeat ও lock timestamps exact runtime instant ধারণ করে।
@@ -62,26 +69,32 @@
 - `npm run build` এবং বিদ্যমান test suite pass করে।
 
 ### Phase exit
+
 User code apply করে test result নিশ্চিত করবেন।
 
 ---
 
 ## Phase 2 — GEN-02: Every Eligible Open Meal Session
 
+<!-- # Status: COMPLETED -->
+
 **Priority:** High  
 **Main file:** `server/src/modules/mealRequestGenerationJob/mealRequestGenerationJob.repository.ts`
 
 ### Methods
+
 - `enqueueForDate()`
 - `findEligiblePreferences()`
 
 ### কাজ
+
 - একটি Tenant-এর সব eligible open Meal Session-এর জন্য আলাদা generation job enqueue নিশ্চিত করা।
 - `MIN(open_session.id)`-এর কারণে অন্য open Session বাদ পড়া বন্ধ করা।
 - Preference query-তে নির্দিষ্ট job-এর `tenantId` ও `mealSessionId` validate করা।
 - Existing tenant/session/date unique job constraint এবং idempotency বজায় রাখা।
 
 ### Verification
+
 - একটি Tenant-এ একাধিক open Session থাকলে প্রতিটির job তৈরি হয়।
 - প্রতিটি job শুধু নিজের Session-এর preferences process করে।
 - Closed/deleted Session process হয় না।
@@ -89,6 +102,7 @@ User code apply করে test result নিশ্চিত করবেন।
 - Cross-tenant/session data leak হয় না।
 
 ### Phase exit
+
 User multi-session scenario test করে result নিশ্চিত করবেন।
 
 ---
@@ -97,30 +111,35 @@ User multi-session scenario test করে result নিশ্চিত কর�
 
 **Priority:** High  
 **Files**
+
 - `server/src/jobs/mealRequest/mealRequest.job.ts`
 - `server/src/jobs/mealRequest/mealRequest.handler.ts`
 - `server/src/modules/MealPreference/mealPreference.service.ts`
 - `server/src/modules/mealRequestGenerationJob/mealRequestGenerationJob.repository.ts`
 
 ### Methods
+
 - `runSchedulerTick()`
 - `runMealRequestGeneration()`
 - `createAutoMealReq()`
 - `enqueueForDate()`
 
 ### কাজ
+
 - Target Date scheduler থেকে repository পর্যন্ত canonical `YYYY-MM-DD` string হিসেবে বহন করা।
 - Raw SQL `DATE` / Sequelize `DATEONLY` column-এ date-only string bind করা।
 - Date-only business value এবং UTC timestamp-এর ব্যবহার আলাদা রাখা।
 - Request creation ও duplicate lookup-এ একই Target Date ব্যবহার নিশ্চিত করা।
 
 ### Verification
+
 - UTC host timezone-এ Dhaka Target Date এক দিন আগে/পরে persist হয় না।
 - MySQL `target_date` সঠিক `YYYY-MM-DD` রাখে।
 - `calendarDate`, request date এবং job target date একই business day নির্দেশ করে।
 - Duplicate prevention ও Planning date-range query সঠিক দিনের data পায়।
 
 ### Phase exit
+
 User UTC + MySQL date persistence test result নিশ্চিত করবেন।
 
 ---
@@ -134,6 +153,7 @@ User UTC + MySQL date persistence test result নিশ্চিত করবে
 **Related flow:** notification outbox, generation outbox, notification actor policy
 
 ### কাজ
+
 - Active Admin না থাকলেও eligible Meal Request generation যেন বন্ধ না হয়।
 - System-generated notification-এর actor policy বিদ্যমান schema ও notification contract অনুযায়ী নির্ধারণ করা।
 - Request persistence এবং notification delivery failure domain আলাদা রাখা।
@@ -141,12 +161,14 @@ User UTC + MySQL date persistence test result নিশ্চিত করবে
 - Notification delivery ব্যর্থ হলে committed Meal Request অকারণে rollback না হওয়া নিশ্চিত করা।
 
 ### Verification
+
 - Active Admin ছাড়া eligible request তৈরি হয়।
 - Notification/outbox delivery failure-এর কারণে committed request হারায় না।
 - Retry-তে duplicate notification/event তৈরি হয় না।
 - Existing notification recipient ও actor behavior অপ্রত্যাশিতভাবে পরিবর্তিত হয় না।
 
 ### Phase exit
+
 User no-admin এবং notification-failure scenario test result নিশ্চিত করবেন।
 
 ---
@@ -159,6 +181,7 @@ User no-admin এবং notification-failure scenario test result নিশ্�
 **Related files:** generation job repository, model/interface, progress API — source verification অনুযায়ী
 
 ### কাজ
+
 - `totalEligiblePreferences`-কে প্রকৃত eligible total বা স্পষ্টভাবে defined snapshot/estimate হিসেবে পরিচালনা করা।
 - `processedCount`, `createdCount`, `existingCount`, `skippedCount`, `failedCount`-এর অর্থ নির্দিষ্ট করা।
 - `unprocessedSkippedCount`-এর ভুল হিসাব প্রতিরোধ করা।
@@ -166,6 +189,7 @@ User no-admin এবং notification-failure scenario test result নিশ্�
 - Existing API response contract অপ্রয়োজনীয়ভাবে পরিবর্তন না করা।
 
 ### Verification
+
 - Empty job-এর progress সঠিক।
 - এক batch ও multi-batch progress সঠিক।
 - Duplicate/invalid/existing preference counter সঠিক।
@@ -173,6 +197,7 @@ User no-admin এবং notification-failure scenario test result নিশ্�
 - Retry ও resumed job-এ counter double-count হয় না।
 
 ### Phase exit
+
 User progress/counter scenarios test result নিশ্চিত করবেন।
 
 ---
@@ -180,6 +205,7 @@ User progress/counter scenarios test result নিশ্চিত করবে�
 ## Phase 6 — GEN-06: Remove Approval Legacy State Safely
 
 **Files**
+
 - `server/src/modules/mealRequestGenerationJob/mealRequestGenerationJob.interface.ts`
 - `server/src/modules/mealRequestGenerationJob/mealRequestGenerationJob.model.ts`
 - `server/src/database/migrations/20261115120000-add-durable-meal-automation.js`
@@ -188,6 +214,7 @@ User progress/counter scenarios test result নিশ্চিত করবে�
 **Related references:** API response, progress/UI consumers, job history, migration data
 
 ### কাজ
+
 - Generation lifecycle থেকে `APPROVING` legacy stage ও `approvedCount`-এর ব্যবহার সরানোর feasibility যাচাই।
 - Existing database enum/data এবং deployed job history পরীক্ষা।
 - Backward compatibility ও migration sequence নির্ধারণ।
@@ -195,12 +222,14 @@ User progress/counter scenarios test result নিশ্চিত করবে�
 - পুরোনো rows safe handling নিশ্চিত না করে destructive migration করা যাবে না।
 
 ### Verification
+
 - Existing job rows migration-এর পর readable থাকে।
 - নতুন generation job-এ Approval state/count-এর dependency থাকে না।
 - API/UI consumers break হয় না।
 - Migration up/down ও existing data compatibility যাচাই হয়।
 
 ### Phase exit
+
 Migration ও backward compatibility test result নিশ্চিত করবেন।
 
 ---
@@ -209,10 +238,12 @@ Migration ও backward compatibility test result নিশ্চিত করব
 
 **New/updated tests:** source structure যাচাই করে নির্ধারণ করতে হবে।  
 **Existing tests**
+
 - `server/tests/mealRequestGenerationJob.logic.test.ts`
 - `server/tests/mealRequest.scheduler.test.ts`
 
 ### Required scenarios
+
 1. Exact current timestamp এবং lease lifecycle।
 2. একই Tenant-এর multiple open Meal Session।
 3. UTC host timezone থেকে Dhaka `DATEONLY` MySQL persistence।
@@ -225,6 +256,7 @@ Migration ও backward compatibility test result নিশ্চিত করব
 10. Generation worker approval বা Meal Entry তৈরি করে না।
 
 ### Verification
+
 - Unit tests pass।
 - MySQL-backed integration tests pass।
 - UTC এবং `Asia/Dhaka` process timezone উভয় অবস্থায় date behavior pass।
@@ -233,6 +265,7 @@ Migration ও backward compatibility test result নিশ্চিত করব
 - Existing unrelated test/lint failures থাকলে আলাদা করে report করতে হবে; unrelated code modify করা যাবে না।
 
 ### Phase exit
+
 সব required test result review করে Generation implementation completion নির্ধারণ করা হবে।
 
 ---

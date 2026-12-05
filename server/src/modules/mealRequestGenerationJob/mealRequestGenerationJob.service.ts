@@ -36,7 +36,7 @@ interface ProcessedGenerationBatch {
 }
 
 class MealRequestGenerationJobService {
-  async enqueueForDate(targetDate: Date): Promise<number> {
+  async enqueueForDate(targetDate: string): Promise<number> {
     return mealRequestGenerationJobRepository.enqueueForDate(targetDate);
   }
 
