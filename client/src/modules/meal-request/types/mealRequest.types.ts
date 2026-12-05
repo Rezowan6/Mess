@@ -116,10 +116,7 @@ export interface IApproveRangeMealRequestPayload {
 }
 
 export type MealRequestApprovalJobStatus =
-  | "pending"
-  | "processing"
-  | "completed"
-  | "failed";
+  "pending" | "processing" | "completed" | "failed";
 
 export interface IMealRequestApprovalJobProgress {
   jobId: number;
@@ -135,6 +132,10 @@ export interface IMealRequestApprovalJobProgress {
   lastHeartbeatAt: string | null;
   retryCount: number;
   lastError: string | null;
+  errorCategory: "validation" | "business" | "transient" | "internal" | null;
+
+  errorCode: string | null;
+  diagnosticRef: string | null;
 }
 
 // ===============================

@@ -38,6 +38,11 @@ export interface IEnqueueMealRequestApprovalJob {
   toDate?: Date;
   idempotencyKey?: string;
 }
+export type ApprovalJobErrorCategory =
+  | "validation"
+  | "business"
+  | "transient"
+  | "internal";
 
 export interface IMealRequestApprovalJobProgress {
   jobId: number;
@@ -53,4 +58,7 @@ export interface IMealRequestApprovalJobProgress {
   lastHeartbeatAt: Date | null;
   retryCount: number;
   lastError: string | null;
+  errorCategory: ApprovalJobErrorCategory | null;
+  errorCode: string | null;
+  diagnosticRef: string | null;
 }

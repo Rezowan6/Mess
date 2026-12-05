@@ -93,8 +93,8 @@ export const MealRequestApprovalJobProgressCard = ({
             progress.status === "processing") &&
             progress.totalCount === 0 && (
               <p role="status" className="text-sm text-theme-text-muted">
-              Approval job accepted; the worker is discovering pending
-              requests.
+                Approval job accepted; the worker is discovering pending
+                requests.
               </p>
             )}
           {progress.status === "pending" && progress.totalCount > 0 && (
@@ -174,7 +174,27 @@ export const MealRequestApprovalJobProgressCard = ({
                 This approval job failed. You can retry the same job; completed
                 work will not be submitted as a new job.
               </p>
-              {progress.lastError && <p>{progress.lastError}</p>}
+              {progress.lastError && (
+                <div className="space-y-1">
+                  <p>{progress.lastError}</p>
+
+                  {progress.errorCategory && (
+                    <p className="text-xs">
+                      Category: {progress.errorCategory}
+                    </p>
+                  )}
+
+                  {progress.errorCode && (
+                    <p className="text-xs">Error code: {progress.errorCode}</p>
+                  )}
+
+                  {progress.diagnosticRef && (
+                    <p className="text-xs">
+                      Reference: {progress.diagnosticRef}
+                    </p>
+                  )}
+                </div>
+              )}
               {isRetryError && (
                 <p>The retry request was not accepted. You can try again.</p>
               )}

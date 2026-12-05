@@ -38,6 +38,9 @@ type JobUpdate = Partial<
     | "leaseExpiresAt"
     | "retryCount"
     | "lastError"
+    | "errorCategory"
+    | "errorCode"
+    | "diagnosticRef"
   >
 >;
 
@@ -61,6 +64,9 @@ type ItemUpdate = Partial<
     | "lockedAt"
     | "leaseExpiresAt"
     | "lastError"
+    | "errorCategory"
+    | "errorCode"
+    | "diagnosticRef"
   >
 >;
 

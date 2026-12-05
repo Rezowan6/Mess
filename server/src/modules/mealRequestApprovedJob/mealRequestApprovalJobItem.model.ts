@@ -27,6 +27,11 @@ export class MealRequestApprovalJobItem extends Model<
   declare lockedAt: CreationOptional<Date | null>;
   declare leaseExpiresAt: CreationOptional<Date | null>;
   declare lastError: CreationOptional<string | null>;
+
+  declare errorCategory: CreationOptional<string | null>;
+  declare errorCode: CreationOptional<string | null>;
+  declare diagnosticRef: CreationOptional<string | null>;
+
   declare readonly createdAt: CreationOptional<Date>;
   declare readonly updatedAt: CreationOptional<Date>;
 }
@@ -82,6 +87,19 @@ MealRequestApprovalJobItem.init(
     },
     lastError: {
       type: DataTypes.TEXT,
+      allowNull: true,
+    },
+
+    errorCategory: {
+      type: DataTypes.STRING(32),
+      allowNull: true,
+    },
+    errorCode: {
+      type: DataTypes.STRING(64),
+      allowNull: true,
+    },
+    diagnosticRef: {
+      type: DataTypes.STRING(36),
       allowNull: true,
     },
     createdAt: {

@@ -396,6 +396,9 @@ class MealRequestApprovalJobService {
           lockedBy: null,
           lockedAt: null,
           leaseExpiresAt: null,
+          errorCategory: null,
+          errorCode: null,
+          diagnosticRef: null,
         },
         transaction,
       );
@@ -531,6 +534,14 @@ class MealRequestApprovalJobService {
       lastHeartbeatAt: job.lastHeartbeatAt,
       retryCount: job.retryCount,
       lastError: job.lastError,
+      errorCategory: job.errorCategory as
+        | "validation"
+        | "business"
+        | "transient"
+        | "internal"
+        | null,
+      errorCode: job.errorCode,
+      diagnosticRef: job.diagnosticRef,
     };
   }
 
@@ -616,8 +627,14 @@ class MealRequestApprovalJobService {
   }
 
   private async recordMaterializationFailure(jobId: number, error: unknown) {
+    const diagnosticRef = randomUUID();
+
+    const errorCategory = this.getErrorCategory(error);
+    const errorCode = this.getErrorCode(error);
+    const permanentFailure = this.isPermanentFailure(error);
+
     logger.error(
-      { error, jobId },
+      { error, jobId, diagnosticRef },
       "Meal request approval job materialization failed",
     );
 
@@ -636,7 +653,11 @@ class MealRequestApprovalJobService {
       }
 
       const retryCount = job.retryCount + 1;
-      const failed = retryCount >= env.MEAL_REQUEST_APPROVAL_MAX_ATTEMPTS;
+
+      const failed =
+        permanentFailure ||
+        retryCount >= env.MEAL_REQUEST_APPROVAL_MAX_ATTEMPTS;
+
       const now = new Date();
       const nextRetryAt = failed
         ? null
@@ -655,6 +676,9 @@ class MealRequestApprovalJobService {
           lockedBy: null,
           lockedAt: null,
           leaseExpiresAt: null,
+          errorCategory,
+          errorCode,
+          diagnosticRef,
         },
         transaction,
       );
@@ -703,6 +727,9 @@ class MealRequestApprovalJobService {
               lockedAt: null,
               leaseExpiresAt: null,
               lastError: null,
+              errorCategory: null,
+              errorCode: null,
+              diagnosticRef: null,
             },
             transaction,
           );
@@ -1097,11 +1124,11 @@ class MealRequestApprovalJobService {
       error instanceof ApiError &&
       (error.statusCode === 404 || error.statusCode === 409);
 
-    const permanentFailure =
-      error instanceof ApiError &&
-      error.statusCode >= 400 &&
-      error.statusCode < 500 &&
-      ![408, 425, 429].includes(error.statusCode);
+    const permanentFailure = this.isPermanentFailure(error);
+    const diagnosticRef = randomUUID();
+
+    const errorCategory = this.getErrorCategory(error);
+    const errorCode = this.getErrorCode(error);
 
     await sequelize.transaction(async (transaction) => {
       const job = await mealRequestApprovalJobRepository.findJobForUpdate(
@@ -1114,6 +1141,16 @@ class MealRequestApprovalJobService {
         job.id,
         lockToken,
         transaction,
+      );
+
+      logger.error(
+        {
+          error,
+          jobId,
+          diagnosticRef,
+          mealRequestIds: items.map((item) => item.mealRequestId),
+        },
+        "Meal request approval batch failed",
       );
       if (items.length === 0) return;
 
@@ -1137,6 +1174,9 @@ class MealRequestApprovalJobService {
             lockedAt: null,
             leaseExpiresAt: null,
             lastError: this.getSafeError(error),
+            errorCategory,
+            errorCode,
+            diagnosticRef,
           },
           transaction,
         );
@@ -1160,6 +1200,9 @@ class MealRequestApprovalJobService {
             lockedAt: null,
             leaseExpiresAt: null,
             lastError: this.getSafeError(error),
+            errorCategory,
+            errorCode,
+            diagnosticRef,
           },
           transaction,
         );
@@ -1179,6 +1222,9 @@ class MealRequestApprovalJobService {
       );
       const updates = {
         lastError: this.getSafeError(error),
+        errorCategory: this.getErrorCategory(error),
+        errorCode: this.getErrorCode(error),
+        diagnosticRef,
         lastHeartbeatAt: now,
         lockedBy: null,
         lockedAt: null,
@@ -1242,7 +1288,14 @@ class MealRequestApprovalJobService {
         lockedBy: null,
         lockedAt: null,
         leaseExpiresAt: null,
-        ...(job.failedCount === 0 ? { lastError: null } : {}),
+        ...(job.failedCount === 0
+          ? {
+              lastError: null,
+              errorCategory: null,
+              errorCode: null,
+              diagnosticRef: null,
+            }
+          : {}),
       },
       transaction,
     );
@@ -1269,12 +1322,73 @@ class MealRequestApprovalJobService {
     return Math.floor(exponentialDelay * (0.5 + Math.random()));
   }
 
-  private getSafeError(error: unknown): string {
-    if (error instanceof ApiError && error.statusCode < 500) {
-      return error.message.slice(0, MAX_LAST_ERROR_LENGTH);
+  private getErrorCategory(
+    error: unknown,
+  ): "validation" | "business" | "transient" | "internal" {
+    if (!(error instanceof ApiError)) {
+      return "internal";
     }
 
-    return SAFE_RETRY_ERROR;
+    if ([408, 425, 429].includes(error.statusCode)) {
+      return "transient";
+    }
+
+    if (error.statusCode === 400 || error.statusCode === 422) {
+      return "validation";
+    }
+
+    if (error.statusCode >= 400 && error.statusCode < 500) {
+      return "business";
+    }
+
+    return "transient";
+  }
+
+  private getErrorCode(error: unknown): string {
+    if (!(error instanceof ApiError)) {
+      return "INTERNAL_ERROR";
+    }
+
+    if ([408, 425, 429].includes(error.statusCode)) {
+      return `TRANSIENT_HTTP_${error.statusCode}`;
+    }
+
+    if (error.statusCode === 400 || error.statusCode === 422) {
+      return `VALIDATION_HTTP_${error.statusCode}`;
+    }
+
+    if (error.statusCode >= 400 && error.statusCode < 500) {
+      return `BUSINESS_HTTP_${error.statusCode}`;
+    }
+
+    return `TRANSIENT_HTTP_${error.statusCode}`;
+  }
+
+  private isPermanentFailure(error: unknown): boolean {
+    return (
+      error instanceof ApiError &&
+      error.statusCode >= 400 &&
+      error.statusCode < 500 &&
+      ![408, 425, 429].includes(error.statusCode)
+    );
+  }
+
+  private getSafeError(error: unknown): string {
+    const category = this.getErrorCategory(error);
+
+    switch (category) {
+      case "validation":
+        return "Approval could not be processed because the request data is invalid.";
+
+      case "business":
+        return "Approval could not be processed because of a business rule or state conflict.";
+
+      case "transient":
+        return SAFE_RETRY_ERROR;
+
+      default:
+        return "Approval processing failed. Contact support with the diagnostic reference.";
+    }
   }
 }
 
