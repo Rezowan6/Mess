@@ -190,19 +190,12 @@ class MealRequestApprovalJobService {
 
     const missingAdminRows = await sequelize.query<MissingAdminCountRow>(
       `
-    SELECT COUNT(*) AS missing_admin_count
+    SELECT COUNT(DISTINCT t.id) AS missing_admin_count
     FROM tenants t
     INNER JOIN meal_sessions s
       ON s.tenant_id = t.id
       AND s.status = 'open'
       AND s.deleted_at IS NULL
-      AND s.id = (
-        SELECT MIN(open_session.id)
-        FROM meal_sessions open_session
-        WHERE open_session.tenant_id = t.id
-          AND open_session.status = 'open'
-          AND open_session.deleted_at IS NULL
-      )
     WHERE t.status = 'active'
       AND t.deleted_at IS NULL
       AND NOT EXISTS (
@@ -310,13 +303,6 @@ class MealRequestApprovalJobService {
         ON s.tenant_id = t.id
         AND s.status = 'open'
         AND s.deleted_at IS NULL
-        AND s.id = (
-          SELECT MIN(open_session.id)
-          FROM meal_sessions open_session
-          WHERE open_session.tenant_id = t.id
-            AND open_session.status = 'open'
-            AND open_session.deleted_at IS NULL
-        )
       WHERE t.status = 'active'
         AND t.deleted_at IS NULL
         AND EXISTS (
