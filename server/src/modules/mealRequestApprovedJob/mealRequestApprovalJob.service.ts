@@ -645,7 +645,7 @@ class MealRequestApprovalJobService {
         job.id,
         {
           retryCount,
-          lastError: SAFE_RETRY_ERROR,
+          lastError: this.getSafeError(error),
           nextRetryAt,
           status: failed
             ? MealRequestApprovalJobStatus.FAILED
@@ -1153,7 +1153,7 @@ class MealRequestApprovalJobService {
             lockToken: null,
             lockedAt: null,
             leaseExpiresAt: null,
-            lastError: SAFE_RETRY_ERROR,
+            lastError: this.getSafeError(error),
           },
           transaction,
         );
