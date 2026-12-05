@@ -1,8 +1,15 @@
 import { appTime } from "@/configs/time.js";
 import {
   MealRequestNotificationEventType as EventType,
+  MealRequestNotificationEventType,
   MealRequestNotificationOutboxStatus as OutboxStatus,
 } from "./mealRequestNotification.constants.js";
+import {
+  RealtimeAction,
+  RealtimeResource,
+  type RealtimeActionType,
+  type RealtimeResourceType,
+} from "@/socket/realtime.constant.js";
 
 export interface MealRequestNotificationEventInput {
   eventType: (typeof EventType)[keyof typeof EventType];
@@ -101,6 +108,62 @@ export const emitMealNotificationInvalidations = (
     events,
   )) {
     emit(buildMealNotificationInvalidationPayload(tenantId, mealSessionId));
+  }
+};
+
+export const emitMealApprovalDomainInvalidations = (
+  events: Array<{
+    eventType: MealRequestNotificationEventType;
+    tenantId: number;
+    mealSessionId: number;
+  }>,
+  emit: (payload: {
+    resource: RealtimeResourceType;
+    action: RealtimeActionType;
+    tenantId: number;
+    mealSessionId: number;
+  }) => void,
+): void => {
+  const grouped = new Map<
+    string,
+    {
+      tenantId: number;
+      mealSessionId: number;
+    }
+  >();
+
+  for (const event of events) {
+    if (event.eventType !== EventType.REQUEST_APPROVED) continue;
+
+    const key = `${event.tenantId}:${event.mealSessionId}`;
+
+    grouped.set(key, {
+      tenantId: event.tenantId,
+      mealSessionId: event.mealSessionId,
+    });
+  }
+
+  for (const { tenantId, mealSessionId } of grouped.values()) {
+    emit({
+      resource: RealtimeResource.MEAL_REQUEST,
+      action: RealtimeAction.UPDATED,
+      tenantId,
+      mealSessionId,
+    });
+
+    emit({
+      resource: RealtimeResource.MEAL_ENTRY,
+      action: RealtimeAction.CREATED,
+      tenantId,
+      mealSessionId,
+    });
+
+    emit({
+      resource: RealtimeResource.MEAL_PLANNING,
+      action: RealtimeAction.UPDATED,
+      tenantId,
+      mealSessionId,
+    });
   }
 };
 

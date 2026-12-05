@@ -16,13 +16,9 @@ import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { logger } from "@/utils/logger.js";
 import {
-  recordWorkerHeartbeat,
-  recordBatchThroughput,
   recordJobCompleted,
   recordJobFailed,
   createScopedMetrics,
-  recordOutboxBacklog,
-  recordNotificationPersistenceLatency,
   recordEventEmissionRate,
 } from "@/utils/metrics.js";
 import {
@@ -31,6 +27,7 @@ import {
   shouldRetryMealNotificationPush,
 } from "@/modules/mealRequestNotification/mealRequestNotification.logic.js";
 import { membershipRepository } from "@/modules/tenantMembership/tenantMembership.repository.js";
+import { emitMealApprovalDomainInvalidations } from "@/modules/mealRequestNotification/mealRequestNotification.logic.js";
 
 const workerPrefix = `${hostname().slice(0, 32)}:${process.pid}`;
 const lockMs = env.MEAL_NOTIFICATION_LOCK_SECONDS * 1_000;
@@ -573,6 +570,13 @@ const processRealtimeBatch = async (): Promise<void> => {
       socketService.emitToMealSession(
         payload.tenantId,
         payload.mealSessionId,
+        SocketEvent.DATA_UPDATED,
+        payload,
+      );
+    });
+    emitMealApprovalDomainInvalidations(events, (payload) => {
+      socketService.emitToTenant(
+        payload.tenantId,
         SocketEvent.DATA_UPDATED,
         payload,
       );

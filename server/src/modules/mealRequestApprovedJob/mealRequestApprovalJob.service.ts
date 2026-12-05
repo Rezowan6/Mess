@@ -2,12 +2,7 @@ import { randomUUID } from "node:crypto";
 import sequelize from "@/configs/db.js";
 import { env } from "@/configs/env.js";
 import { appTime } from "@/configs/time.js";
-import {
-  RealtimeAction,
-  RealtimeResource,
-} from "@/socket/realtime.constant.js";
-import { SocketEvent } from "@/socket/socket-event.js";
-import { socketService } from "@/socket/socket.service.js";
+
 import { ApiError } from "@/utils/ApiError.js";
 import { getAppDate } from "@/utils/date.util.js";
 import { logger } from "@/utils/logger.js";
@@ -1089,22 +1084,6 @@ class MealRequestApprovalJobService {
       },
       "Meal request approval batch committed",
     );
-
-    if (result.approvedCount > 0) {
-      try {
-        this.emitBatchUpdated(result.tenantId, result.mealSessionId);
-      } catch (error) {
-        logger.error(
-          {
-            error,
-            jobId,
-            tenantId: result.tenantId,
-            mealSessionId: result.mealSessionId,
-          },
-          "Meal request approval realtime update failed",
-        );
-      }
-    }
   }
 
   private async recordBatchFailure(
@@ -1290,34 +1269,6 @@ class MealRequestApprovalJobService {
     }
 
     return SAFE_RETRY_ERROR;
-  }
-
-  private emitBatchUpdated(tenantId: number, mealSessionId: number) {
-    try {
-      socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
-        resource: RealtimeResource.MEAL_REQUEST,
-        action: RealtimeAction.UPDATED,
-        tenantId,
-        mealSessionId,
-      });
-      socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
-        resource: RealtimeResource.MEAL_ENTRY,
-        action: RealtimeAction.CREATED,
-        tenantId,
-        mealSessionId,
-      });
-      socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
-        resource: RealtimeResource.MEAL_PLANNING,
-        action: RealtimeAction.UPDATED,
-        tenantId,
-        mealSessionId,
-      });
-    } catch (error) {
-      logger.error(
-        { error, tenantId, mealSessionId },
-        "Meal request approval realtime update failed",
-      );
-    }
   }
 }
 
