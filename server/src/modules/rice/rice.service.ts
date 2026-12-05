@@ -24,9 +24,7 @@ import {
 } from "./rice.interface.js";
 import { Rice } from "./rice.model.js";
 import { riceRepository } from "./rice.repository.js";
-import { logger } from "@/utils/logger.js";
 import { notificationService } from "../notification/notification.service.js";
-import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
 import { Notification } from "../notification/notification.interface.js";
 
 class RiceService {
@@ -145,7 +143,7 @@ class RiceService {
         });
       }
 
-      await this.notifyActiveMembers({
+      await notificationService.notifyActiveMembers({
         tenantId,
         mealSessionId,
         createdBy: rice.createdBy,
@@ -342,7 +340,7 @@ class RiceService {
       mealSessionId,
     });
 
-    await this.notifyActiveMembers({
+    await notificationService.notifyActiveMembers({
       tenantId,
       mealSessionId,
       createdBy: rice.createdBy,
@@ -391,7 +389,7 @@ class RiceService {
       mealSessionId,
     });
 
-    await this.notifyActiveMembers({
+    await notificationService.notifyActiveMembers({
       tenantId,
       mealSessionId,
       createdBy: rice.createdBy,
@@ -573,7 +571,7 @@ class RiceService {
       mealSessionId,
     });
 
-    await this.notifyActiveMembers({
+    await notificationService.notifyActiveMembers({
       tenantId,
       mealSessionId,
       createdBy,
@@ -667,47 +665,6 @@ class RiceService {
   }
   private roundMoney(value: number): number {
     return Number(value.toFixed(2));
-  }
-
-  public async notifyActiveMembers({
-    tenantId,
-    mealSessionId,
-    createdBy,
-    title,
-    message,
-    type,
-  }: {
-    tenantId: number;
-    mealSessionId: number;
-    createdBy: number;
-    title: string;
-    message: string;
-    type: string;
-  }) {
-    const members = await membershipRepository.findActiveMembers(tenantId);
-
-    const uniqueUserIds = [...new Set(members.map((member) => member.userId))];
-
-    await Promise.all(
-      uniqueUserIds.map(async (userId) => {
-        try {
-          await notificationService.create({
-            tenantId,
-            userId,
-            createdBy,
-            mealSessionId,
-            title,
-            message,
-            type,
-          });
-        } catch (error) {
-          logger.error(
-            { error, tenantId, userId },
-            "Rice notification creation failed",
-          );
-        }
-      }),
-    );
   }
 
   /**

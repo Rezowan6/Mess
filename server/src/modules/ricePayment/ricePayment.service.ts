@@ -17,6 +17,7 @@ import {
 } from "./ricePayment.interface.js";
 import { ricePaymentRepository } from "./ricePayment.repository.js";
 import { Notification } from "../notification/notification.interface.js";
+import { notificationService } from "../notification/notification.service.js";
 
 class RicePaymentService {
   async create(data: ICreateRicePaymentDto) {
@@ -95,7 +96,7 @@ class RicePaymentService {
         mealSessionId,
       });
 
-      await riceService.notifyActiveMembers({
+      await notificationService.notifyActiveMembers({
         tenantId,
         mealSessionId,
         createdBy,
@@ -259,7 +260,7 @@ class RicePaymentService {
       mealSessionId,
     });
 
-    await riceService.notifyActiveMembers({
+    await notificationService.notifyActiveMembers({
       tenantId,
       mealSessionId,
       createdBy,
@@ -322,7 +323,7 @@ class RicePaymentService {
       mealSessionId,
     });
 
-    await riceService.notifyActiveMembers({
+    await notificationService.notifyActiveMembers({
       tenantId,
       mealSessionId,
       createdBy,
