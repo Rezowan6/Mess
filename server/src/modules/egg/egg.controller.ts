@@ -77,12 +77,13 @@ class EggController {
   });
 
   update = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
+    const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
     const egg = await eggService.update({
       id: Number(req.params.id),
       tenantId,
       mealSessionId,
+      createdBy: userId,
       memberId: Number(req.body.memberId),
       eggDate: getAppDate(req.query.date as string),
       data: req.body,
@@ -96,11 +97,12 @@ class EggController {
   });
 
   delete = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
+    const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
     await eggService.delete({
       id: Number(req.params.id),
       tenantId,
+      createdBy: userId,
       mealSessionId,
       memberId: Number(req.body.memberId),
       eggDate: getAppDate(req.query.date as string),

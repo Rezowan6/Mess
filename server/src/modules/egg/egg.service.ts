@@ -10,10 +10,14 @@ import { isWithinHours } from "@/utils/date.util.js";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { ICreateEggDto, IUpdateEggDto } from "./egg.interface.js";
 import { eggRepository } from "./egg.repository.js";
+import { notificationService } from "../notification/notification.service.js";
+import { logger } from "@/utils/logger.js";
+import { Notification } from "../notification/notification.interface.js";
 
 class EggService {
   async create(data: ICreateEggDto) {
-    const { tenantId, mealSessionId, memberId, eggDate, quantity } = data;
+    const { tenantId, mealSessionId, memberId, eggDate, quantity, createdBy } =
+      data;
 
     await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
 
@@ -43,6 +47,23 @@ class EggService {
       tenantId,
       mealSessionId,
     });
+
+    try {
+      await notificationService.create({
+        tenantId,
+        userId: memberId,
+        createdBy,
+        mealSessionId,
+        title: "Egg Added",
+        message: `${Number(result.quantity)} egg(s) have been added to your account.`,
+        type: Notification.EGG_ADDED,
+      });
+    } catch (error) {
+      logger.error(
+        { error, tenantId, userId: memberId },
+        "Egg added notification creation failed",
+      );
+    }
 
     return result;
   }
@@ -95,11 +116,13 @@ class EggService {
     tenantId,
     mealSessionId,
     memberId,
+    createdBy,
     eggDate,
     data,
   }: {
     id: number;
     tenantId: number;
+    createdBy: number;
     mealSessionId: number;
     memberId: number;
     eggDate: Date;
@@ -143,18 +166,37 @@ class EggService {
       mealSessionId,
     });
 
+    try {
+      await notificationService.create({
+        tenantId,
+        userId: memberId,
+        createdBy,
+        mealSessionId,
+        title: "Egg Updated",
+        message: `Your egg quantity has been updated from ${Number(egg.quantity)} to ${Number(data.quantity)}.`,
+        type: Notification.EGG_UPDATED,
+      });
+    } catch (error) {
+      logger.error(
+        { error, tenantId, userId: memberId },
+        "Egg updated notification creation failed",
+      );
+    }
+
     return null;
   }
 
   async delete({
     id,
     tenantId,
+    createdBy,
     mealSessionId,
     memberId,
     eggDate,
   }: {
     id: number;
     tenantId: number;
+    createdBy: number;
     mealSessionId: number;
     memberId: number;
     eggDate: Date;
@@ -190,6 +232,23 @@ class EggService {
       tenantId,
       mealSessionId,
     });
+
+    try {
+      await notificationService.create({
+        tenantId,
+        userId: memberId,
+        createdBy,
+        mealSessionId,
+        title: "Egg Deleted",
+        message: "Your egg entry has been deleted.",
+        type: Notification.EGG_DELETED,
+      });
+    } catch (error) {
+      logger.error(
+        { error, tenantId, userId: memberId },
+        "Egg deleted notification creation failed",
+      );
+    }
 
     return null;
   }
