@@ -7,7 +7,6 @@ import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
 import { ApiError } from "@/utils/ApiError.js";
 
-import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { riceRepository } from "../rice/rice.repository.js";
 import { riceService } from "../rice/rice.service.js";
 import {

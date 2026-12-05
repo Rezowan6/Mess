@@ -16,6 +16,22 @@ export class TenantMembershipRepository extends BaseRepository<TenantMembership>
     super(TenantMembership);
   }
 
+  async findActiveMembers(tenantId: number) {
+    return this.findAll({
+      where: {
+        tenantId,
+        status: MemberStatus.ACTIVE,
+      },
+      include: [
+        {
+          model: User,
+          as: "user",
+          attributes: ["id", "name", "email", "avatar"],
+        },
+      ],
+    });
+  }
+
   async findByActiveUser(
     { tenantId, userId }: FindByTenantAndUserPayload,
     transaction: Transaction | null = null,

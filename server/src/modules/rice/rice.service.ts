@@ -8,7 +8,6 @@ import { socketService } from "@/socket/socket.service.js";
 import { IPaginationQuery } from "@/types/pagination.interface.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { getAppDate } from "@/utils/date.util.js";
-import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import {
   RICE_PAYMENT_METHODS,
   RicePaymentMethodValue,
@@ -25,6 +24,10 @@ import {
 } from "./rice.interface.js";
 import { Rice } from "./rice.model.js";
 import { riceRepository } from "./rice.repository.js";
+import { logger } from "@/utils/logger.js";
+import { notificationService } from "../notification/notification.service.js";
+import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
+import { Notification } from "../notification/notification.interface.js";
 
 class RiceService {
   async create(data: ICreateRiceDto) {
@@ -141,6 +144,15 @@ class RiceService {
           mealSessionId,
         });
       }
+
+      await this.notifyActiveMembers({
+        tenantId,
+        mealSessionId,
+        createdBy: rice.createdBy,
+        title: "Rice Added",
+        message: `${Number(quantity)} kg rice has been added. Total amount: ৳ ${totalAmount.toFixed(2)}.`,
+        type: Notification.RICE_ADDED,
+      });
 
       return rice;
     } catch (error) {
@@ -330,6 +342,15 @@ class RiceService {
       mealSessionId,
     });
 
+    await this.notifyActiveMembers({
+      tenantId,
+      mealSessionId,
+      createdBy: rice.createdBy,
+      title: "Rice Updated",
+      message: `Rice purchase has been updated. New quantity: ${quantity} kg, total amount: ৳ ${totalAmount.toFixed(2)}.`,
+      type: Notification.RICE_UPDATED,
+    });
+
     return null;
   }
 
@@ -342,7 +363,11 @@ class RiceService {
     mealSessionId: number;
     id: number;
   }) {
-    await this.ensurePurchaseAccessible(tenantId, mealSessionId, id);
+    const rice = await this.ensurePurchaseAccessible(
+      tenantId,
+      mealSessionId,
+      id,
+    );
 
     const payments = await ricePaymentRepository.getAllRicePayments(
       tenantId,
@@ -364,6 +389,15 @@ class RiceService {
       action: RealtimeAction.DELETED,
       tenantId,
       mealSessionId,
+    });
+
+    await this.notifyActiveMembers({
+      tenantId,
+      mealSessionId,
+      createdBy: rice.createdBy,
+      title: "Rice Deleted",
+      message: "A rice purchase record has been deleted.",
+      type: Notification.RICE_DELETED,
     });
 
     return null;
@@ -539,6 +573,15 @@ class RiceService {
       mealSessionId,
     });
 
+    await this.notifyActiveMembers({
+      tenantId,
+      mealSessionId,
+      createdBy,
+      title: "Rice Due Settled",
+      message: `${result.settledCount} rice purchase(s) have been settled. Total paid: ৳ ${result.totalSettledAmount.toFixed(2)}.`,
+      type: Notification.RICE_DUE_SETTLED,
+    });
+
     return result;
   }
 
@@ -624,6 +667,47 @@ class RiceService {
   }
   private roundMoney(value: number): number {
     return Number(value.toFixed(2));
+  }
+
+  private async notifyActiveMembers({
+    tenantId,
+    mealSessionId,
+    createdBy,
+    title,
+    message,
+    type,
+  }: {
+    tenantId: number;
+    mealSessionId: number;
+    createdBy: number;
+    title: string;
+    message: string;
+    type: string;
+  }) {
+    const members = await membershipRepository.findActiveMembers(tenantId);
+
+    const uniqueUserIds = [...new Set(members.map((member) => member.userId))];
+
+    await Promise.all(
+      uniqueUserIds.map(async (userId) => {
+        try {
+          await notificationService.create({
+            tenantId,
+            userId,
+            createdBy,
+            mealSessionId,
+            title,
+            message,
+            type,
+          });
+        } catch (error) {
+          logger.error(
+            { error, tenantId, userId },
+            "Rice notification creation failed",
+          );
+        }
+      }),
+    );
   }
 
   /**
