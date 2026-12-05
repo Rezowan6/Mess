@@ -146,36 +146,35 @@ User UTC + MySQL date persistence test result নিশ্চিত করবে
 
 ---
 
-## Phase 4 — GEN-04: Generation Must Not Depend on Active Admin
-
-# ai ta implement korar drkr nai
+## Phase 4 — GEN-04: Generation Requires an Active Admin
 
 **Priority:** High  
 **Main file:** `server/src/modules/mealRequestGenerationJob/mealRequestGenerationJob.service.ts`  
 **Method:** `processOneBatch()`
 
-**Related flow:** notification outbox, generation outbox, notification actor policy
+**Related flow:** Active Admin validation, notification outbox, generation outbox, notification actor policy
 
 ### কাজ
 
-- Active Admin না থাকলেও eligible Meal Request generation যেন বন্ধ না হয়।
-- System-generated notification-এর actor policy বিদ্যমান schema ও notification contract অনুযায়ী নির্ধারণ করা।
-- Request persistence এবং notification delivery failure domain আলাদা রাখা।
-- Transactional outbox-এর atomicity, idempotency ও retry behavior বজায় রাখা।
-- Notification delivery ব্যর্থ হলে committed Meal Request অকারণে rollback না হওয়া নিশ্চিত করা।
+- Active Admin থাকা বাধ্যতামূলক থাকবে।
+- Active Admin না থাকলে eligible Meal Request generation বন্ধ থাকবে।
+- System-generated notification-এর `actorId` হবে Active Admin-এর `userId`।
+- `actorType: "system"` অপরিবর্তিত থাকবে।
+- Existing notification recipient ও actor behavior অপরিবর্তিত রাখতে হবে।
+- Transactional outbox-এর atomicity, idempotency ও retry behavior বজায় রাখতে হবে।
+- Active Admin validation এবং notification failure-এর existing behavior অপ্রয়োজনীয়ভাবে পরিবর্তন করা যাবে না।
 
 ### Verification
 
-- Active Admin ছাড়া eligible request তৈরি হয়।
-- Notification/outbox delivery failure-এর কারণে committed request হারায় না।
+- Active Admin থাকলে eligible request তৈরি হয়।
+- Active Admin না থাকলে Generation Job সফলভাবে request তৈরি করতে পারে না।
+- Notification-এর actor হিসেবে Active Admin-এর `userId` ব্যবহৃত হয়।
+- Notification/outbox delivery failure-এর existing retry behavior অক্ষত থাকে।
 - Retry-তে duplicate notification/event তৈরি হয় না।
-- Existing notification recipient ও actor behavior অপ্রত্যাশিতভাবে পরিবর্তিত হয় না।
 
 ### Phase exit
 
-User no-admin এবং notification-failure scenario test result নিশ্চিত করবেন।
-
----
+User Active Admin উপস্থিতি ও অনুপস্থিতি—দুই scenario test result নিশ্চিত করবেন।
 
 ## Phase 5 — GEN-05: Accurate Eligible Count & Progress Semantics
 
@@ -253,7 +252,7 @@ Migration ও backward compatibility test result নিশ্চিত করব
 1. Exact current timestamp এবং lease lifecycle।
 2. একই Tenant-এর multiple open Meal Session।
 3. UTC host timezone থেকে Dhaka `DATEONLY` MySQL persistence।
-4. Active Admin অনুপস্থিত অবস্থায় generation।
+4. Active Admin অনুপস্থিত থাকলেও Generation Job চলবে না।
 5. Notification/outbox failure এবং request persistence।
 6. Large dataset, keyset cursor, batch completion ও accurate progress।
 7. Generated `PENDING` request Planning query-তে সঠিক Target Date-এ দৃশ্যমান।
@@ -286,7 +285,7 @@ Migration ও backward compatibility test result নিশ্চিত করব
 - [ ] Planning-এ সঠিক দিনের request দৃশ্যমান হয়।
 - [ ] Duplicate request/job তৈরি হয় না।
 - [ ] Batch, cursor, transaction, lease, retry ও recovery নিরাপদ।
-- [ ] Admin না থাকলেও generation চলে।
+- [ ] Admin থাকলে generation চলে।
 - [ ] Notification/realtime failure request data নষ্ট করে না।
 - [ ] Progress counters সঠিক।
 - [ ] Generation worker কোনো approval বা Meal Entry operation করে না।
