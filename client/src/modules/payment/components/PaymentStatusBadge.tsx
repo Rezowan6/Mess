@@ -58,7 +58,7 @@ export const PaymentStatusBadge = ({ status }: Props) => {
   }
 
   return (
-    <Badge variant={config.variant} size="sm">
+    <Badge variant={config.variant} className="w-fit" size="sm">
       {config.label}
     </Badge>
   );

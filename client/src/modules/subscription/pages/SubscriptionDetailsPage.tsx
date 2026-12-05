@@ -55,9 +55,8 @@ export const SubscriptionDetailsPage = () => {
       titleClassName="text-success"
       title={`${subscription.plan?.name ?? "Subscription"} Details`}
       description={`View details of subscription #${subscription.id}.`}
-      footer={<BackButton />}
     >
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5 grid-cols-1 md:grid-cols-2">
         <SubscriptionInfoCard subscription={subscription} />
 
         <PlanInfoCard subscription={subscription} />
