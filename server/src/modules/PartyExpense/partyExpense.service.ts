@@ -8,12 +8,15 @@ import { socketService } from "@/socket/socket.service.js";
 import { IPaginationQuery } from "@/types/pagination.interface.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { getAppDate, isWithinHours } from "@/utils/date.util.js";
-import { Transaction } from "sequelize";
+import { Transaction, where } from "sequelize";
 import { mealSessionRepository } from "../mealSession/mealSession.repository.js";
 import { partyExpenseMemberRepository } from "../PartyExpenseMember/partyExpenseMember.repository.js";
 import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
 import { ICreatePartyExpenseDto } from "./partyExpense.interface.js";
 import { partyExpenseRepository } from "./partyExpense.repository.js";
+import { notificationService } from "../notification/notification.service.js";
+import { Notification } from "../notification/notification.interface.js";
+import { logger } from "@/utils/logger.js";
 
 class PartyExpenseService {
   private async syncMembers({
@@ -70,7 +73,7 @@ class PartyExpenseService {
     );
   }
   async create(data: ICreatePartyExpenseDto, memberIds: number[]) {
-    const { tenantId, mealSessionId, amount } = data;
+    const { tenantId, mealSessionId, amount, createdBy } = data;
     const transaction = await sequelize.transaction();
 
     await mealSessionRepository.ensureSessionOpen(
@@ -85,11 +88,13 @@ class PartyExpenseService {
         { transaction },
       );
 
+      const uniqueMemberIds = [...new Set(memberIds)];
+
       await this.syncMembers({
         tenantId,
         partyExpenseId: partyExpense.id,
         amount,
-        memberIds,
+        memberIds: uniqueMemberIds,
         transaction,
       });
 
@@ -102,6 +107,27 @@ class PartyExpenseService {
         mealSessionId: mealSessionId,
       });
 
+      await Promise.all(
+        uniqueMemberIds.map(async (memberId) => {
+          try {
+            await notificationService.create({
+              tenantId,
+              userId: memberId,
+              createdBy,
+              mealSessionId,
+              title: "Party Expense Added",
+              message: `A party expense of ৳ ${Number(amount).toFixed(2)} has been added to your account.`,
+              type: Notification.PARTY_EXPENSE_ADDED,
+            });
+          } catch (error) {
+            logger.error(
+              { error, tenantId, userId: memberId },
+              "Party expense added notification creation failed",
+            );
+          }
+        }),
+      );
+
       return partyExpense;
     } catch (error) {
       await transaction.rollback();
@@ -113,10 +139,12 @@ class PartyExpenseService {
     {
       id,
       tenantId,
+      createdBy,
       mealSessionId,
     }: {
       id: number;
       tenantId: number;
+      createdBy: number;
       mealSessionId: number;
     },
     data: ICreatePartyExpenseDto,
@@ -156,12 +184,13 @@ class PartyExpenseService {
         },
         { transaction },
       );
+      const uniqueMemberIds = [...new Set(memberIds)];
 
       await this.syncMembers({
         tenantId,
         partyExpenseId: partyExpense.id,
         amount: data.amount,
-        memberIds,
+        memberIds: uniqueMemberIds,
         transaction,
       });
 
@@ -173,6 +202,27 @@ class PartyExpenseService {
         tenantId: tenantId,
         mealSessionId: mealSessionId,
       });
+
+      await Promise.all(
+        uniqueMemberIds.map(async (memberId) => {
+          try {
+            await notificationService.create({
+              tenantId,
+              userId: memberId,
+              createdBy,
+              mealSessionId,
+              title: "Party Expense Updated",
+              message: `Your party expense share has been updated to ৳ ${Number(data.amount / memberIds.length).toFixed(2)}.`,
+              type: Notification.PARTY_EXPENSE_UPDATED,
+            });
+          } catch (error) {
+            logger.error(
+              { error, tenantId, userId: memberId },
+              "Party expense updated notification creation failed",
+            );
+          }
+        }),
+      );
 
       return null;
     } catch (error) {
@@ -206,10 +256,12 @@ class PartyExpenseService {
   async delete({
     id,
     tenantId,
+    createdBy,
     mealSessionId,
   }: {
     id: number;
     tenantId: number;
+    createdBy: number;
     mealSessionId: number;
   }) {
     await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
@@ -231,6 +283,14 @@ class PartyExpenseService {
       );
     }
 
+    const members = await partyExpenseMemberRepository.findAll({
+      where: {
+        partyExpenseId: id,
+      },
+    });
+
+    const memberIds = [...new Set(members.map((member) => member.memberId))];
+
     await partyExpenseRepository.delete({ id, tenantId, mealSessionId });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
@@ -239,6 +299,28 @@ class PartyExpenseService {
       tenantId,
       mealSessionId,
     });
+
+    await Promise.all(
+      memberIds.map(async (memberId) => {
+        try {
+          await notificationService.create({
+            tenantId,
+            userId: memberId,
+            createdBy,
+            mealSessionId,
+            title: "Party Expense Deleted",
+            message:
+              "A party expense associated with your account has been deleted.",
+            type: Notification.PARTY_EXPENSE_DELETED,
+          });
+        } catch (error) {
+          logger.error(
+            { error, tenantId, userId: memberId },
+            "Party expense deleted notification creation failed",
+          );
+        }
+      }),
+    );
 
     return null;
   }

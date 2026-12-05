@@ -4,17 +4,18 @@ import { IPaginationQuery } from "@/types/pagination.interface.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { Request, Response } from "express";
 import { partyExpenseService } from "./partyExpense.service.js";
+import { getIdParam } from "@/helpers/getIdParam.helper.js";
 
 class PartyExpenseController {
-  // create
   create = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
+    const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
     const partyExpense = await partyExpenseService.create(
       {
         ...req.body,
         tenantId,
         mealSessionId,
+        createdBy: userId,
       },
       req.body.memberIds,
     );
@@ -26,7 +27,6 @@ class PartyExpenseController {
     });
   });
 
-  // getAll
   getAll = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId, mealSessionId } = getTenantContext(req);
 
@@ -46,15 +46,15 @@ class PartyExpenseController {
     });
   });
 
-  // update
   update = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
+    const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
     const partyExpense = await partyExpenseService.update(
       {
         tenantId,
         mealSessionId,
-        id: Number(req.params.id),
+        createdBy: userId,
+        id: getIdParam(req),
       },
       req.body,
       req.body.memberIds,
@@ -67,14 +67,14 @@ class PartyExpenseController {
     });
   });
 
-  // delete
   delete = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
+    const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
     await partyExpenseService.delete({
       tenantId,
       mealSessionId,
-      id: Number(req.params.id),
+      createdBy: userId,
+      id: getIdParam(req),
     });
 
     return sendResponse(res, {
