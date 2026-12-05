@@ -4,11 +4,11 @@
 
 The manager-only bulk approval routes keep their existing paths:
 
-| Route | Scope |
-| --- | --- |
-| `PATCH /meal-requests/approve-all` | Pending requests for today |
-| `PATCH /meal-requests/approve-all-eligible` | Pending requests through today |
-| `PATCH /meal-requests/approve-range` | Pending requests in `{ "fromDate": "...", "toDate": "..." }` |
+| Route                                       | Scope                                                        |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| `PATCH /meal-requests/approve-all`          | Pending requests for today                                   |
+| `PATCH /meal-requests/approve-all-eligible` | Pending requests through today                               |
+| `PATCH /meal-requests/approve-range`        | Pending requests in `{ "fromDate": "...", "toDate": "..." }` |
 
 These routes now return HTTP `202 Accepted` instead of waiting for the approval
 transaction. The response retains the standard API envelope; `data` contains:
@@ -83,19 +83,49 @@ failures remain in the durable job table.
 
 ## Daily Maghrib automation
 
-The existing preference upsert creates or updates a pending request for the
-date selected by the Maghrib cutoff (`getCurrentMealDate`). The daily
-preference-generation path only fills missing requests and does not overwrite
-those user-submitted quantities. There is no persisted request-origin field,
-and the legacy scheduled generator approved every pending request for its
-target app date. Phase 4 preserves that rule: all pending requests for the
-current app date are processed, while tomorrow/future requests are deferred.
-The API's manager-triggered approval jobs remain a separate flow.
+The daily Maghrib automation uses separate generation and approval jobs.
+These jobs have independent responsibilities and must not perform each
+other's work.
+
+### Meal request generation
+
+The generation scheduler enqueues a generation job for the next app-calendar
+date after the configured Maghrib cutoff.
+
+The generation worker:
+
+- Reads member meal preferences.
+- Creates only missing meal requests for the target date.
+- Does not approve pending meal requests.
+- Does not create meal entries.
+- Does not execute approval notifications.
+
+Generation runs in bounded batches and preserves existing requests.
+
+### Meal request auto-approval
 
 After today's configured Maghrib plus five minutes, the scheduler enqueues
-durable per-session work. Workers generate missing requests in bounded batches,
-create entries and approve those requests transactionally, then add a durable
-notification-outbox event. The notification worker persists and dispatches
-notifications after commit. A unique scheduler lease elects one scheduler
-replica; unique daily generation-job keys and worker leases make restarts and
-duplicate ticks safe.
+an approval job for the target app-calendar date.
+
+The approval worker:
+
+- Processes only existing eligible `PENDING` meal requests for its target date.
+- Does not read member meal preferences.
+- Does not generate or create meal requests.
+- Approves eligible requests and creates corresponding meal entries
+  transactionally.
+- Uses the existing notification and durable outbox flow after commit.
+
+The approval worker must never generate requests as part of an approval
+batch.
+
+### Scheduler and worker requirements
+
+- Generation and approval are enqueued through separate scheduler flows.
+- Each job is scoped to its tenant and meal session.
+- Every eligible open meal session receives its own idempotent job.
+- Both automation flows require at least one active Admin.
+- An active Admin is sufficient; the worker does not require the original
+  initiating Admin to remain active.
+- Durable jobs, bounded batches, worker leases, and idempotency protect
+  processing against duplicate scheduler ticks and worker restarts.
