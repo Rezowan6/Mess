@@ -5,10 +5,7 @@ import { appTime } from "@/configs/time.js";
 import { getAppDate } from "@/utils/date.util.js";
 import { Transaction, UniqueConstraintError } from "sequelize";
 import { mealRequestRepository } from "../mealRequest/mealRequest.repository.js";
-import {
-  MealRequestGenerationJobStage,
-  MealRequestGenerationJobStatus,
-} from "./mealRequestGenerationJob.interface.js";
+import { MealRequestGenerationJobStatus } from "./mealRequestGenerationJob.interface.js";
 import {
   buildAutoMealRequestBatch,
   filterExistingAutoMealRequests,
@@ -31,7 +28,6 @@ interface ProcessedGenerationBatch {
   mealSessionId: number;
   targetDate: string;
   createdCount: number;
-  approvedCount: number;
   completed: boolean;
 }
 
@@ -288,7 +284,6 @@ class MealRequestGenerationJobService {
             totalEligiblePreferences,
             processedCount: processedCount + unprocessedSkippedCount,
             createdCount: job.createdCount + createdRequests.length,
-            stage: MealRequestGenerationJobStage.GENERATING,
             existingCount: job.existingCount + existingCount,
             skippedCount:
               job.skippedCount +
@@ -312,13 +307,11 @@ class MealRequestGenerationJobService {
         );
 
         // Worker-এর logging এবং monitoring-এর জন্য batch result ফেরত দেওয়া হচ্ছে।
-        // এখানে approvedCount সবসময় 0, কারণ এই worker শুধু request generate করে।
         return {
           tenantId: job.tenantId,
           mealSessionId: job.mealSessionId,
           targetDate: job.targetDate,
           createdCount: createdRequests.length,
-          approvedCount: 0,
           completed: isComplete,
         } satisfies ProcessedGenerationBatch;
       });
@@ -334,7 +327,6 @@ class MealRequestGenerationJobService {
           mealSessionId: result.mealSessionId,
           targetDate: result.targetDate,
           createdCount: result.createdCount,
-          approvedCount: result.approvedCount,
           completed: result.completed,
         },
         "Meal automation batch committed",
@@ -496,7 +488,6 @@ class MealRequestGenerationJobService {
       return {
         jobId: job.id,
         targetDate: job.targetDate,
-        stage: job.stage,
         status: job.status,
       };
     });

@@ -148,7 +148,8 @@ User UTC + MySQL date persistence test result নিশ্চিত করবে
 
 ## Phase 4 — GEN-04: Generation Must Not Depend on Active Admin
 
-ai ta implement korar drkr nai
+# ai ta implement korar drkr nai
+
 **Priority:** High  
 **Main file:** `server/src/modules/mealRequestGenerationJob/mealRequestGenerationJob.service.ts`  
 **Method:** `processOneBatch()`
