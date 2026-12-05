@@ -669,7 +669,7 @@ class RiceService {
     return Number(value.toFixed(2));
   }
 
-  private async notifyActiveMembers({
+  public async notifyActiveMembers({
     tenantId,
     mealSessionId,
     createdBy,

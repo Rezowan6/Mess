@@ -8,16 +8,17 @@ import {
   IUpdateRicePaymentDto,
 } from "./ricePayment.interface.js";
 import { ricePaymentService } from "./ricePayment.service.js";
+import { getIdParam } from "@/helpers/getIdParam.helper.js";
 
 class RicePaymentController {
   create = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
+    const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
     const payment = await ricePaymentService.create({
       ...req.body,
       tenantId,
       mealSessionId,
-      createdBy: req.user!.id,
+      createdBy: userId,
     } as ICreateRicePaymentDto);
 
     sendResponse(res, {
@@ -61,13 +62,14 @@ class RicePaymentController {
   });
 
   update = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
+    const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
     await ricePaymentService.update({
       tenantId,
       mealSessionId,
-      riceId: Number(req.params.riceId),
-      id: Number(req.params.id),
+      createdBy: userId,
+      riceId: getIdParam(req, "riceId"),
+      id: getIdParam(req),
       data: req.body as IUpdateRicePaymentDto,
     });
 
@@ -79,13 +81,14 @@ class RicePaymentController {
   });
 
   delete = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, mealSessionId } = getTenantContext(req);
+    const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
     await ricePaymentService.delete({
       tenantId,
       mealSessionId,
-      riceId: Number(req.params.riceId),
-      id: Number(req.params.id),
+      createdBy: userId,
+      riceId: getIdParam(req, "riceId"),
+      id: getIdParam(req),
     });
 
     sendResponse(res, {

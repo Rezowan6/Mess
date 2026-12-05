@@ -16,6 +16,7 @@ import {
   RicePaymentMethodValue,
 } from "./ricePayment.interface.js";
 import { ricePaymentRepository } from "./ricePayment.repository.js";
+import { Notification } from "../notification/notification.interface.js";
 
 class RicePaymentService {
   async create(data: ICreateRicePaymentDto) {
@@ -94,6 +95,15 @@ class RicePaymentService {
         mealSessionId,
       });
 
+      await riceService.notifyActiveMembers({
+        tenantId,
+        mealSessionId,
+        createdBy,
+        title: "Rice Payment Added",
+        message: `A rice payment of ৳ ${Number(amount).toFixed(2)} has been added.`,
+        type: Notification.RICE_PAYMENT_ADDED,
+      });
+
       return payment;
     } catch (error) {
       await transaction.rollback();
@@ -150,12 +160,14 @@ class RicePaymentService {
 
   async update({
     tenantId,
+    createdBy,
     mealSessionId,
     riceId,
     id,
     data,
   }: {
     tenantId: number;
+    createdBy: number;
     mealSessionId: number;
     riceId: number;
     id: number;
@@ -247,21 +259,37 @@ class RicePaymentService {
       mealSessionId,
     });
 
+    await riceService.notifyActiveMembers({
+      tenantId,
+      mealSessionId,
+      createdBy,
+      title: "Rice Payment Updated",
+      message: `Rice payment amount has been updated from ৳ ${Number(payment.amount).toFixed(2)} to ৳ ${amount.toFixed(2)}.`,
+      type: Notification.RICE_PAYMENT_UPDATED,
+    });
+
     return null;
   }
 
   async delete({
     tenantId,
+    createdBy,
     mealSessionId,
     riceId,
     id,
   }: {
     tenantId: number;
+    createdBy: number;
     mealSessionId: number;
     riceId: number;
     id: number;
   }) {
-    await this.ensurePaymentAccessible(tenantId, mealSessionId, riceId, id);
+    const payment = await this.ensurePaymentAccessible(
+      tenantId,
+      mealSessionId,
+      riceId,
+      id,
+    );
 
     await sequelize.transaction(async (transaction) => {
       await ricePaymentRepository.deleteRicePayment(
@@ -292,6 +320,15 @@ class RicePaymentService {
       action: RealtimeAction.UPDATED,
       tenantId,
       mealSessionId,
+    });
+
+    await riceService.notifyActiveMembers({
+      tenantId,
+      mealSessionId,
+      createdBy,
+      title: "Rice Payment Deleted",
+      message: `A rice payment of ৳ ${Number(payment.amount).toFixed(2)} has been deleted.`,
+      type: Notification.RICE_PAYMENT_DELETED,
     });
 
     return null;
