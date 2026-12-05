@@ -13,6 +13,8 @@ import {
   MealSessionStatus,
 } from "./mealSession.interface.js";
 import { mealSessionRepository } from "./mealSession.repository.js";
+import { notificationService } from "../notification/notification.service.js";
+import { Notification } from "../notification/notification.interface.js";
 
 class MealSessionService {
   async create(tenantId: number, userId: number) {
@@ -46,6 +48,15 @@ class MealSessionService {
         action: RealtimeAction.CREATED,
         tenantId,
         mealSessionId: result.id,
+      });
+
+      await notificationService.notifyActiveMembers({
+        tenantId,
+        mealSessionId: result.id,
+        createdBy: userId,
+        title: "Meal Session Opened",
+        message: `A new meal session (#${result.sessionNumber}) has been opened for ${month}/${year}.`,
+        type: Notification.MEAL_SESSION_OPENED,
       });
 
       return result;
@@ -137,6 +148,15 @@ class MealSessionService {
       action: RealtimeAction.UPDATED,
       tenantId,
       mealSessionId: sessionId,
+    });
+
+    await notificationService.notifyActiveMembers({
+      tenantId,
+      mealSessionId: sessionId,
+      createdBy: userId,
+      title: "Meal Session Closed",
+      message: `Meal session (#${isExists.sessionNumber}) has been closed.`,
+      type: Notification.MEAL_SESSION_CLOSED,
     });
 
     return null;
