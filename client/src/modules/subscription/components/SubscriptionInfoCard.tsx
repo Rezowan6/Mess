@@ -1,6 +1,6 @@
-import { InfoCard } from "@/shared/components/ui/InfoCard";
 import { getSubscriptionInfo } from "../configs/subscriptionInfo.config";
 import type { ISubscription } from "../types/subscription.types";
+import { Timeline, TimelineItem } from "@/shared/components/ui/Timeline";
 
 interface Props {
   subscription: ISubscription;
@@ -8,21 +8,26 @@ interface Props {
 
 export const SubscriptionInfoCard = ({ subscription }: Props) => {
   return (
-    <div className="rounded-xl border border-theme-border p-5">
-      <h3 className="mb-4 font-semibold text-accent">
+    <div className="rounded-xl border border-theme-border shadow-theme-md p-5">
+      <h3 className="mb-4 font-semibold text-theme-brand">
         Subscription Information
       </h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <Timeline>
         {getSubscriptionInfo(subscription).map((item) => (
-          <InfoCard
-            key={item.title}
-            title={item.title}
-            value={item.value}
-            icon={item.icon}
-          />
+          <TimelineItem tone={item.tone}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm font-medium text-theme-text-muted">
+                {item.title}
+              </p>
+
+              <div className="text-sm font-semibold text-theme-text">
+                {item.value}
+              </div>
+            </div>
+          </TimelineItem>
         ))}
-      </div>
+      </Timeline>
     </div>
   );
 };

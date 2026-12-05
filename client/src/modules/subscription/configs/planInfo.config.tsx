@@ -1,50 +1,35 @@
-import { CalendarDays, Crown, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { IconBox } from "@/shared/components/ui/IconBox";
-
 import type { ISubscription } from "../types/subscription.types";
+import type { TimelineTone } from "@/shared/components/ui/Timeline";
 
 export interface PlanInfoItem {
   title: string;
+  key: string;
   value: ReactNode;
-  icon: ReactNode;
+  tone: TimelineTone;
 }
 
-export const getPlanInfo = (
-  subscription: ISubscription,
-): PlanInfoItem[] => [
+export const getPlanInfo = (subscription: ISubscription): PlanInfoItem[] => [
   {
     title: "Monthly Price",
+    key: "monthlyPrice",
     value: `৳${subscription.plan?.monthlyPrice ?? "0.00"}`,
-    icon: (
-      <IconBox
-        className="bg-info/20 text-info"
-        icon={<Crown size={18} />}
-      />
-    ),
+    tone: "info",
   },
   {
     title: "Yearly Price",
+    key: "yearlyPrice",
     value: `৳${subscription.plan?.yearlyPrice ?? "0.00"}`,
-    icon: (
-      <IconBox
-        className="bg-success/20 text-success"
-        icon={<CalendarDays size={18} />}
-      />
-    ),
+    tone: "success",
   },
   {
     title: "Max Members",
+    key: "maxMembers",
     value:
       subscription.plan?.maxMembers === -1
         ? "Unlimited"
         : (subscription.plan?.maxMembers ?? "N/A"),
-    icon: (
-      <IconBox
-        className="bg-warning/20 text-warning"
-        icon={<Users size={18} />}
-      />
-    ),
+    tone: "warning",
   },
 ];
