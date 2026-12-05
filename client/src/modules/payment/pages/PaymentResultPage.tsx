@@ -1,16 +1,6 @@
-// src/modules/payment/pages/PaymentResultPage.tsx
-
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  AlertCircle,
-  CalendarDays,
-  Clock3,
-  CreditCard,
-  ExternalLink,
-  Hash,
-  Wallet,
-} from "lucide-react";
+import { AlertCircle, Wallet } from "lucide-react";
 
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
 import { Button } from "@/shared/components/ui/Button";
@@ -18,13 +8,71 @@ import { ErrorState } from "@/shared/components/feedback/ErrorState";
 import { PageLoader } from "@/shared/components/feedback/PageLoader";
 import { ActionLink } from "@/shared/components/ui/ActionLink";
 import { Badge } from "@/shared/components/ui/Badge";
+import { CopyBadge } from "@/shared/components/ui/CopyBadge";
 
 import { ROUTES } from "@/shared/constants/routes";
 import { paymentResultConfig } from "../configs/paymentResult.config";
 import { usePayment } from "../hooks/usePayment";
 import { useVerifyPayment } from "../hooks/useVerifyPayment";
 import { useCurrentSubscription } from "@/modules/subscription/hooks/useCurrentSubscription";
-import { CopyBadge } from "@/shared/components/ui/CopyBadge";
+
+import type { IPayment } from "../types/payment.types";
+
+import {
+  Timeline,
+  TimelineItem,
+  type TimelineTone,
+} from "@/shared/components/ui/Timeline";
+
+interface PaymentResultInfo {
+  key: string;
+  title: string;
+  value: string;
+  tone: TimelineTone;
+}
+
+const getPaymentResultInfo = (
+  payment: IPayment,
+  formattedCreatedAt: string,
+  formattedPaidAt: string | null,
+): PaymentResultInfo[] => [
+  {
+    key: "created-at",
+    title: "Created At",
+    value: formattedCreatedAt,
+    tone: "muted",
+  },
+  ...(formattedPaidAt
+    ? [
+        {
+          key: "paid-at",
+          title: "Paid At",
+          value: formattedPaidAt,
+          tone: "success" as const,
+        },
+      ]
+    : []),
+  ...(payment.transactionId
+    ? [
+        {
+          key: "transaction-id",
+          title: "Transaction ID",
+          value: payment.transactionId,
+          tone: "info" as const,
+        },
+      ]
+    : []),
+  ...(payment.gatewayPaymentId
+    ? [
+        {
+          key: "gateway-payment-id",
+          title: "Gateway Payment ID",
+          value: payment.gatewayPaymentId,
+          tone: "purple" as const,
+        },
+      ]
+    : []),
+];
 
 export const PaymentResultPage = () => {
   const navigate = useNavigate();
@@ -60,69 +108,69 @@ export const PaymentResultPage = () => {
   const payment = data.data;
   const status = payment.status;
   const config = paymentResultConfig[status];
-  const Icon = config.icon;
 
-  // Success uses success colors. All other statuses use danger colors.
-  const theme =
-    config.variant === "success"
-      ? {
-          border: "border-theme-success",
-          surface: "bg-theme-success/5",
-          icon: "bg-theme-success/10 text-theme-success ring-theme-success/20",
-          accent: "text-theme-success",
-          badge: "bg-theme-success text-theme-success border-theme-success/20",
-          divider: "border-theme-success/15",
-          amount: "text-theme-success",
-          alert:
-            "border-theme-success/20 bg-theme-success/5 text-theme-success",
-        }
-      : {
-          border: "border-theme-danger",
-          surface: "bg-theme-danger/5",
-          icon: "bg-theme-danger/10 text-theme-danger ring-theme-danger/20",
-          accent: "text-theme-danger",
-          badge: "bg-theme-danger/10 text-theme-danger border-theme-danger/20",
-          divider: "border-theme-danger/15",
-          amount: "text-theme-danger",
-          alert: "border-theme-danger/20 bg-theme-danger/5 text-theme-danger",
-        };
+  const isSuccess = config.variant === "success";
+
+  const theme = isSuccess
+    ? {
+        border: "border-theme-success",
+        surface: "bg-theme-success/5",
+        accent: "text-theme-success",
+        divider: "border-theme-success/15",
+        amount: "text-theme-success",
+        alert: "border-theme-success/20 bg-theme-success/5 text-theme-success",
+      }
+    : {
+        border: "border-theme-danger",
+        surface: "bg-theme-danger/5",
+        accent: "text-theme-danger",
+        divider: "border-theme-danger/15",
+        amount: "text-theme-danger",
+        alert: "border-theme-danger/20 bg-theme-danger/5 text-theme-danger",
+      };
 
   const formattedAmount = Number.isFinite(Number(payment.amount))
     ? Number(payment.amount).toFixed(2)
     : payment.amount;
 
-  const createdAt = new Date(payment.createdAt);
+  const formatDateTime = (value: string) => {
+    const date = new Date(value);
 
-  const formattedCreatedAt = Number.isNaN(createdAt.getTime())
-    ? payment.createdAt
-    : createdAt.toLocaleString("en-BD", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      });
-
-  const paidAt = payment.paidAt ? new Date(payment.paidAt) : null;
-
-  const formattedPaidAt =
-    paidAt && !Number.isNaN(paidAt.getTime())
-      ? paidAt.toLocaleString("en-BD", {
+    return Number.isNaN(date.getTime())
+      ? value
+      : date.toLocaleString("en-BD", {
           dateStyle: "medium",
           timeStyle: "short",
-        })
-      : null;
+        });
+  };
+
+  const formattedCreatedAt = formatDateTime(payment.createdAt);
+
+  const formattedPaidAt = payment.paidAt
+    ? formatDateTime(payment.paidAt)
+    : null;
 
   const formattedStatus =
     status.charAt(0).toUpperCase() + status.slice(1).replaceAll("_", " ");
 
+  const paymentInfo = getPaymentResultInfo(
+    payment,
+    formattedCreatedAt,
+    formattedPaidAt,
+  );
+
+  // Distribute items evenly between two columns.
+  const timelineColumns = [
+    paymentInfo.filter((_, index) => index % 2 === 0),
+    paymentInfo.filter((_, index) => index % 2 !== 0),
+  ];
+
   const handleViewPayments = () => {
-    navigate(ROUTES.PAYMENT, {
-      replace: true,
-    });
+    navigate(ROUTES.PAYMENT, { replace: true });
   };
 
   const handleRetry = () => {
-    navigate(ROUTES.SUBSCRIPTION, {
-      replace: true,
-    });
+    navigate(ROUTES.SUBSCRIPTION, { replace: true });
   };
 
   return (
@@ -140,32 +188,25 @@ export const PaymentResultPage = () => {
           <div className="p-5 sm:p-8">
             {/* Status Header */}
             <div className="flex flex-col items-center text-center">
-              <div
-                className={`flex h-20 w-20 items-center justify-center rounded-full ring-8 ${theme.icon}`}
-              >
-                <Icon className="h-10 w-10" />
-              </div>
-
               <Badge
                 size="sm"
-                variant="soft-info"
-                className={`mt-6 border ${theme.badge}`}
+                variant={isSuccess ? "soft-success" : "soft-error"}
               >
                 {formattedStatus}
               </Badge>
 
-              <h2 className={`mt-4 text-2xl font-bold ${theme.accent}`}>
+              <h2 className={`mt-3 text-2xl font-bold ${theme.accent}`}>
                 {config.title}
               </h2>
 
-              <p className="mt-3 max-w-md text-sm leading-relaxed text-theme-text-muted">
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-theme-text-muted">
                 {config.description}
               </p>
             </div>
 
             {/* Amount */}
             <div
-              className={`mt-8 rounded-2xl border p-5 text-center sm:p-6 ${theme.border} ${theme.surface}`}
+              className={`mt-7 rounded-2xl border p-5 text-center sm:p-6 ${theme.border} ${theme.surface}`}
             >
               <p className="text-xs font-semibold uppercase tracking-wider text-theme-text-muted">
                 Payment Amount
@@ -174,7 +215,7 @@ export const PaymentResultPage = () => {
               <p
                 className={`mt-2 break-all text-3xl font-extrabold tracking-tight sm:text-4xl ${theme.amount}`}
               >
-                {formattedAmount}
+                ৳{formattedAmount}
               </p>
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -195,117 +236,48 @@ export const PaymentResultPage = () => {
             </div>
 
             {/* Transaction Details */}
-            <div className="mt-8">
-              <div className="mb-4 flex items-center gap-2">
-                <CreditCard className="h-5 w-5 text-theme-text-muted" />
-
-                <h3 className="font-semibold text-theme-text">
+            {paymentInfo.length > 0 && (
+              <div className="mt-8">
+                <h3 className="mb-5 text-base font-semibold text-theme-text">
                   Transaction Details
                 </h3>
-              </div>
 
-              <div className="overflow-hidden rounded-xl border border-theme-border bg-theme-surface">
-                <div className="grid grid-cols-1 divide-y divide-theme-border sm:grid-cols-2 sm:divide-y-0">
-                  {/* Payment ID */}
-                  <div className="flex min-w-0 items-start gap-3 p-4">
-                    <Hash className="mt-0.5 h-4 w-4 shrink-0 text-theme-text-muted" />
+                <div className="grid gap-5 md:grid-cols-2">
+                  {timelineColumns.map(
+                    (items, index) =>
+                      items.length > 0 && (
+                        <Timeline key={index} className="space-y-5">
+                          {items.map((item) => (
+                            <TimelineItem key={item.key} tone={item.tone}>
+                              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                                <p className="text-xs font-medium text-theme-text-muted">
+                                  {item.title}
+                                </p>
 
-                    <div className="min-w-0">
-                      <p className="text-xs text-theme-text-muted">
-                        Payment ID
-                      </p>
-                      <p className="mt-1 break-all text-sm font-semibold text-theme-text">
-                        #{payment.id}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Gateway */}
-                  <div className="flex min-w-0 items-start gap-3 border-theme-border p-4 sm:border-l">
-                    <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-theme-text-muted" />
-
-                    <div className="min-w-0">
-                      <p className="text-xs text-theme-text-muted">
-                        Payment Gateway
-                      </p>
-                      <p className="mt-1 break-words text-sm font-semibold text-theme-text">
-                        {payment.gateway}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Created At */}
-                  <div className="flex min-w-0 items-start gap-3 border-theme-border p-4 sm:border-t">
-                    <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-theme-text-muted" />
-
-                    <div className="min-w-0">
-                      <p className="text-xs text-theme-text-muted">
-                        Created At
-                      </p>
-                      <p className="mt-1 break-words text-sm font-semibold text-theme-text">
-                        {formattedCreatedAt}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Paid At */}
-                  <div className="flex min-w-0 items-start gap-3 border-theme-border p-4 sm:border-l sm:border-t">
-                    <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-theme-text-muted" />
-
-                    <div className="min-w-0">
-                      <p className="text-xs text-theme-text-muted">Paid At</p>
-                      <p className="mt-1 break-words text-sm font-semibold text-theme-text">
-                        {formattedPaidAt ?? "Not available"}
-                      </p>
-                    </div>
-                  </div>
+                                <p className="min-w-0 break-all text-sm font-semibold text-theme-text">
+                                  {item.value}
+                                </p>
+                              </div>
+                            </TimelineItem>
+                          ))}
+                        </Timeline>
+                      ),
+                  )}
                 </div>
-
-                {/* Transaction ID */}
-                {payment.transactionId && (
-                  <div className="flex min-w-0 items-start gap-3 border-t border-theme-border p-4">
-                    <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-theme-text-muted" />
-
-                    <div className="min-w-0">
-                      <p className="text-xs text-theme-text-muted">
-                        Transaction ID
-                      </p>
-                      <p className="mt-1 break-all text-sm font-semibold text-theme-text">
-                        {payment.transactionId}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Gateway Payment ID */}
-                {payment.gatewayPaymentId && (
-                  <div className="flex min-w-0 items-start gap-3 border-t border-theme-border p-4">
-                    <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-theme-text-muted" />
-
-                    <div className="min-w-0">
-                      <p className="text-xs text-theme-text-muted">
-                        Gateway Payment ID
-                      </p>
-                      <p className="mt-1 break-all text-sm font-semibold text-theme-text">
-                        {payment.gatewayPaymentId}
-                      </p>
-                    </div>
-                  </div>
-                )}
               </div>
-            </div>
+            )}
 
             {/* Failure Reason */}
             {payment.failureReason && (
               <div
-                className={`mt-5 flex items-start gap-3 rounded-xl border p-4 ${theme.alert}`}
+                className={`mt-6 flex items-start gap-2.5 rounded-xl border p-4 ${theme.alert}`}
               >
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
 
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">Payment Information</p>
 
-                  <p className="mt-1 break-words text-sm leading-relaxed opacity-80">
+                  <p className="mt-1 wrap-break-word text-sm leading-relaxed opacity-80">
                     {payment.failureReason}
                   </p>
                 </div>
