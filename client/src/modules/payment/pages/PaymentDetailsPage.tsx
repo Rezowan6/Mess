@@ -2,9 +2,7 @@ import { useLocation, useParams } from "react-router-dom";
 
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
 import { Badge } from "@/shared/components/ui/Badge";
-import { InfoCard } from "@/shared/components/ui/InfoCard";
 
-import { PaymentStatusBadge } from "../components/PaymentStatusBadge";
 import { usePayment } from "../hooks/usePayment";
 import type { IPayment } from "../types/payment.types";
 import { formatDate } from "@/shared/utils/date.utils";
@@ -12,6 +10,11 @@ import { formatDate } from "@/shared/utils/date.utils";
 import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
 import { PageLoader } from "@/shared/components/feedback/PageLoader";
 import { ErrorState } from "@/shared/components/feedback/ErrorState";
+import {
+  Timeline,
+  TimelineItem,
+  type TimelineTone,
+} from "@/shared/components/ui/Timeline";
 
 export const PaymentDetailsPage = () => {
   const { id } = useParams();
@@ -40,6 +43,62 @@ export const PaymentDetailsPage = () => {
     );
   }
 
+  const paymentDetails = [
+    {
+      key: "amount",
+      title: "Amount",
+      value: `৳${payment.amount}`,
+      tone: "success",
+    },
+    {
+      key: "gateway",
+      title: "Gateway",
+      value: payment.gateway.toUpperCase(),
+      tone: "info",
+    },
+    {
+      key: "transaction",
+      title: "Transaction ID",
+      value: payment.transactionId ?? "N/A",
+      tone: "primary",
+    },
+    {
+      key: "gateway-payment",
+      title: "Gateway Payment ID",
+      value: payment.gatewayPaymentId ?? "N/A",
+      tone: "purple",
+    },
+    {
+      key: "paid-at",
+      title: "Paid At",
+      value: payment.paidAt ? formatDate(payment.paidAt) : "N/A",
+      tone: "success",
+    },
+    {
+      key: "failure",
+      title: "Failure Reason",
+      value: payment.failureReason ?? "N/A",
+      tone: payment.failureReason ? "danger" : "muted",
+    },
+    {
+      key: "subscription",
+      title: "Subscription ID",
+      value: payment.subscriptionId ?? "N/A",
+      tone: "warning",
+    },
+    {
+      key: "created",
+      title: "Created At",
+      value: formatDate(payment.createdAt),
+      tone: "muted",
+    },
+  ] satisfies {
+    key: string;
+    title: string;
+    value: string | number;
+    tone: TimelineTone;
+  }[];
+
   return (
     <ManagementPage
       title="Payment Details"
@@ -52,51 +111,21 @@ export const PaymentDetailsPage = () => {
         )
       }
     >
-      <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xl font-bold">
-              {payment.transactionId ?? "Payment"}
-            </h2>
+      <Timeline className="space-y-5">
+        {paymentDetails.map((item) => (
+          <TimelineItem key={item.key} tone={item.tone}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="text-sm font-medium text-theme-text-muted">
+                {item.title}
+              </p>
 
-            <p className="text-sm opacity-70">
-              {payment.gateway.toUpperCase()} Payment
-            </p>
-          </div>
-
-          <PaymentStatusBadge status={payment.status} />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <InfoCard title="Amount" value={`৳${payment.amount}`} />
-
-          <InfoCard title="Gateway" value={payment.gateway.toUpperCase()} />
-
-          <InfoCard
-            title="Transaction ID"
-            value={payment.transactionId ?? "N/A"}
-          />
-
-          <InfoCard
-            title="Gateway Payment ID"
-            value={payment.gatewayPaymentId ?? "N/A"}
-          />
-
-          <InfoCard
-            title="Paid At"
-            value={payment.paidAt ? formatDate(payment.paidAt) : "N/A"}
-          />
-
-          <InfoCard
-            title="Failure Reason"
-            value={payment.failureReason ?? "N/A"}
-          />
-
-          <InfoCard title="Subscription ID" value={payment.subscriptionId} />
-
-          <InfoCard title="Created At" value={formatDate(payment.createdAt)} />
-        </div>
-      </div>
+              <p className="text-sm font-semibold text-theme-text wrap-break-word">
+                {item.value}
+              </p>
+            </div>
+          </TimelineItem>
+        ))}
+      </Timeline>
     </ManagementPage>
   );
 };
