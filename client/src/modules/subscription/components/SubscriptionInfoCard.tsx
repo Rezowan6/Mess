@@ -8,7 +8,7 @@ interface Props {
 
 export const SubscriptionInfoCard = ({ subscription }: Props) => {
   return (
-    <div className="rounded-xl border border-theme-border shadow-theme-md p-5">
+    <div className="rounded-xl border border-theme-border shadow-theme-md p-3 md:p-4">
       <h3 className="mb-4 font-semibold text-theme-brand">
         Subscription Information
       </h3>
