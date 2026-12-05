@@ -6,11 +6,15 @@ const envSchema = z
     NODE_ENV: z.string(),
     APP_URL: z.string(),
 
-    APP_TIMEZONE: z.string(),
+    APP_TIMEZONE: z.literal("Asia/Dhaka"),
     PROCESS_ROLE: z.enum(["all", "api", "worker"]).default("all"),
     SOCKET_REDIS_URL: z.string().url().optional(),
     APP_LOCATION_LATITUDE: z.coerce.number().min(-90).max(90).default(23.8103),
-    APP_LOCATION_LONGITUDE: z.coerce.number().min(-180).max(180).default(90.4125),
+    APP_LOCATION_LONGITUDE: z.coerce
+      .number()
+      .min(-180)
+      .max(180)
+      .default(90.4125),
     MAGHRIB_CALCULATION_METHOD: z
       .enum([
         "MuslimWorldLeague",

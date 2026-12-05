@@ -34,11 +34,9 @@ const getCalculationParameters = () => {
 
 export const getMaghribTimeForDate = (date: Date | string): Date => {
   const appDate = appTime(date);
+
   const prayerDate = new Date(
-    appDate.year(),
-    appDate.month(),
-    appDate.date(),
-    12,
+    Date.UTC(appDate.year(), appDate.month(), appDate.date(), 12),
   );
   const coordinates = new Coordinates(
     env.APP_LOCATION_LATITUDE,
