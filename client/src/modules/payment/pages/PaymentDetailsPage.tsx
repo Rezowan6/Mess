@@ -111,7 +111,28 @@ export const PaymentDetailsPage = () => {
         )
       }
     >
-      <Timeline className="space-y-5">
+      <div className="grid gap-6 md:grid-cols-2 border border-theme-border p-3 md:p-4 rounded-theme-md shadow-theme-md">
+        {[paymentDetails.slice(0, 4), paymentDetails.slice(4)].map(
+          (items, index) => (
+            <Timeline key={index}>
+              {items.map((item) => (
+                <TimelineItem key={item.key} tone={item.tone}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <p className="text-sm font-medium text-theme-text-muted">
+                      {item.title}
+                    </p>
+
+                    <p className="text-sm font-semibold text-theme-text wrap-break-word">
+                      {item.value}
+                    </p>
+                  </div>
+                </TimelineItem>
+              ))}
+            </Timeline>
+          ),
+        )}
+      </div>
+      {/* <Timeline className="space-y-5">
         {paymentDetails.map((item) => (
           <TimelineItem key={item.key} tone={item.tone}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -125,7 +146,7 @@ export const PaymentDetailsPage = () => {
             </div>
           </TimelineItem>
         ))}
-      </Timeline>
+      </Timeline> */}
     </ManagementPage>
   );
 };

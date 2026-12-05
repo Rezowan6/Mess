@@ -11,7 +11,7 @@ export const PaymentSummaryCards = ({ payments }: Props) => {
   const values = usePaymentSummary(payments);
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-2 border border-theme-border p-3 md:p-4 rounded-theme-md shadow-theme-md">
       {[paymentSummaryCards.slice(0, 3), paymentSummaryCards.slice(3)].map(
         (cards, index) => (
           <Timeline key={index} className="space-y-5">
