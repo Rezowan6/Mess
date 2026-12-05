@@ -49,6 +49,70 @@ export class MealRequestGenerationJobRepository {
     return Number(affectedRows);
   }
 
+  async countEligiblePreferences({
+    tenantId,
+    mealSessionId,
+    transaction,
+  }: {
+    tenantId: number;
+    mealSessionId: number;
+    transaction: Transaction;
+  }): Promise<number> {
+    const [result] = await sequelize.query<{ total: number | string }>(
+      `
+      SELECT COUNT(*) AS total
+      FROM meal_preferences p
+      WHERE p.tenant_id = :tenantId
+        AND p.meal_session_id = :mealSessionId
+        AND p.is_active = 1
+        AND p.deleted_at IS NULL
+        AND p.breakfast >= 0
+        AND p.lunch >= 0
+        AND p.dinner >= 0
+        AND p.guest_meal >= 0
+        AND (
+          p.breakfast +
+          p.lunch +
+          p.dinner +
+          p.guest_meal
+        ) > 0
+        AND EXISTS (
+          SELECT 1 FROM tenants t
+          WHERE t.id = p.tenant_id
+            AND t.status = 'active'
+            AND t.deleted_at IS NULL
+        )
+        AND EXISTS (
+          SELECT 1 FROM meal_sessions s
+          WHERE s.id = p.meal_session_id
+            AND s.tenant_id = p.tenant_id
+            AND s.status = 'open'
+            AND s.deleted_at IS NULL
+        )
+        AND EXISTS (
+          SELECT 1 FROM users u
+          WHERE u.id = p.user_id
+            AND u.deleted_at IS NULL
+            AND u.status = 'active'
+        )
+        AND EXISTS (
+          SELECT 1 FROM tenant_memberships m
+          WHERE m.tenant_id = p.tenant_id
+            AND m.user_id = p.user_id
+            AND m.status = 'active'
+            AND m.deleted_at IS NULL
+        )
+    `,
+      {
+        replacements: { tenantId, mealSessionId },
+        type: QueryTypes.SELECT,
+        transaction,
+      },
+    );
+
+    return Number(result?.total ?? 0);
+  }
+
   async findRunnableForUpdate(
     workerId: string,
     now: Date,

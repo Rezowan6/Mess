@@ -88,6 +88,14 @@ class MealRequestGenerationJobService {
           { transaction },
         );
 
+        const totalEligiblePreferences =
+          job.totalEligiblePreferences ||
+          (await mealRequestGenerationJobRepository.countEligiblePreferences({
+            tenantId: job.tenantId,
+            mealSessionId: job.mealSessionId,
+            transaction,
+          }));
+
         // সর্বশেষ processed preference ID-এর পরের eligible preferences
         // নির্দিষ্ট batch size অনুযায়ী database থেকে আনা হচ্ছে।
         // এতে একসঙ্গে সব member memory-তে load করতে হচ্ছে না।
@@ -263,12 +271,6 @@ class MealRequestGenerationJobService {
         // আর কোনো eligible preference অবশিষ্ট নেই।
         const isComplete =
           preferences.length < env.MEAL_REQUEST_GENERATION_BATCH_SIZE;
-
-        // মোট eligible preference-এর count update করা হচ্ছে।
-        const totalEligiblePreferences = Math.max(
-          job.totalEligiblePreferences,
-          processedCount,
-        );
 
         // Job complete হলে আগে গণনা করা কিন্তু এখনো process না হওয়া
         // preference-এর count skipped হিসেবে হিসাব করা হচ্ছে।

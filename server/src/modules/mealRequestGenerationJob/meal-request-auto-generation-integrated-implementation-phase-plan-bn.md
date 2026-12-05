@@ -178,6 +178,8 @@ User no-admin এবং notification-failure scenario test result নিশ্�
 
 ## Phase 5 — GEN-05: Accurate Eligible Count & Progress Semantics
 
+<!-- # Status: COMPLETED -->
+
 **Main file:** `server/src/modules/mealRequestGenerationJob/mealRequestGenerationJob.service.ts`  
 **Method:** `processOneBatch()`
 
