@@ -1097,6 +1097,12 @@ class MealRequestApprovalJobService {
       error instanceof ApiError &&
       (error.statusCode === 404 || error.statusCode === 409);
 
+    const permanentFailure =
+      error instanceof ApiError &&
+      error.statusCode >= 400 &&
+      error.statusCode < 500 &&
+      ![408, 425, 429].includes(error.statusCode);
+
     await sequelize.transaction(async (transaction) => {
       const job = await mealRequestApprovalJobRepository.findJobForUpdate(
         jobId,
@@ -1111,7 +1117,7 @@ class MealRequestApprovalJobService {
       );
       if (items.length === 0) return;
 
-      const permanentlyFailed = sessionFailure
+      const permanentlyFailed = permanentFailure
         ? items
         : items.filter(
             (item) =>
