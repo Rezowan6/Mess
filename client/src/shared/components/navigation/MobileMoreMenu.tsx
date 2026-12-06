@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
 import type { ISidebarItem } from "../layout/sidebar/sidebar.config";
+import { Timeline, TimelineItem } from "../ui/Timeline";
 
 interface Props {
   menus: ISidebarItem[];
@@ -97,30 +98,45 @@ export const MobileMoreMenu = ({ menus, isOpen, onClose }: Props) => {
         </div>
 
         {/* Menu */}
+        <div className="max-h-[60vh] overflow-y-auto p-3">
+          {(() => {
+            const activeIndex = menus.findIndex(
+              (item) =>
+                location.pathname === item.path ||
+                location.pathname.startsWith(`${item.path}/`),
+            );
 
-        <div className="max-h-[60vh] overflow-y-auto p-2">
-          {menus.map(({ title, path, icon: Icon }) => (
-            <NavLink
-              key={path}
-              to={path}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `mb-1 flex items-center gap-3 rounded-theme-lg px-3 py-3 text-sm transition-colors ${
-                  isActive
-                    ? "bg-theme-sidebar-active text-theme-sidebar-text-active"
-                    : "text-theme-sidebar-text hover:bg-theme-sidebar-hover"
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
+            return (
+              <Timeline className="space-y-3">
+                {menus.map((item, index) => {
+                  const isCompleted =
+                    activeIndex !== -1 && index <= activeIndex;
+                  const isActive = index === activeIndex;
 
-                  <span>{title}</span>
-                </>
-              )}
-            </NavLink>
-          ))}
+                  return (
+                    <TimelineItem
+                      key={item.path}
+                      tone={isCompleted ? (item.tone ?? "primary") : "muted"}
+                      dotClassName={isCompleted ? undefined : "hidden"}
+                      className="pl-6"
+                    >
+                      <NavLink
+                        to={item.path}
+                        onClick={onClose}
+                        className={`flex items-center rounded-theme-lg px-3 py-3 text-sm transition-colors ${
+                          isActive
+                            ? "bg-theme-sidebar-active text-theme-sidebar-text-active font-semibold"
+                            : "text-theme-sidebar-text hover:bg-theme-sidebar-hover"
+                        }`}
+                      >
+                        <span>{item.title}</span>
+                      </NavLink>
+                    </TimelineItem>
+                  );
+                })}
+              </Timeline>
+            );
+          })()}
         </div>
       </div>
     </>
