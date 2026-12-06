@@ -1,53 +1,21 @@
-import { Skeleton } from "@/shared/components/feedback/Skeleton";
+import {
+  TableSkeleton,
+  type TableSkeletonColumn,
+} from "@/shared/components/feedback/TableSkeleton";
 
-export const SubscriptionTableSkeleton = () => {
-  return (
-    <div className="overflow-hidden rounded-xl border border-base-300">
-      <table className="w-full">
-        <thead>
-          <tr className="bg-base-200">
-            <th>Plan</th>
-            <th>Status</th>
-            <th>Amount</th>
-            <th>Start Date</th>
-            <th>End Date</th>
-            <th>Action</th>
-          </tr>
-        </thead>
+const SUBSCRIPTION_TABLE_SKELETON_COLUMNS: TableSkeletonColumn[] = [
+  { key: "plan", title: "Plan", skeleton: "h-4 w-24" },
+  { key: "status", title: "Status", skeleton: "h-4 w-16" },
+  { key: "amount", title: "Amount", skeleton: "h-4 w-16" },
+  { key: "startDate", title: "Start Date", skeleton: "h-4 w-24" },
+  { key: "endDate", title: "End Date", skeleton: "h-4 w-24" },
+  {
+    key: "actions",
+    title: "Action",
+    skeleton: ["h-9 w-9 rounded-theme-lg", "h-9 w-9 rounded-theme-lg"],
+  },
+];
 
-        <tbody>
-          {[1, 2, 3, 4, 5].map((item) => (
-            <tr key={item} className="odd:bg-base-100 even:bg-base-200/30">
-              <td>
-                <Skeleton className="h-4 w-24" />
-              </td>
-
-              <td>
-                <Skeleton className="h-4 w-16" />
-              </td>
-
-              <td>
-                <Skeleton className="h-4 w-16" />
-              </td>
-
-              <td>
-                <Skeleton className="h-4 w-24" />
-              </td>
-
-              <td>
-                <Skeleton className="h-4 w-24" />
-              </td>
-
-              <td>
-                <div className="flex gap-2">
-                  <Skeleton className="h-9 w-9 rounded-lg" />
-                  <Skeleton className="h-9 w-9 rounded-lg" />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-};
+export const SubscriptionTableSkeleton = () => (
+  <TableSkeleton columns={SUBSCRIPTION_TABLE_SKELETON_COLUMNS} rows={5} />
+);

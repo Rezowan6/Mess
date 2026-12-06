@@ -1,7 +1,6 @@
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
 import { Table } from "@/shared/components/ui/Table";
 
-import { BackButton } from "@/shared/components/ui/BackButton";
 import { useSubscriptionHistoryColumns } from "../configs/subscriptionHistory.columns";
 import { useTenantSubscriptions } from "../hooks/useTenantSubscriptions";
 
@@ -16,7 +15,6 @@ export const SubscriptionHistoryPage = () => {
     <ManagementPage
       title="Subscription History"
       description="View your tenant's previous and current subscription history."
-      footer={<BackButton />}
     >
       <Table
         columns={columns}
