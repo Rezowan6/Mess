@@ -13,6 +13,7 @@ export const UpgradeButton = ({ label = "Choose a Plan" }: Props) => {
     <Link to={`${ROUTES.SUBSCRIPTION}/upgrade`}>
       <Button
         fullWidth
+        variant="premium"
         leftIcon={<ArrowUpRight size={18} />}
         permission={PERMISSIONS.SUBSCRIPTION_CREATE}
       >
