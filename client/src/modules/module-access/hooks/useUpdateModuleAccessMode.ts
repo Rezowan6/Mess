@@ -1,12 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
 import { queryKeys } from "@/shared/constants/queryKeys";
 import { moduleAccessApi } from "../api/moduleAccess.api";
 import type { IUpdateModuleAccessPayload } from "../types/moduleAccess.types";
 
 export const useUpdateModuleAccessMode = () => {
   const queryClient = useQueryClient();
-  const { tenantId, mealSessionId } = useCurrentTenantContext();
 
   return useMutation({
     mutationFn: ({
@@ -18,14 +16,12 @@ export const useUpdateModuleAccessMode = () => {
     }) => moduleAccessApi.updateAccessMode(moduleKey, payload),
 
     onSuccess: () => {
-      // Invalidate module-access configuration queries
       queryClient.invalidateQueries({
-        queryKey: queryKeys.moduleAccess.all(tenantId, mealSessionId),
+        queryKey: queryKeys.moduleAccess.all,
       });
 
-      // Invalidate subscription access snapshot queries (global config change affects tenant effective access)
       queryClient.invalidateQueries({
-        queryKey: queryKeys.subscriptions.access(tenantId),
+        queryKey: ["subscriptions"],
       });
     },
   });

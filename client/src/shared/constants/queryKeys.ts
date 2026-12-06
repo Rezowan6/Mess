@@ -95,15 +95,16 @@ export const queryKeys = {
 
   // ============================================================
   // MODULE ACCESS
-  // Global configuration, but GET requires tenant/session context
+  // Global configuration,
   // ============================================================
+
   moduleAccess: {
-    all: (tenantId?: number, mealSessionId?: number) =>
-      ["moduleAccess", tenantId, mealSessionId] as const,
-    list: (tenantId?: number, mealSessionId?: number) =>
-      ["moduleAccess", tenantId, mealSessionId, "list"] as const,
-    detail: (moduleKey: string, tenantId?: number, mealSessionId?: number) =>
-      ["moduleAccess", tenantId, mealSessionId, "detail", moduleKey] as const,
+    all: ["moduleAccess"] as const,
+
+    list: () => ["moduleAccess", "list"] as const,
+
+    detail: (moduleKey: string) =>
+      ["moduleAccess", "detail", moduleKey] as const,
   },
 
   // ============================================================
