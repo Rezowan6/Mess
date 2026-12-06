@@ -198,7 +198,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       path: ROUTES.MODULE_ACCESS,
       icon: Key,
       permission: PERMISSIONS.SYSTEM_MANAGE,
-      mobile: "more",
+      mobile: "primary",
       desktop: "more",
     },
     {
