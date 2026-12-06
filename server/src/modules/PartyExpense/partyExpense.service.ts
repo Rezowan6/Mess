@@ -110,13 +110,15 @@ class PartyExpenseService {
       await Promise.all(
         uniqueMemberIds.map(async (memberId) => {
           try {
+            const memberAmount = amount / uniqueMemberIds.length;
+
             await notificationService.create({
               tenantId,
               userId: memberId,
               createdBy,
               mealSessionId,
               title: "Party Expense Added",
-              message: `A party expense of ৳ ${Number(amount).toFixed(2)} has been added to your account.`,
+              message: `A party expense of ৳ ${memberAmount.toFixed(2)} has been added to your account.`,
               type: Notification.PARTY_EXPENSE_ADDED,
             });
           } catch (error) {
