@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { allAccess, systemOwnerAccess } from "@/helpers/permission.js";
+import { systemOwnerAccess } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 
 import { ModuleAccessController } from "./moduleAccess.controller.js";
@@ -12,11 +12,11 @@ import {
 const router = Router();
 const controller = new ModuleAccessController();
 
-router.get("/", ...allAccess, controller.getAll);
+router.get("/", ...systemOwnerAccess, controller.getAll);
 
 router.get(
   "/:moduleKey",
-  ...allAccess,
+  ...systemOwnerAccess,
   validate({
     params: moduleAccessKeyParamsSchema,
   }),
