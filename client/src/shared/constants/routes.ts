@@ -57,4 +57,5 @@ export const ROUTES = {
   CURRENT_BILL: "/current-bills",
 
   KHALA_BILL: "/khala-bills",
+  MODULE_ACCESS: "/module-access",
 } as const;

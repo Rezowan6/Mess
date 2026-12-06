@@ -27,7 +27,7 @@ export const ModuleAccessTable = () => {
       key: "displayName",
       title: "Display Name",
       sticky: true,
-      render: (_row: ModuleAccessRow, _index: number) => _row.displayName,
+      render: (_row: ModuleAccessRow) => _row.displayName,
     },
     {
       key: "moduleKey",

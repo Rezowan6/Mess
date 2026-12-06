@@ -30,6 +30,9 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     PERMISSIONS.SETTLEMENT_VIEW,
     PERMISSIONS.SETTLEMENT_CREATE,
     PERMISSIONS.SETTLEMENT_UPDATE,
+
+    // system management
+    PERMISSIONS.SYSTEM_MANAGE,
   ],
 
   [ROLES.ADMIN]: [

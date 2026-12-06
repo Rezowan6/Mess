@@ -24,6 +24,7 @@ import { settlementRoutes } from "@/modules/settlement/routes/settlement.routes"
 import { subscriptionRoutes } from "@/modules/subscription/routes/subscription.routes";
 import { tenantRoutes } from "@/modules/tenant/routes/tenant.routes";
 import { userManagementRoutes } from "@/modules/user-management/routes/userManagement.routes";
+import { moduleAccessRoutes } from "@/modules/module-access/routes/moduleAccess.routes";
 
 export const dashboardRoutes = [
   auditLogRoutes,
@@ -53,4 +54,5 @@ export const dashboardRoutes = [
   userManagementRoutes,
   dashboardModuleRoutes,
   homeRoutes,
+  moduleAccessRoutes,
 ];
