@@ -1,5 +1,8 @@
 import { BaseRepository } from "@/common/repo/base.repository.js";
-import { IGetMealPreferencesBySession, IMealPreferenceWithUser } from "./mealPreference.interface.js";
+import {
+  IGetMealPreferencesBySession,
+  IMealPreferenceWithUser,
+} from "./mealPreference.interface.js";
 import { MealPreference } from "./mealPreference.model.js";
 
 class MealPreferencRepository extends BaseRepository<MealPreference> {
@@ -10,45 +13,29 @@ class MealPreferencRepository extends BaseRepository<MealPreference> {
   async getMyPreference({
     tenantId,
     userId,
+    mealSessionId,
   }: {
     tenantId: number;
     userId: number;
+    mealSessionId: number;
   }) {
     return this.findOneWithOptions({
       where: {
         tenantId,
         userId,
+        mealSessionId,
       },
     });
   }
 
-  async getActivePreferences({
-    tenantId,
-  }: {
-    tenantId: number;
-  }): Promise<IMealPreferenceWithUser[]> {
-    return this.findAllWithOptions({
-      where: {
-        tenantId,
-        isActive: true,
-      },
-
-      include: [
-        {
-          association: "user",
-          attributes: ["id", "name", "avatar", "email"],
-          required: true,
-        },
-      ],
-    }) as unknown as IMealPreferenceWithUser[]; 
-  }
-
   async getByMealSession({
     tenantId,
+    mealSessionId,
   }: IGetMealPreferencesBySession) {
     return this.findAll({
       where: {
         tenantId,
+        mealSessionId,
         isActive: true,
       },
     });

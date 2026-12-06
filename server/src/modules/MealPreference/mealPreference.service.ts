@@ -42,10 +42,15 @@ class MealPreferenceService {
       /**
        * Find existing meal preference.
        */
-      const existingPreference = await mealPreferenceRepository.findOne({
-        tenantId,
-        userId,
-      });
+      const existingPreference =
+        await mealPreferenceRepository.findOneWithOptions({
+          where: {
+            tenantId,
+            userId,
+            mealSessionId,
+          },
+          transaction,
+        });
 
       // Runs for the first preference and for updates
       this.validateMealCutoff(existingPreference, payload, mealSetting);
@@ -308,16 +313,18 @@ class MealPreferenceService {
     });
   }
 
-  // baki ace pore korbo ingsa-allah
   async getMyPreference({
     tenantId,
+    mealSessionId,
     userId,
   }: {
     tenantId: number;
+    mealSessionId: number;
     userId: number;
   }) {
     return await mealPreferenceRepository.getMyPreference({
       tenantId,
+      mealSessionId,
       userId,
     });
   }

@@ -23,10 +23,11 @@ class MealPreferenceController {
   });
 
   getMyPreference = asyncHandler(async (req: Request, res: Response) => {
-    const { userId, tenantId } = getTenantContext(req);
+    const { userId, tenantId, mealSessionId } = getTenantContext(req);
 
     const data = await mealPreferenceService.getMyPreference({
       tenantId,
+      mealSessionId,
       userId,
     });
 
