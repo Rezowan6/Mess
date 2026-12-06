@@ -14,10 +14,13 @@ self.addEventListener("push", (event) => {
       ? payload.title
       : "Mess Management";
 
+  const isAndroid = /android/i.test(self.navigator.userAgent);
+
   const options = {
     body: typeof payload.body === "string" ? payload.body : "",
-    icon: "/pwa-192x192.png",
-    badge: "/pwa-192x192.png",
+    icon: isAndroid ? "#2563EB" : "/pwa-192x192.png",
+
+    badge: isAndroid ? "#2563EB" : "/pwa-192x192.png",
     tag:
       Number.isSafeInteger(payload.data?.notificationId) &&
       payload.data.notificationId > 0
@@ -39,8 +42,7 @@ self.addEventListener("push", (event) => {
  */
 self.addEventListener("pushsubscriptionchange", (event) => {
   const oldEndpoint =
-    event.oldSubscription &&
-    typeof event.oldSubscription.endpoint === "string"
+    event.oldSubscription && typeof event.oldSubscription.endpoint === "string"
       ? event.oldSubscription.endpoint
       : null;
 
@@ -98,9 +100,7 @@ self.addEventListener("notificationclick", (event) => {
               return client
                 .navigate(targetUrl.href)
                 .then((navigatedClient) =>
-                  navigatedClient
-                    ? navigatedClient.focus()
-                    : client.focus(),
+                  navigatedClient ? navigatedClient.focus() : client.focus(),
                 );
             }
           }
