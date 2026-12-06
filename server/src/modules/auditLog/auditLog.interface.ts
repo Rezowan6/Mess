@@ -42,7 +42,7 @@ export interface IAuditLogScope {
 
 export interface IAuditLogResponse {
   id: string;
-  tenantId: number;
+  tenantId: number | null;
   actorId: number | null;
   action: AuditLogAction;
   entityType: AuditLogEntityType;

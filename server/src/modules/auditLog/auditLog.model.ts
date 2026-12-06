@@ -59,7 +59,7 @@ AuditLog.init(
     },
     tenantId: {
       type: DataTypes.INTEGER,
-      allowNull: false,
+      allowNull: true,
       field: "tenant_id",
     },
     actorId: {

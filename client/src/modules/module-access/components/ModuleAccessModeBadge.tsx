@@ -16,11 +16,11 @@ export const ModuleAccessModeBadge = ({ mode, alwaysFree }: Props) => {
   }
 
   return mode === "FREE" ? (
-    <Badge variant="soft-info" size="sm">
+    <Badge variant="info" size="sm">
       FREE
     </Badge>
   ) : (
-    <Badge variant="soft-warning" size="sm">
+    <Badge variant="error" size="sm">
       PAID
     </Badge>
   );
