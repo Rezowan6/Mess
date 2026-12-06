@@ -7,7 +7,6 @@ import { getSidebarItems } from "../layout/sidebar/sidebar.config";
 import { MobileBottomNavBar } from "./MobileBottomNavBar";
 import { MobileMoreMenu } from "./MobileMoreMenu";
 import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
-import { ROUTES } from "@/shared/constants/routes";
 
 export const MobileBottomNav = () => {
   const { can } = useRBAC();
@@ -26,25 +25,17 @@ export const MobileBottomNav = () => {
     return sidebarItems.filter((item) => {
       if (item.permission && !can(item.permission)) return false;
 
-      const isSessionRestrictedMenu =
-        item.path === ROUTES.PREFERENCE || item.path === ROUTES.MEAL_PLANNING;
+      const visibility = item.sessionVisibility ?? "always";
 
-      if (isClosed && isSessionRestrictedMenu) {
+      if (visibility === "open" && isClosed) return false;
+
+      if (visibility === "closed" && (!isStatusKnown || !isClosed)) {
         return false;
-      }
-
-      const isSettlementMenu =
-        item.path === ROUTES.SETTLEMENT ||
-        item.path === ROUTES.SETTLEMENT_CONFIRMATION;
-
-      if (isSettlementMenu) {
-        return isStatusKnown && isClosed;
       }
 
       return true;
     });
-  }, [can, isClosed, isStatusKnown]);
-
+  }, [sidebarItems, can, isClosed, isStatusKnown]);
   /**
    * Primary bottom navigation
    */
