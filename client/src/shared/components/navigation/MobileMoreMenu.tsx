@@ -48,7 +48,6 @@ export const MobileMoreMenu = ({ menus, isOpen, onClose }: Props) => {
       />
 
       {/* More Menu */}
-
       <div
         className={`
           fixed
@@ -118,12 +117,11 @@ export const MobileMoreMenu = ({ menus, isOpen, onClose }: Props) => {
                       key={item.path}
                       tone={isCompleted ? (item.tone ?? "primary") : "muted"}
                       dotClassName={isCompleted ? undefined : "hidden"}
-                      className="pl-6"
                     >
                       <NavLink
                         to={item.path}
                         onClick={onClose}
-                        className={`flex items-center rounded-theme-lg px-3 py-3 text-sm transition-colors ${
+                        className={`flex items-center rounded-theme-lg px-3 py-2 text-sm transition-colors ${
                           isActive
                             ? "bg-theme-sidebar-active text-theme-sidebar-text-active font-semibold"
                             : "text-theme-sidebar-text hover:bg-theme-sidebar-hover"

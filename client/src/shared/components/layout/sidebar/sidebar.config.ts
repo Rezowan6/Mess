@@ -48,7 +48,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.USER_VIEW,
       mobile: "primary",
       desktop: "primary",
-      tone: "success",
+      tone: "primary",
     },
 
     {
@@ -68,7 +68,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.FEATURE_VIEW,
       mobile: "primary",
       desktop: "primary",
-      tone: "success",
+      tone: "info",
     },
 
     {
@@ -78,7 +78,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.PLAN_FEATURE_VIEW,
       mobile: "primary",
       desktop: "primary",
-      tone: "success",
+      tone: "purple",
     },
 
     {
@@ -99,7 +99,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "primary",
       desktop: "primary",
       sessionVisibility: "open",
-      tone: "success",
+      tone: "purple",
     },
 
     {
@@ -119,7 +119,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.DEPOSIT_VIEW,
       mobile: "more",
       desktop: "primary",
-      tone: "success",
+      tone: "primary",
     },
     {
       title: "Current-bill",
@@ -128,7 +128,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.CURRENT_BILL_VIEW,
       mobile: "more",
       desktop: "primary",
-      tone: "success",
+      tone: "warning",
     },
     {
       title: "Khala-bill",
@@ -137,7 +137,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.KHALA_BILL_VIEW,
       mobile: "more",
       desktop: "primary",
-      tone: "success",
+      tone: "warning",
     },
     {
       title: "Meal Entry",
@@ -146,7 +146,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.MEAL_ENTRY_VIEW,
       mobile: isSessionClosed ? "primary" : "more",
       desktop: isSessionClosed ? "primary" : "primary",
-      tone: "success",
+      tone: "secondary",
     },
     // {
     //   title: "Members",
@@ -165,7 +165,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.MONTHLY_CALCULATION_VIEW,
       mobile: isSessionClosed ? "primary" : "more",
       desktop: isSessionClosed ? "primary" : "primary",
-      tone: "success",
+      tone: "accent",
     },
     {
       title: "Settlement",
@@ -175,7 +175,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "more",
       desktop: "primary",
       sessionVisibility: "closed",
-      tone: "success",
+      tone: "warning",
     },
     {
       title: "Confirm Settlement",
@@ -196,7 +196,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "more",
       desktop: "primary",
       sessionVisibility: "open",
-      tone: "success",
+      tone: "danger",
     },
 
     {
@@ -207,7 +207,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "more",
       desktop: "primary",
       sessionVisibility: "open",
-      tone: "success",
+      tone: "info",
     },
 
     {
@@ -218,7 +218,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "more",
       desktop: "primary",
       sessionVisibility: "closed",
-      tone: "success",
+      tone: "info",
     },
     {
       title: "Module Access",
@@ -236,7 +236,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.SETTINGS_VIEW,
       mobile: "more",
       desktop: "primary",
-      tone: "success",
+      tone: "danger",
     },
   ];
 

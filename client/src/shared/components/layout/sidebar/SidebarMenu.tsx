@@ -50,7 +50,6 @@ export const SidebarMenu = () => {
                 key={item.path}
                 tone={isCompleted ? (item.tone ?? "primary") : "muted"}
                 dotClassName={isCompleted ? undefined : "hidden"}
-                className="pl-6"
               >
                 <NavLink
                   to={item.path}
