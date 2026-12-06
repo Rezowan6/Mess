@@ -3,12 +3,14 @@ import { getSidebarItems } from "./sidebar.config";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { useSidebarStore } from "@/store/sidebar.store";
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { DesktopMoreMenu } from "./DesktopMoreMenu";
 
 import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
+import { Timeline, TimelineItem } from "../../ui/Timeline";
 
 export const SidebarMenu = () => {
+  const location = useLocation();
   const { can } = useRBAC();
   const { isClosed } = useMealSessionStatus();
 
@@ -29,31 +31,42 @@ export const SidebarMenu = () => {
     return true;
   });
 
+  const activeIndex = menus.findIndex(
+    (item) =>
+      location.pathname === item.path ||
+      location.pathname.startsWith(`${item.path}/`),
+  );
+
   return (
     <nav className="p-3">
       <ul className="space-y-3">
-        {menus.map((item) => {
-          const Icon = item.icon;
+        <Timeline className="space-y-3">
+          {menus.map((item, index) => {
+            const isCompleted = activeIndex !== -1 && index <= activeIndex;
+            const isActive = index === activeIndex;
 
-          return (
-            <li key={item.path}>
-              <NavLink
-                onClick={close}
-                to={item.path}
-                className={({ isActive }) => `flex items-center gap-3
-                  rounded-theme-md px-4 py-2
-                  transition-all duration-200 ${
+            return (
+              <TimelineItem
+                key={item.path}
+                tone={isCompleted ? (item.tone ?? "primary") : "muted"}
+                dotClassName={isCompleted ? undefined : "hidden"}
+                className="pl-6"
+              >
+                <NavLink
+                  to={item.path}
+                  onClick={close}
+                  className={`flex items-center rounded-theme-md px-3 py-2 transition-all duration-200 ${
                     isActive
-                      ? "bg-theme-sidebar-active text-theme-sidebar-text-active"
+                      ? "bg-theme-sidebar-active text-theme-sidebar-text-active font-semibold"
                       : "text-theme-sidebar-text hover:bg-theme-sidebar-hover"
                   }`}
-              >
-                <Icon size={18} />
-                <span>{item.title}</span>
-              </NavLink>
-            </li>
-          );
-        })}
+                >
+                  <span>{item.title}</span>
+                </NavLink>
+              </TimelineItem>
+            );
+          })}
+        </Timeline>
 
         {/* Desktop More Menu */}
         <DesktopMoreMenu />

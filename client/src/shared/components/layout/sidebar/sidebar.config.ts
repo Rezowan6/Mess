@@ -21,6 +21,7 @@ import {
   Utensils,
   Wallet,
 } from "lucide-react";
+import type { TimelineTone } from "../../ui/Timeline";
 
 export interface ISidebarItem {
   title: string;
@@ -36,6 +37,7 @@ export interface ISidebarItem {
   mobile?: "primary" | "more";
   desktop?: "primary" | "more";
   sessionVisibility?: "always" | "open" | "closed";
+  tone: TimelineTone;
 }
 export const getSidebarItems = (isSessionClosed?: boolean) => {
   const sidebarItems: ISidebarItem[] = [
@@ -46,6 +48,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.USER_VIEW,
       mobile: "primary",
       desktop: "primary",
+      tone: "success",
     },
 
     {
@@ -55,6 +58,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.PLAN_VIEW,
       mobile: "primary",
       desktop: "primary",
+      tone: "success",
     },
 
     {
@@ -64,6 +68,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.FEATURE_VIEW,
       mobile: "primary",
       desktop: "primary",
+      tone: "success",
     },
 
     {
@@ -73,6 +78,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.PLAN_FEATURE_VIEW,
       mobile: "primary",
       desktop: "primary",
+      tone: "success",
     },
 
     {
@@ -83,6 +89,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "primary",
       desktop: "primary",
       sessionVisibility: "open",
+      tone: "success",
     },
     {
       title: "Planning",
@@ -92,6 +99,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "primary",
       desktop: "primary",
       sessionVisibility: "open",
+      tone: "success",
     },
 
     {
@@ -101,6 +109,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.EXPENSE_VIEW,
       mobile: "primary",
       desktop: "primary",
+      tone: "info",
     },
 
     {
@@ -110,6 +119,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.DEPOSIT_VIEW,
       mobile: "more",
       desktop: "primary",
+      tone: "success",
     },
     {
       title: "Current-bill",
@@ -118,6 +128,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.CURRENT_BILL_VIEW,
       mobile: "more",
       desktop: "primary",
+      tone: "success",
     },
     {
       title: "Khala-bill",
@@ -126,6 +137,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.KHALA_BILL_VIEW,
       mobile: "more",
       desktop: "primary",
+      tone: "success",
     },
     {
       title: "Meal Entry",
@@ -134,6 +146,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.MEAL_ENTRY_VIEW,
       mobile: isSessionClosed ? "primary" : "more",
       desktop: isSessionClosed ? "primary" : "primary",
+      tone: "success",
     },
     // {
     //   title: "Members",
@@ -142,6 +155,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
     //   permission: PERMISSIONS.USER_VIEW,
     //   mobile: "more",
     //   desktop: "primary",
+    // tone: "success",
     // },
 
     {
@@ -151,15 +165,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.MONTHLY_CALCULATION_VIEW,
       mobile: isSessionClosed ? "primary" : "more",
       desktop: isSessionClosed ? "primary" : "primary",
-    },
-    {
-      title: "Settlement Confirmation",
-      path: ROUTES.SETTLEMENT_CONFIRMATION,
-      icon: ClipboardCheck,
-      permission: PERMISSIONS.SETTLEMENT_VIEW,
-      mobile: "more",
-      desktop: "primary",
-      sessionVisibility: "closed",
+      tone: "success",
     },
     {
       title: "Settlement",
@@ -169,6 +175,17 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "more",
       desktop: "primary",
       sessionVisibility: "closed",
+      tone: "success",
+    },
+    {
+      title: "Confirm Settlement",
+      path: ROUTES.SETTLEMENT_CONFIRMATION,
+      icon: ClipboardCheck,
+      permission: PERMISSIONS.SETTLEMENT_VIEW,
+      mobile: "more",
+      desktop: "primary",
+      sessionVisibility: "closed",
+      tone: "success",
     },
 
     {
@@ -179,6 +196,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "more",
       desktop: "primary",
       sessionVisibility: "open",
+      tone: "success",
     },
 
     {
@@ -189,6 +207,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "more",
       desktop: "primary",
       sessionVisibility: "open",
+      tone: "success",
     },
 
     {
@@ -199,6 +218,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "more",
       desktop: "primary",
       sessionVisibility: "closed",
+      tone: "success",
     },
     {
       title: "Module Access",
@@ -207,6 +227,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.SYSTEM_MANAGE,
       mobile: "primary",
       desktop: "primary",
+      tone: "success",
     },
     {
       title: "Settings",
@@ -215,6 +236,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.SETTINGS_VIEW,
       mobile: "more",
       desktop: "primary",
+      tone: "success",
     },
   ];
 
