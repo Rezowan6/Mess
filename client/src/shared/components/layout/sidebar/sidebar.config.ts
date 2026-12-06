@@ -131,7 +131,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       icon: ClipboardList,
       permission: PERMISSIONS.MEAL_ENTRY_VIEW,
       mobile: isSessionClosed ? "primary" : "more",
-      desktop: isSessionClosed ? "primary" : "more",
+      desktop: isSessionClosed ? "primary" : "primary",
     },
     {
       title: "Members",
@@ -139,7 +139,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       icon: Users,
       permission: PERMISSIONS.USER_VIEW,
       mobile: "more",
-      desktop: "more",
+      desktop: "primary",
     },
 
     {
@@ -148,7 +148,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       icon: Calculator,
       permission: PERMISSIONS.MONTHLY_CALCULATION_VIEW,
       mobile: isSessionClosed ? "primary" : "more",
-      desktop: isSessionClosed ? "primary" : "more",
+      desktop: isSessionClosed ? "primary" : "primary",
     },
     {
       title: "Settlement Confirmation",
@@ -156,7 +156,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       icon: ClipboardCheck,
       permission: PERMISSIONS.SETTLEMENT_VIEW,
       mobile: "more",
-      desktop: "more",
+      desktop: "primary",
     },
     {
       title: "Settlement",
@@ -164,7 +164,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       icon: HandCoins,
       permission: PERMISSIONS.SETTLEMENT_VIEW,
       mobile: "more",
-      desktop: "more",
+      desktop: "primary",
     },
 
     {
@@ -173,7 +173,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       icon: CreditCard,
       permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
       mobile: "more",
-      desktop: "more",
+      desktop: "primary",
     },
 
     {
@@ -182,7 +182,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       icon: HandCoins,
       permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
       mobile: "more",
-      desktop: "more",
+      desktop: "primary",
     },
 
     {
@@ -191,7 +191,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       icon: ShieldCheck,
       permission: PERMISSIONS.AUDIT_LOG_VIEW,
       mobile: "more",
-      desktop: "more",
+      desktop: "primary",
     },
     {
       title: "Module Access",
@@ -199,7 +199,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       icon: Key,
       permission: PERMISSIONS.SYSTEM_MANAGE,
       mobile: "primary",
-      desktop: "more",
+      desktop: "primary",
     },
     {
       title: "Settings",
@@ -207,7 +207,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       icon: Settings,
       permission: PERMISSIONS.SETTINGS_VIEW,
       mobile: "more",
-      desktop: "more",
+      desktop: "primary",
     },
   ];
 

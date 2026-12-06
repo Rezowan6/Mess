@@ -24,7 +24,7 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     PERMISSIONS.PAYMENT_METHOD_VIEW,
 
     // audit log
-    PERMISSIONS.AUDIT_LOG_VIEW,
+    // PERMISSIONS.AUDIT_LOG_VIEW,
 
     // settlement
     PERMISSIONS.SETTLEMENT_VIEW,
