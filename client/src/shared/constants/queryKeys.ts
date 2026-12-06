@@ -94,6 +94,19 @@ export const queryKeys = {
   },
 
   // ============================================================
+  // MODULE ACCESS
+  // Global configuration, but GET requires tenant/session context
+  // ============================================================
+  moduleAccess: {
+    all: (tenantId?: number, mealSessionId?: number) =>
+      ["moduleAccess", tenantId, mealSessionId] as const,
+    list: (tenantId?: number, mealSessionId?: number) =>
+      ["moduleAccess", tenantId, mealSessionId, "list"] as const,
+    detail: (moduleKey: string, tenantId?: number, mealSessionId?: number) =>
+      ["moduleAccess", tenantId, mealSessionId, "detail", moduleKey] as const,
+  },
+
+  // ============================================================
   // PAYMENTS
   // Payment is tenant/subscription based, not meal-session based.
   // ============================================================

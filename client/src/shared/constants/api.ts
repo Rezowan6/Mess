@@ -97,6 +97,14 @@ export const API_ENDPOINTS = {
     DELETE: (id: number) => `/notifications/${id}`,
   },
 
+  MODULE_ACCESS: {
+    LIST: "/module-access",
+    BY_MODULE_KEY: (moduleKey: string) =>
+      `/module-access/${encodeURIComponent(moduleKey)}`,
+    UPDATE_ACCESS_MODE: (moduleKey: string) =>
+      `/module-access/${encodeURIComponent(moduleKey)}`,
+  },
+
   MEAL_ENTRY: {
     LIST: "meal-entries",
     MY: "/meal-entries/my",
