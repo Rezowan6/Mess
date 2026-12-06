@@ -18,9 +18,9 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body: typeof payload.body === "string" ? payload.body : "",
-    icon: isAndroid ? "#2563EB" : "/pwa-192x192.png",
+    icon: "/pwa-192x192.png",
 
-    badge: "/pwa-192x192.png",
+    badge: isAndroid ? "#2563EB" : "/pwa-192x192.png",
     tag:
       Number.isSafeInteger(payload.data?.notificationId) &&
       payload.data.notificationId > 0
