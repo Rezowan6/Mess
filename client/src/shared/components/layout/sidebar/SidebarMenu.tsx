@@ -6,7 +6,6 @@ import { useSidebarStore } from "@/store/sidebar.store";
 import { NavLink } from "react-router-dom";
 import { DesktopMoreMenu } from "./DesktopMoreMenu";
 
-import { ROUTES } from "@/shared/constants/routes";
 import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
 
 export const SidebarMenu = () => {
@@ -22,10 +21,10 @@ export const SidebarMenu = () => {
 
     if (item.permission && !can(item.permission)) return false;
 
-    const isSessionRestrictedMenu =
-      item.path === ROUTES.PREFERENCE || item.path === ROUTES.MEAL_PLANNING;
+    const visibility = item.sessionVisibility ?? "always";
 
-    if (isClosed && isSessionRestrictedMenu) return false;
+    if (visibility === "open" && isClosed) return false;
+    if (visibility === "closed" && !isClosed) return false;
 
     return true;
   });

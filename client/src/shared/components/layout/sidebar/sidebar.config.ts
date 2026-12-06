@@ -18,7 +18,6 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
-  Users,
   Utensils,
   Wallet,
 } from "lucide-react";
@@ -36,6 +35,7 @@ export interface ISidebarItem {
    */
   mobile?: "primary" | "more";
   desktop?: "primary" | "more";
+  sessionVisibility?: "always" | "open" | "closed";
 }
 export const getSidebarItems = (isSessionClosed?: boolean) => {
   const sidebarItems: ISidebarItem[] = [
@@ -82,6 +82,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.MEAL_PREFERENCE_VIEW,
       mobile: "primary",
       desktop: "primary",
+      sessionVisibility: "open",
     },
     {
       title: "Planning",
@@ -90,6 +91,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.MEAL_PLANNING_VIEW,
       mobile: "primary",
       desktop: "primary",
+      sessionVisibility: "open",
     },
 
     {
@@ -133,14 +135,14 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: isSessionClosed ? "primary" : "more",
       desktop: isSessionClosed ? "primary" : "primary",
     },
-    {
-      title: "Members",
-      path: ROUTES.USERS,
-      icon: Users,
-      permission: PERMISSIONS.USER_VIEW,
-      mobile: "more",
-      desktop: "primary",
-    },
+    // {
+    //   title: "Members",
+    //   path: ROUTES.USERS,
+    //   icon: Users,
+    //   permission: PERMISSIONS.USER_VIEW,
+    //   mobile: "more",
+    //   desktop: "primary",
+    // },
 
     {
       title: `${isSessionClosed ? "Calculation" : "Monthly Calculation"}`,
@@ -157,6 +159,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.SETTLEMENT_VIEW,
       mobile: "more",
       desktop: "primary",
+      sessionVisibility: "closed",
     },
     {
       title: "Settlement",
@@ -165,6 +168,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.SETTLEMENT_VIEW,
       mobile: "more",
       desktop: "primary",
+      sessionVisibility: "closed",
     },
 
     {
@@ -174,6 +178,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
       mobile: "more",
       desktop: "primary",
+      sessionVisibility: "open",
     },
 
     {
@@ -183,6 +188,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.SUBSCRIPTION_MANAGE,
       mobile: "more",
       desktop: "primary",
+      sessionVisibility: "open",
     },
 
     {
@@ -192,6 +198,7 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       permission: PERMISSIONS.AUDIT_LOG_VIEW,
       mobile: "more",
       desktop: "primary",
+      sessionVisibility: "closed",
     },
     {
       title: "Module Access",
