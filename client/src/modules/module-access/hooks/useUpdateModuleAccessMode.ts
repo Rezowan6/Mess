@@ -17,7 +17,7 @@ export const useUpdateModuleAccessMode = () => {
       payload: IUpdateModuleAccessPayload;
     }) => moduleAccessApi.updateAccessMode(moduleKey, payload),
 
-    onSuccess: (_data, variables) => {
+    onSuccess: () => {
       // Invalidate module-access configuration queries
       queryClient.invalidateQueries({
         queryKey: queryKeys.moduleAccess.all(tenantId, mealSessionId),
