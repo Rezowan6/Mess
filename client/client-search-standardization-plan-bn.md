@@ -368,6 +368,26 @@ Search the entire `client/src/modules/**` tree for:
 
 **Completion criteria:** Every text-search surface is documented and either migrated or explicitly excluded with a reason.
 
+### Phase 5 Audit Results
+
+The full `client/src/modules` audit found no additional text-search control outside the surfaces inventoried in Phase 0. No direct `type="search"` input, standalone search-icon input, or unclassified modal/autocomplete search was found.
+
+| Search surface | Classification | Outcome |
+|---|---|---|
+| `NoticeTable`, `EggSummaryTable`, `ExpenseTable`, `DepositTable`, `KhalaBillTable`, `SettlementTable`, `CurrentBillTable`, and `PartyExpenseTable` | Server-side, URL-backed | Uses `SearchInput` through `DataTableSection`; stable layout is provided by the shared section. |
+| `DepositAddPage`, `MembersMealSummaryPage`, `MembersTable`, and `RiceSummaryTable` | Server-side, URL-backed | Uses `SearchInput`; migrated to keep the controls mounted and retain prior rows while fetching where the query supports it. |
+| `MealPlanningPage` / `MealPlanningTable` | Cursor-based | Uses debounced search, resets cursors on search/meal changes, and retains prior results within the same tenant, session, and meal. |
+| `PaymentMethodTable` and `MonthlyMealHistoryTable` | Local filtering of loaded data | Keeps filtering client-side and clamps pagination when the filtered page range shrinks. |
+| `MemberSelector` / `useTenantMembers` | Tenant-scoped selector (local cache + remote search) | Uses the custom `memberSearch` URL key and tenant-aware query keys; selected IDs remain independent of visible filtered results. |
+
+#### Explicit exclusions
+
+- `AuditLogFilterFields` uses numeric-only Actor ID / Entity ID inputs, dates, and fixed-option selects. These are structured filters, not free-text search.
+- `SettlementFilterFields` uses status/payment-method selects, date fields, and sort controls. These remain structured filters.
+- `SettlementConfirmationTable` reads pagination state but renders no search input and applies no text search.
+- `useAllMembers(search?)` exposes an API/query capability, but its current call site does not provide a search term or render a search control. It is not an active search surface.
+- Other `.filter()` matches in the audited tree filter statuses, permissions, deleted records, or fixed option lists; none uses a free-text query.
+
 ---
 
 ## Phase 6 — Verification and Regression Testing
