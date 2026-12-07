@@ -17,8 +17,9 @@ export const mealTabs: {
     key: "dinner",
     label: "Dinner",
   },
-  {
-    key: "guestMeal",
-    label: "Guest",
-  },
+  // todo: pore ai ta implement korbo currently guest meal on korar system nai ta ai ta temporary commit kore rak hoice
+  // {
+  //   key: "guestMeal",
+  //   label: "Guest",
+  // },
 ];
