@@ -138,14 +138,9 @@ class AuthService {
       throw new ApiError(403, "Invalid credentials");
     }
 
-    if (!user.isVerified) {
-      throw new ApiError(403, "Please verify your email first");
-    }
-
-    // 3. password verify
     const passwordMatch = await comparePassword(password, user.password);
 
-    if (!passwordMatch) {
+    if (!passwordMatch || !user.isVerified || user.status !== "active") {
       throw new ApiError(401, "Invalid credentials");
     }
 
@@ -161,7 +156,7 @@ class AuthService {
     // 6. refresh token
     const refreshToken = generateRefreshToken(payload);
 
-    const userIp = getClientIp(ip);
+    const userIp = getClientIp(ip) ?? "unknown";
 
     await createRefreshToken({
       userId: user.id,
