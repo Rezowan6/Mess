@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { queryKeys } from "@/shared/constants/queryKeys";
+import { invalidateMembershipQueries } from "@/modules/tenant/query/tenant.invalidation";
 import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
 import { userManagementApi } from "../api/userManagement.api";
 
@@ -12,10 +12,6 @@ export const useUpdateRole = () => {
     mutationFn: ({ id, role }: { id: number; role: string }) =>
       userManagementApi.updateRole(id, role),
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tenants.members(tenantId),
-      });
-    },
+    onSuccess: () => invalidateMembershipQueries(queryClient, tenantId),
   });
 };

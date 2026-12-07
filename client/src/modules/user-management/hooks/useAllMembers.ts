@@ -11,7 +11,7 @@ export const useAllMembers = (search?: string) => {
   return useQuery({
     queryKey: queryKeys.tenants.allMembers(tenantId, search),
 
-    queryFn: () => userManagementApi.getAllMembers(search),
+    queryFn: ({ signal }) => userManagementApi.getAllMembers(search, signal),
 
     enabled: Boolean(tenantId),
 

@@ -17,10 +17,6 @@ export const invalidateMembershipQueries = (
   });
 
   queryClient.invalidateQueries({
-    queryKey: queryKeys.tenants.allMembers(tenantId),
-  });
-
-  queryClient.invalidateQueries({
     queryKey: queryKeys.tenants.members(tenantId),
   });
 };

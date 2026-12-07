@@ -10,7 +10,7 @@ export const usePrefetchTenantMembers = () => {
 
   return useQuery({
     queryKey: queryKeys.tenants.allMembers(tenantId),
-    queryFn: () => userManagementApi.getAllMembers(),
+    queryFn: ({ signal }) => userManagementApi.getAllMembers(undefined, signal),
 
     enabled: Boolean(tenantId),
     staleTime: 1000 * 60 * 5,

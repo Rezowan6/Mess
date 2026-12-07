@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 
 interface UseTableSearchParamsOptions {
@@ -26,44 +26,64 @@ export const useTableSearchParams = (
   /**
    * Search (keeps other params, goes back to the first page)
    */
-  const handleSearch = (value: string) => {
-    const normalized = value.trim();
+  const handleSearch = useCallback(
+    (value: string) => {
+      const normalized = value.trim();
+      const currentSearch = searchParams.get("search");
 
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        const current = (next.get("search") || "").trim();
+      if (
+        (currentSearch || "").trim() === normalized &&
+        (normalized !== "" || currentSearch === null) &&
+        searchParams.get("page") === String(defaultPage)
+      ) {
+        return;
+      }
 
-        if (current === normalized && next.get("page") === String(defaultPage)) {
-          return prev;
-        }
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          const previousSearch = next.get("search");
+          const current = (previousSearch || "").trim();
 
-        next.set("page", String(defaultPage));
+          if (
+            current === normalized &&
+            (normalized !== "" || previousSearch === null) &&
+            next.get("page") === String(defaultPage)
+          ) {
+            return prev;
+          }
 
-        if (normalized) {
-          next.set("search", normalized);
-        } else {
-          next.delete("search");
-        }
+          next.set("page", String(defaultPage));
 
-        return next;
-      },
-      { replace: true },
-    );
-  };
+          if (normalized) {
+            next.set("search", normalized);
+          } else {
+            next.delete("search");
+          }
+
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [defaultPage, searchParams, setSearchParams],
+  );
 
   /**
    * Pagination (keeps other params)
    */
-  const handlePage = (nextPage: number) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
+  const handlePage = useCallback(
+    (nextPage: number) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
 
-      next.set("page", String(nextPage));
+        next.set("page", String(nextPage));
 
-      return next;
-    });
-  };
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
 
   /**
    * Reset page on mount

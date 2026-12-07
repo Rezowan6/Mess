@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 
 interface UseSearchParamsOnlyOptions {
@@ -11,29 +12,44 @@ export const useSearchParamsOnly = ({
 
   const search = searchParams.get(key) || "";
 
-  const handleSearch = (value: string) => {
-    const normalized = value.trim();
+  const handleSearch = useCallback(
+    (value: string) => {
+      const normalized = value.trim();
+      const currentValue = searchParams.get(key);
 
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        const current = (next.get(key) || "").trim();
+      if (
+        (currentValue || "").trim() === normalized &&
+        (normalized !== "" || currentValue === null)
+      ) {
+        return;
+      }
 
-        if (current === normalized) {
-          return prev;
-        }
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          const previousValue = next.get(key);
+          const current = (previousValue || "").trim();
 
-        if (normalized) {
-          next.set(key, normalized);
-        } else {
-          next.delete(key);
-        }
+          if (
+            current === normalized &&
+            (normalized !== "" || previousValue === null)
+          ) {
+            return prev;
+          }
 
-        return next;
-      },
-      { replace: true },
-    );
-  };
+          if (normalized) {
+            next.set(key, normalized);
+          } else {
+            next.delete(key);
+          }
+
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [key, searchParams, setSearchParams],
+  );
 
   return {
     search,

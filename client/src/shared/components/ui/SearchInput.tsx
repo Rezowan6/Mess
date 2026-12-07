@@ -24,6 +24,12 @@ export const SearchInput = ({
 
   const debouncedValue = useDebounce(input, 600);
 
+  // Keep the controlled value current before a pending debounce can emit.
+  useEffect(() => {
+    latestInput.current = value;
+    setInput((current) => (current === value ? current : value));
+  }, [value]);
+
   // Only trigger delayed updates when debounce is enabled.
   useEffect(() => {
     if (
@@ -34,12 +40,6 @@ export const SearchInput = ({
       onChange(debouncedValue);
     }
   }, [debounce, debouncedValue, value, onChange]);
-
-  // Keep internal input synchronized with external value.
-  useEffect(() => {
-    latestInput.current = value;
-    setInput((current) => (current === value ? current : value));
-  }, [value]);
 
   const handleInputChange = (nextValue: string) => {
     latestInput.current = nextValue;

@@ -9,6 +9,8 @@ import { userManagementApi } from "../api/userManagement.api";
 import type { ITenantMember } from "../types/userManagement.types";
 import type { ApiResponse } from "@/shared/types/api.types";
 
+const MIN_REMOTE_SEARCH_LENGTH = 2;
+
 const normalize = (value: string) => value.trim().toLowerCase();
 
 const mergeMembers = (
@@ -43,12 +45,19 @@ export const useTenantMembers = (search = "") => {
 
   const normalizedSearch = normalize(search);
 
-  const allMembersKey = queryKeys.tenants.allMembers(tenantId);
+  const allMembersKey = useMemo(
+    () => queryKeys.tenants.allMembers(tenantId),
+    [tenantId],
+  );
+  const memberSearchKey = useMemo(
+    () => queryKeys.tenants.memberSearch(tenantId, normalizedSearch),
+    [tenantId, normalizedSearch],
+  );
 
   // 1. Complete tenant member dataset
   const membersQuery = useQuery({
     queryKey: allMembersKey,
-    queryFn: () => userManagementApi.getAllMembers(),
+    queryFn: ({ signal }) => userManagementApi.getAllMembers(undefined, signal),
 
     enabled: Boolean(tenantId),
     staleTime: 1000 * 60 * 5,
@@ -56,11 +65,13 @@ export const useTenantMembers = (search = "") => {
 
   // 2. Background server search
   const remoteSearchQuery = useQuery({
-    queryKey: queryKeys.tenants.memberSearch(tenantId, normalizedSearch),
+    queryKey: memberSearchKey,
     queryFn: ({ signal }) =>
       userManagementApi.getAllMembers(normalizedSearch, signal),
 
-    enabled: Boolean(tenantId) && normalizedSearch.length >= 2,
+    enabled:
+      Boolean(tenantId) &&
+      normalizedSearch.length >= MIN_REMOTE_SEARCH_LENGTH,
     staleTime: 1000 * 30,
     gcTime: 1000 * 60 * 5,
     retry: false,
@@ -68,18 +79,34 @@ export const useTenantMembers = (search = "") => {
 
   const cachedMembers = membersQuery.data?.data ?? [];
 
-  const remoteMembers = remoteSearchQuery.data?.data ?? [];
+  const remoteResponse = remoteSearchQuery.data;
+  const remoteMembers = useMemo(
+    () =>
+      remoteSearchQuery.isError ? [] : (remoteResponse?.data ?? []),
+    [remoteResponse, remoteSearchQuery.isError],
+  );
 
-  // 3. Merge remote results into local cache
+  // 3. Enrich or seed the shared cache with successful search results.
   useEffect(() => {
-    if (!tenantId || remoteMembers.length === 0) {
+    if (
+      !tenantId ||
+      !remoteResponse ||
+      remoteSearchQuery.isFetching ||
+      remoteSearchQuery.isError ||
+      remoteMembers.length === 0
+    ) {
       return;
     }
+
+    let seededCache = false;
 
     queryClient.setQueryData<ApiResponse<ITenantMember[]>>(
       allMembersKey,
       (current) => {
-        if (!current) return current;
+        if (!current) {
+          seededCache = true;
+          return remoteResponse;
+        }
 
         return {
           ...current,
@@ -87,7 +114,25 @@ export const useTenantMembers = (search = "") => {
         };
       },
     );
-  }, [tenantId, remoteMembers, queryClient, allMembersKey]);
+
+    if (
+      seededCache &&
+      queryClient.getQueryState(allMembersKey)?.fetchStatus !== "fetching"
+    ) {
+      void queryClient.invalidateQueries({
+        queryKey: allMembersKey,
+        exact: true,
+      });
+    }
+  }, [
+    tenantId,
+    remoteResponse,
+    remoteSearchQuery.isFetching,
+    remoteSearchQuery.isError,
+    remoteMembers,
+    queryClient,
+    allMembersKey,
+  ]);
 
   // 4. Immediate local filtering
   const members = useMemo(() => {
@@ -115,8 +160,10 @@ export const useTenantMembers = (search = "") => {
 
     // Initial background data state only.
     // Do not use this to block the search UI.
-    isInitialLoading: membersQuery.isPending,
+    isInitialLoading: membersQuery.isPending && members.length === 0,
 
-    isFetchingInBackground: remoteSearchQuery.isFetching,
+    isFetchingInBackground:
+      remoteSearchQuery.isFetching ||
+      (membersQuery.isFetching && !membersQuery.isPending),
   };
 };
