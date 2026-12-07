@@ -8,6 +8,7 @@ import { seedSystemOwnerRole } from "./seeders/005-systemOwnerRole.seed.js";
 import { seedUsers } from "./seeders/006-user.seeder.js";
 import { seedTenant } from "./seeders/007-tenant.seeder.js";
 import { seedMemberships } from "./seeders/008-membership.seeder.js";
+import { seedDeleteAllMealPreferences } from "./seeders/009-delete-all-meal-preferences.js";
 
 async function runSeeder() {
   try {
@@ -28,6 +29,8 @@ async function runSeeder() {
     await seedTenant();
 
     await seedMemberships();
+
+    await seedDeleteAllMealPreferences();
 
     console.log("Seeder completed");
 

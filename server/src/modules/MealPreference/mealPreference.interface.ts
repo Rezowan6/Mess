@@ -1,3 +1,5 @@
+import { Transaction } from "sequelize";
+
 interface IUpsertDto {
   breakfast: number;
   lunch: number;
@@ -23,8 +25,8 @@ export interface IGetMealPreferencesBySession {
 
 export interface ICopyMealPreferencePayload {
   tenantId: number;
-  previousMealSessionId: number;
   currentMealSessionId: number;
+  transaction: Transaction;
 }
 
 export interface IMealPreferenceWithUser {

@@ -328,52 +328,44 @@ class MealPreferenceService {
       userId,
     });
   }
-
-  // baki ace pore korbo ingsa-allah-----
+  /**
+   * ============================================================
+   * ASSIGN ACTIVE TENANT PREFERENCES TO CURRENT MEAL SESSION
+   * ============================================================
+   *
+   * Existing preference rows will be updated.
+   * No new preference rows will be created.
+   */
   async copyFromPreviousSession({
     tenantId,
-    previousMealSessionId,
     currentMealSessionId,
+    transaction,
   }: ICopyMealPreferencePayload) {
-    return sequelize.transaction(async (transaction) => {
-      const previousPreferences =
-        await mealPreferenceRepository.getByMealSession({
-          tenantId,
-          mealSessionId: previousMealSessionId,
-        });
+    // Ensure the target session belongs to this tenant and is open.
+    await mealSessionRepository.ensureSessionOpen(
+      tenantId,
+      currentMealSessionId,
+      transaction,
+      { lock: true },
+    );
 
-      if (!previousPreferences.length) {
-        return {
-          copiedCount: 0,
-        };
-      }
-
-      const newPreferences = previousPreferences.map((preference) => ({
+    // Update only the session ID of active preferences.
+    const [updatedCount] = await mealPreferenceRepository.update(
+      {
         tenantId,
-
-        mealSessionId: currentMealSessionId,
-
-        userId: preference.userId,
-
-        breakfast: preference.breakfast,
-
-        lunch: preference.lunch,
-
-        dinner: preference.dinner,
-
-        guestMeal: preference.guestMeal,
-
         isActive: true,
-      }));
-
-      await mealPreferenceRepository.bulkCreate(newPreferences, {
+      },
+      {
+        mealSessionId: currentMealSessionId,
+      },
+      {
         transaction,
-      });
+      },
+    );
 
-      return {
-        copiedCount: newPreferences.length,
-      };
-    });
+    return {
+      updatedCount,
+    };
   }
 }
 

@@ -15,6 +15,8 @@ import {
 import { mealSessionRepository } from "./mealSession.repository.js";
 import { notificationService } from "../notification/notification.service.js";
 import { Notification } from "../notification/notification.interface.js";
+import sequelize from "@/configs/db.js";
+import { mealPreferenceService } from "../MealPreference/mealPreference.service.js";
 
 class MealSessionService {
   async create(tenantId: number, userId: number) {
@@ -33,14 +35,32 @@ class MealSessionService {
     );
 
     try {
-      const result = await mealSessionRepository.create({
-        tenantId,
-        month,
-        year,
-        sessionNumber,
-        status: MealSessionStatus.OPEN,
-        openedBy: userId,
-        openedAt: getAppDate(),
+      const result = await sequelize.transaction(async (transaction) => {
+        // 1. Create the new meal session.
+        const session = await mealSessionRepository.createWithOptions(
+          {
+            tenantId,
+            month,
+            year,
+            sessionNumber,
+            status: MealSessionStatus.OPEN,
+            openedBy: userId,
+            openedAt: getAppDate(),
+          },
+          {
+            transaction,
+          },
+        );
+
+        // 2. Assign existing active tenant preferences to this session.
+        // No new preference records will be created.
+        await mealPreferenceService.copyFromPreviousSession({
+          tenantId,
+          currentMealSessionId: session.id,
+          transaction,
+        });
+
+        return session;
       });
 
       socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
