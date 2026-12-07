@@ -104,7 +104,7 @@ export const MemberSelector = <T extends FieldValues>({
                 </label>
               )}
 
-              <div className="max-h-60 space-y-2 overflow-y-auto rounded-theme-md border border-theme-border p-3">
+              <div className="min-h-70 max-h-70 space-y-2 overflow-y-auto rounded-theme-md border border-theme-border p-3">
                 {members.length === 0 && (
                   <p className="text-sm text-theme-text-muted">
                     No members found

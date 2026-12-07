@@ -23,12 +23,16 @@ export const SearchInput = ({
 
   const debouncedValue = useDebounce(input, 600);
 
+  // Only trigger delayed updates when debounce is enabled.
   useEffect(() => {
+    if (!debounce) return;
+
     if (debouncedValue !== value) {
       onChange(debouncedValue);
     }
-  }, [debouncedValue, value, onChange]);
+  }, [debounce, debouncedValue, value, onChange]);
 
+  // Keep internal input synchronized with external value.
   useEffect(() => {
     setInput(value);
   }, [value]);
@@ -53,7 +57,7 @@ export const SearchInput = ({
       />
 
       {!input && placeholderTexts?.length ? (
-        <div className="pointer-events-none absolute inset-y-0 left-10 right-3 text-theme-text-muted flex items-center overflow-hidden">
+        <div className="pointer-events-none absolute inset-y-0 left-10 right-3 flex items-center overflow-hidden text-theme-text-muted">
           <TypingText
             texts={placeholderTexts}
             prefix="Search by"
