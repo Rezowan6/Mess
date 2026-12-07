@@ -4,13 +4,10 @@ import { Table } from "@/shared/components/ui/Table";
 
 import { DepositTableSkeleton } from "../components/DepositTableSkeleton";
 import { useDepositAddColumns } from "../configs/deposit.add.columns";
-import { DEPOSIT_MESSAGES } from "../configs/deposit.messages";
 
 import { useMembers } from "@/modules/user-management/hooks/useMembers";
 import type { ITenantMember } from "@/modules/user-management/types/userManagement.types";
 
-import { EmptyState } from "@/shared/components/feedback/EmptyState";
-import { ErrorState } from "@/shared/components/feedback/ErrorState";
 import { RecordDeleteMessage } from "@/shared/data-display/RecordDeleteMessage";
 import { useTableSearchParams } from "@/shared/hooks/useTableSearchParams";
 import { useConfirmStore } from "@/shared/store/confirm.store";
@@ -25,7 +22,7 @@ export const DepositAddPage = () => {
 
   const quickDepositMutation = useCreateDeposit();
 
-  const { data, isPending, isError, refetch } = useMembers({
+  const { data, isPending, isFetching, isError, refetch } = useMembers({
     page,
     limit: 10,
     search,
@@ -34,6 +31,12 @@ export const DepositAddPage = () => {
   const members = data?.data ?? [];
 
   const meta = data?.meta;
+  const messages = {
+    empty: search
+      ? DEPOSIT_ADD_MESSAGES.emptySearch
+      : DEPOSIT_ADD_MESSAGES.empty,
+    error: DEPOSIT_ADD_MESSAGES.error,
+  };
 
   const handleQuickDeposit = async (member: ITenantMember, amount: number) => {
     const quickDepositMsg = (
@@ -80,62 +83,40 @@ export const DepositAddPage = () => {
 
   const columns = useDepositAddColumns();
 
-  if (isPending) {
-    return <DepositTableSkeleton />;
-  }
-
-  // Show the error only when there is no cached data to display
-  if (isError && !data) {
-    const { title, description } = DEPOSIT_ADD_MESSAGES.error;
-
-    return (
-      <ErrorState
-        title={title}
-        description={description}
-        onRetry={() => refetch()}
-      />
-    );
-  }
   return (
-    <>
-      {members.length === 0 ? (
-        <EmptyState
-          title={
-            search
-              ? DEPOSIT_ADD_MESSAGES.emptySearch.title
-              : DEPOSIT_ADD_MESSAGES.empty.title
-          }
-          description={
-            search
-              ? DEPOSIT_ADD_MESSAGES.emptySearch.description
-              : DEPOSIT_ADD_MESSAGES.empty.description
-          }
-        />
-      ) : (
-        <>
-          <SearchInput value={search} onChange={handleSearch} />
+    <div className="space-y-4">
+      <SearchInput value={search} onChange={handleSearch} />
 
+      <div
+        className="min-h-[30em]"
+        aria-busy={isFetching && !isPending}
+      >
+        {isPending && !data ? (
+          <DepositTableSkeleton />
+        ) : (
           <Table
             columns={columns}
             data={members}
             actions={{
               onAddDeposit: handleQuickDeposit,
             }}
-            loading={isPending}
             error={isError}
-            message={DEPOSIT_MESSAGES}
+            updating={isFetching && !isPending}
+            message={messages}
             refetch={refetch}
           />
-        </>
-      )}
+        )}
+      </div>
 
-      {meta && (
-        <Pagination
-          page={meta.page}
-          totalPages={meta.totalPages}
-          onChange={handlePage}
-        />
-      )}
-    </>
+      <div className="flex min-h-12 items-center justify-center">
+        {meta && (
+          <Pagination
+            page={page}
+            totalPages={meta.totalPages}
+            onChange={handlePage}
+          />
+        )}
+      </div>
+    </div>
   );
 };

@@ -22,7 +22,7 @@ export const useRiceSummaryTable = () => {
   const [editingRice, setEditingRice] = useState<IRice | null>(null);
   const [isPayAllOpen, setIsPayAllOpen] = useState(false);
 
-  const { data, isPending, isError, refetch } = useRice({
+  const { data, isPending, isFetching, isError, refetch } = useRice({
     page,
     limit: PAGE_LIMIT,
     search,
@@ -52,7 +52,9 @@ export const useRiceSummaryTable = () => {
   return {
     rice,
     meta: data?.meta,
+    page,
     isPending,
+    isFetching,
     isError,
     refetch,
 

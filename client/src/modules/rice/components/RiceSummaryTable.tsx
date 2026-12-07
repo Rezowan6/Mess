@@ -31,7 +31,9 @@ export const RiceSummaryTable = () => {
   const {
     rice,
     meta,
+    page,
     isPending,
+    isFetching,
     isError,
     refetch,
     search,
@@ -74,75 +76,77 @@ export const RiceSummaryTable = () => {
         placeholderTexts={SEARCH_PLACEHOLDERS}
       />
 
-      {/* Summary cards – only when data is ready */}
-      {!isPending && (
-        <div className="flex flex-wrap items-stretch gap-3">
-          <SummaryStat
-            label="Total Rice Cost"
-            amount={dueSummary.totalAmount}
-            tone="info"
-            className="grow sm:grow-0"
-          />
+      <div className="flex flex-wrap items-stretch gap-3">
+        <SummaryStat
+          label="Total Rice Cost"
+          amount={dueSummary.totalAmount}
+          tone="info"
+          className="grow sm:grow-0"
+        />
 
-          <SummaryStat
-            label="Total Paid"
-            amount={dueSummary.totalPaid}
-            tone="success"
-            className="grow sm:grow-0"
-          />
+        <SummaryStat
+          label="Total Paid"
+          amount={dueSummary.totalPaid}
+          tone="success"
+          className="grow sm:grow-0"
+        />
 
-          <SummaryStat
-            label="Total Due"
-            amount={dueSummary.totalDue}
-            tone={hasDue ? "error" : "success"}
-            className="grow"
-            hint={
-              hasDue && (
-                <>
-                  · {dueSummary.dueCount}{" "}
-                  {dueSummary.dueCount === 1 ? "purchase" : "purchases"}
-                </>
-              )
-            }
-            action={
-              showPayAll ? (
-                <Button
-                  type="button"
-                  variant="pay"
-                  leftIcon={<Wallet />}
-                  onClick={openPayAll}
-                  className="w-full sm:w-fit"
-                >
-                  Pay All Due
-                </Button>
-              ) : null
-            }
-          />
-        </div>
-      )}
+        <SummaryStat
+          label="Total Due"
+          amount={dueSummary.totalDue}
+          tone={hasDue ? "error" : "success"}
+          className="grow"
+          hint={
+            hasDue && (
+              <>
+                · {dueSummary.dueCount}{" "}
+                {dueSummary.dueCount === 1 ? "purchase" : "purchases"}
+              </>
+            )
+          }
+          action={
+            showPayAll ? (
+              <Button
+                type="button"
+                variant="pay"
+                leftIcon={<Wallet />}
+                onClick={openPayAll}
+                className="w-full sm:w-fit"
+              >
+                Pay All Due
+              </Button>
+            ) : null
+          }
+        />
+      </div>
 
       {/* Table + Pagination */}
-      {isPending ? (
-        <RiceTableSkeleton />
-      ) : (
-        <>
+      <div
+        className="min-h-[30em]"
+        aria-busy={isFetching && !isPending}
+      >
+        {isPending && rice.length === 0 ? (
+          <RiceTableSkeleton />
+        ) : (
           <Table
             columns={columns}
             data={rice}
             error={isError}
+            updating={isFetching && !isPending}
             message={RICE_MESSAGES}
             refetch={refetch}
           />
-
-          {meta && meta.totalPages > 1 && (
-            <Pagination
-              page={meta.page}
-              totalPages={meta.totalPages}
-              onChange={handlePage}
-            />
-          )}
-        </>
-      )}
+        )}
+      </div>
+      <div className="flex min-h-12 items-center justify-center">
+        {meta && meta.totalPages > 1 && (
+          <Pagination
+          page={page}
+            totalPages={meta.totalPages}
+            onChange={handlePage}
+          />
+        )}
+      </div>
 
       {/* Modals */}
       <AddRicePaymentModal

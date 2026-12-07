@@ -14,7 +14,7 @@ const SEARCH_PLACEHOLDERS = ["member name", "role", "email"];
 export const MembersTable = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
-  const { data, isPending, isError, refetch } = useMembers({
+  const { data, isPending, isFetching, isError, refetch } = useMembers({
     page,
     limit: 10,
     search,
@@ -34,30 +34,33 @@ export const MembersTable = () => {
         placeholderTexts={SEARCH_PLACEHOLDERS}
       />
 
-      {/* Table */}
+      <div
+        className="min-h-[30em]"
+        aria-busy={isFetching && !isPending}
+      >
+        {isPending && members.length === 0 ? (
+          <MembersTableSkeleton />
+        ) : (
+          <Table
+            columns={columns}
+            data={members}
+            error={isError}
+            updating={isFetching && !isPending}
+            message={MEMBER_MESSAGES}
+            refetch={refetch}
+          />
+        )}
+      </div>
 
-      {isPending ? (
-        <MembersTableSkeleton />
-      ) : (
-        <Table
-          columns={columns}
-          data={members}
-          loading={isPending}
-          error={isError}
-          message={MEMBER_MESSAGES}
-          refetch={refetch}
-        />
-      )}
-
-      {/* Pagination */}
-
-      {meta && (
-        <Pagination
-          page={meta.page}
-          totalPages={meta.totalPages}
-          onChange={handlePage}
-        />
-      )}
+      <div className="flex min-h-12 items-center justify-center">
+        {meta && (
+          <Pagination
+            page={page}
+            totalPages={meta.totalPages}
+            onChange={handlePage}
+          />
+        )}
+      </div>
     </div>
   );
 };

@@ -11,13 +11,20 @@ import type {
 
 export const useMembers = (params: IMemberParams) => {
   const tenantId = useCurrentTenantId();
+  const baseKey = queryKeys.tenants.members(tenantId);
 
   return useQuery<IMemberListResponse>({
-    queryKey: [...queryKeys.tenants.members(tenantId), params],
+    queryKey: [...baseKey, params],
 
     queryFn: async () => userManagementApi.getMembers(params),
 
-    placeholderData: (previous) => previous,
+    placeholderData: (previous, previousQuery) => {
+      const previousBaseKey = previousQuery?.queryKey.slice(0, -1);
+
+      return JSON.stringify(previousBaseKey) === JSON.stringify(baseKey)
+        ? previous
+        : undefined;
+    },
 
     enabled: !!tenantId,
 

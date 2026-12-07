@@ -12,11 +12,12 @@ const SEARCH_PLACEHOLDERS = ["member name", "email"];
 export const MembersMealSummaryPage = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
-  const { data, isPending, isError, refetch } = useMembersMealSummary({
-    page,
-    limit: 10,
-    search,
-  });
+  const { data, isPending, isFetching, isError, refetch } =
+    useMembersMealSummary({
+      page,
+      limit: 10,
+      search,
+    });
   const columns = useMembersMealSummaryColumns();
 
   const membersMeals = data?.data ?? [];
@@ -24,32 +25,40 @@ export const MembersMealSummaryPage = () => {
   const meta = data?.meta;
 
   return (
-    <>
+    <div className="space-y-4">
       <SearchInput
         value={search}
         onChange={handleSearch}
         placeholderTexts={SEARCH_PLACEHOLDERS}
       />
-      {isPending ? (
-        <MealEntryTableSkeleton />
-      ) : (
-        <Table
-          columns={columns}
-          data={membersMeals}
-          loading={isPending}
-          error={isError}
-          message={MEAL_ENTRY_MESSAGES}
-          refetch={refetch}
-        />
-      )}
 
-      {meta && (
-        <Pagination
-          page={meta.page}
-          totalPages={meta.totalPages}
-          onChange={handlePage}
-        />
-      )}
-    </>
+      <div
+        className="min-h-[30em]"
+        aria-busy={isFetching && !isPending}
+      >
+        {isPending && membersMeals.length === 0 ? (
+          <MealEntryTableSkeleton />
+        ) : (
+          <Table
+            columns={columns}
+            data={membersMeals}
+            error={isError}
+            updating={isFetching && !isPending}
+            message={MEAL_ENTRY_MESSAGES}
+            refetch={refetch}
+          />
+        )}
+      </div>
+
+      <div className="flex min-h-12 items-center justify-center">
+        {meta && (
+          <Pagination
+            page={page}
+            totalPages={meta.totalPages}
+            onChange={handlePage}
+          />
+        )}
+      </div>
+    </div>
   );
 };
