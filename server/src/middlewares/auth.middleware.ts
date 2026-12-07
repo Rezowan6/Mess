@@ -2,7 +2,7 @@ import { env } from "@/configs/env.js";
 import { User } from "@/models/index.js";
 import { ApiError, verifyToken } from "@/utils/index.js";
 import asyncHandler from "./asyncHandler.js";
-import { TokenExpiredError } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 
 export const auth = asyncHandler(async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -18,7 +18,7 @@ export const auth = asyncHandler(async (req, res, next) => {
   try {
     decoded = verifyToken<{ id: number }>(token!, env.ACCESS_TOKEN_SECRET);
   } catch (error) {
-    if (error instanceof TokenExpiredError) {
+    if (error instanceof jwt.TokenExpiredError) {
       throw new ApiError(401, "Access token expired");
     }
 

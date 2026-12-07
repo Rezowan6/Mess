@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { JsonWebTokenError, TokenExpiredError } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import { Op, UniqueConstraintError } from "sequelize";
 
 import { env, sequelize } from "@/configs/index.js";
@@ -91,7 +91,7 @@ class AuthService {
     try {
       decoded = verifyToken(token, env.VERIFY_TOKEN_SECRET);
     } catch (error) {
-      if (error instanceof JsonWebTokenError) {
+      if (error instanceof jwt.JsonWebTokenError) {
         throw new ApiError(401, "Invalid or expired verification token");
       }
 
@@ -211,11 +211,11 @@ class AuthService {
     try {
       decoded = verifyToken(token, env.REFRESH_TOKEN_SECRET);
     } catch (error) {
-      if (error instanceof TokenExpiredError) {
+      if (error instanceof jwt.TokenExpiredError) {
         throw new ApiError(401, "Refresh token has expired");
       }
 
-      if (error instanceof JsonWebTokenError) {
+      if (error instanceof jwt.JsonWebTokenError) {
         throw new ApiError(401, "Invalid refresh token");
       }
 
