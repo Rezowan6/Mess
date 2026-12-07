@@ -6,10 +6,14 @@ import { Sidebar } from "@/shared/components/layout/sidebar/Sidebar";
 import { MobileBottomNav } from "@/shared/components/navigation/MobileBottomNav";
 import { ScrollToTopButton } from "@/shared/components/ui/ScrollToTopButton";
 import { useAuthStore } from "@/modules/auth/store/auth.store";
+import { usePrefetchTenantMembers } from "@/modules/user-management/hooks/usePrefetchTenantMembers";
 
 export const DashboardLayout = () => {
   const user = useAuthStore((state) => state.user);
   const isSystemOwner = user?.role === "systemOwner";
+
+  // Warm tenant member cache in the background.
+  usePrefetchTenantMembers();
 
   return (
     <div className="min-h-dvh w-full overflow-x-hidden bg-background">

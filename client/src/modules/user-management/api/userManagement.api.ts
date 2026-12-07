@@ -29,13 +29,13 @@ export const userManagementApi = {
 
   getAllMembers: async (
     search?: string,
+    signal?: AbortSignal,
   ): Promise<ApiResponse<ITenantMember[]>> => {
     const { data } = await API.get<ApiResponse<ITenantMember[]>>(
       API_ENDPOINTS.TENANT_MEMBERSHIP.ALL,
       {
-        params: {
-          search,
-        },
+        params: search ? { search } : undefined,
+        signal,
       },
     );
 

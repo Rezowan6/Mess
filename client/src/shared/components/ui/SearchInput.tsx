@@ -9,6 +9,7 @@ interface Props {
   onChange: (value: string) => void;
   placeholder?: string;
   placeholderTexts?: string[];
+  debounce?: boolean;
 }
 
 export const SearchInput = ({
@@ -16,6 +17,7 @@ export const SearchInput = ({
   onChange,
   placeholder,
   placeholderTexts,
+  debounce = true,
 }: Props) => {
   const [input, setInput] = useState(value);
 
@@ -31,6 +33,14 @@ export const SearchInput = ({
     setInput(value);
   }, [value]);
 
+  const handleInputChange = (nextValue: string) => {
+    setInput(nextValue);
+
+    if (!debounce) {
+      onChange(nextValue);
+    }
+  };
+
   return (
     <div className="relative">
       <Input
@@ -39,7 +49,7 @@ export const SearchInput = ({
         placeholder={
           placeholderTexts?.length ? "" : `Search ${placeholder || "member"}...`
         }
-        onChange={(e) => setInput(e.target.value)}
+        onChange={(e) => handleInputChange(e.target.value)}
       />
 
       {!input && placeholderTexts?.length ? (
@@ -52,7 +62,7 @@ export const SearchInput = ({
             backDelay={1000}
             loop
             showCursor
-            className="truncate text-sm text-base-content/50"
+            className="truncate text-sm text-theme-text-muted"
           />
         </div>
       ) : null}
