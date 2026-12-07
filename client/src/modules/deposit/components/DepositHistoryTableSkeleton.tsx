@@ -1,26 +1,19 @@
 import { MemberHeaderSkeleton } from "@/shared/components/feedback/MemberHeaderSkeleton";
+import { TableSkeleton } from "@/shared/components/feedback/TableSkeleton";
+import { PERMISSIONS } from "@/shared/constants/permissions";
+import { useRBAC } from "@/shared/hooks/useRBAC";
 import {
-  TableSkeleton,
-  type TableSkeletonColumn,
-} from "@/shared/components/feedback/TableSkeleton";
-
-const DEPOSIT_SKELETON_COLUMNS: TableSkeletonColumn[] = [
-  { key: "date", title: "Date", skeleton: "h-4 w-32" },
-  { key: "amount", title: "Amount", skeleton: "h-4 w-20" },
-  {
-    key: "paymentMethod",
-    title: "Payment Method",
-    skeleton: "h-7 w-24 rounded-full",
-  },
-  { key: "note", title: "Note", skeleton: "h-4 w-40", hideOnMobile: true },
-  {
-    key: "action",
-    title: "Action",
-    skeleton: ["h-9 w-20 rounded-theme-lg", "h-9 w-20 rounded-theme-lg"],
-  },
-];
+  DEPOSIT_ACTION_SKELETON_COLUMN,
+  DEPOSIT_HISTORY_SKELETON_COLUMNS,
+} from "../configs/deposit.skeleton.columns";
 
 export const DepositHistoryTableSkeleton = () => {
+  const { can } = useRBAC();
+  const columns =
+    can(PERMISSIONS.DEPOSIT_UPDATE) || can(PERMISSIONS.DEPOSIT_DELETE)
+      ? [...DEPOSIT_HISTORY_SKELETON_COLUMNS, DEPOSIT_ACTION_SKELETON_COLUMN]
+      : DEPOSIT_HISTORY_SKELETON_COLUMNS;
+
   return (
     <>
       {/* Header */}
@@ -30,7 +23,7 @@ export const DepositHistoryTableSkeleton = () => {
       />
 
       {/* Table */}
-      <TableSkeleton columns={DEPOSIT_SKELETON_COLUMNS} rows={5} />
+      <TableSkeleton columns={columns} rows={5} />
     </>
   );
 };

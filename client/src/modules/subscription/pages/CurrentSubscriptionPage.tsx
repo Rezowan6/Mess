@@ -215,7 +215,7 @@ export const CurrentSubscriptionPage = () => {
 
             <Button
               type="button"
-              variant="primary"
+              variant="pay"
               onClick={() => void handleResumePendingPayment()}
               disabled={createPayment.isPending}
               loading={createPayment.isPending}

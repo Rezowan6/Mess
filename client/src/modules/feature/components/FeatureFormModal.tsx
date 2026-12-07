@@ -1,12 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Checkbox } from "@/shared/components/ui/Checkbox";
 import { Input } from "@/shared/components/ui/Input";
-import { Modal } from "@/shared/components/ui/Modal";
 
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
 import { featureFields } from "../configs/featureFields";
@@ -36,6 +36,7 @@ export const FeatureFormModal = ({ isOpen, onClose, feature }: Props) => {
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<FeatureFormValues>({
     resolver: zodResolver(featureSchema),
@@ -94,54 +95,41 @@ export const FeatureFormModal = ({ isOpen, onClose, feature }: Props) => {
   };
 
   return (
-    <Modal
+    <RecordFormModal
       isOpen={isOpen}
       onClose={onClose}
       title={isEdit ? "Update Feature" : "Add Feature"}
+      isEdit={isEdit}
+      isPending={isEdit ? updateMutation.isPending : createMutation.isPending}
+      onSubmit={handleSubmit(onSubmit)}
+      permission={
+        isEdit ? PERMISSIONS.FEATURE_UPDATE : PERMISSIONS.FEATURE_CREATE
+      }
+      submitLabel={isEdit ? "Update Feature" : "Save Feature"}
+      formClassName="space-y-5"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {featureFields.map((field) => (
-          <Input
-            key={field.name}
-            label={field.label}
-            type={field.type}
-            placeholder={field.placeholder}
-            leftIcon={field.leftIcon}
-            error={errors[field.name]?.message}
-            {...register(field.name)}
-          />
-        ))}
+      {featureFields.map((field) => (
+        <Input
+          key={field.name}
+          label={field.label}
+          type={field.type}
+          placeholder={field.placeholder}
+          leftIcon={field.leftIcon}
+          error={errors[field.name]?.message}
+          {...register(field.name)}
+        />
+      ))}
 
-        <label className="flex cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            className="checkbox bg-success"
-            {...register("isActive")}
-          />
-
-          <span className="text-sm font-medium">Active</span>
-        </label>
-
-        <div className="flex justify-end gap-2 pt-4">
-          <Button type="button" variant="error" onClick={onClose}>
-            Cancel
-          </Button>
-
-          <Button
-            variant="success"
-            type="submit"
-            loading={
-              isEdit ? updateMutation.isPending : createMutation.isPending
-            }
-            loadingText={isEdit ? "Updating..." : "Saving..."}
-            permission={
-              isEdit ? PERMISSIONS.FEATURE_UPDATE : PERMISSIONS.FEATURE_CREATE
-            }
-          >
-            {isEdit ? "Update Feature" : "Save Feature"}
-          </Button>
-        </div>
-      </form>
-    </Modal>
+      <label className="flex cursor-pointer items-center gap-3">
+        <Controller
+          name="isActive"
+          control={control}
+          render={({ field }) => (
+            <Checkbox checked={field.value} onChange={field.onChange} />
+          )}
+        />
+        <span className="text-sm font-medium text-theme-text">Active</span>
+      </label>
+    </RecordFormModal>
   );
 };

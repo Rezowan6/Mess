@@ -1,54 +1,31 @@
-import { Skeleton } from "@/shared/components/feedback/Skeleton";
+import {
+  TableSkeleton,
+  type TableSkeletonColumn,
+} from "@/shared/components/feedback/TableSkeleton";
+import { PERMISSIONS } from "@/shared/constants/permissions";
+import { useRBAC } from "@/shared/hooks/useRBAC";
 
 export const FeatureTableSkeleton = () => {
-  return (
-    <div className="overflow-x-auto rounded-xl border border-base-300">
-      <table className="table">
-        <thead className="bg-base-200">
-          <tr>
-            <th>Feature Name</th>
-            <th>Slug</th>
-            <th>Members</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
+  const { can } = useRBAC();
+  const columns: TableSkeletonColumn[] = [
+    { key: "name", title: "Feature Name", skeleton: "h-4 w-36" },
+    { key: "slug", title: "Slug", skeleton: "h-4 w-24" },
+    {
+      key: "description",
+      title: "Description",
+      skeleton: "h-4 w-40",
+      hideOnMobile: true,
+    },
+    { key: "status", title: "Status", skeleton: "h-6 w-16 rounded-full" },
+  ];
 
-        <tbody>
-          {[1, 2, 3, 4, 5].map((item) => (
-            <tr key={item} className="odd:bg-base-100 even:bg-base-200/30">
-              {/*Feature   Name */}
-              <td>
-                <Skeleton className="h-4 w-32" />
-              </td>
+  if (can(PERMISSIONS.FEATURE_UPDATE) || can(PERMISSIONS.FEATURE_DELETE)) {
+    columns.push({
+      key: "action",
+      title: "Actions",
+      skeleton: ["h-8 w-8 rounded-theme-md", "h-8 w-8 rounded-theme-md"],
+    });
+  }
 
-              {/* Slug */}
-              <td>
-                <Skeleton className="h-4 w-20" />
-              </td>
-
-              {/* Members*/}
-              <td>
-                <Skeleton className="h-4 w-12" />
-              </td>
-
-              {/* Status */}
-              <td>
-                <Skeleton className="h-4 w-16" />
-              </td>
-
-              {/* Buttons */}
-              <td>
-                <div className="flex gap-2">
-                  <Skeleton className="h-9 w-16 rounded-lg" />
-
-                  <Skeleton className="h-9 w-16 rounded-lg" />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  return <TableSkeleton columns={columns} rows={5} />;
 };

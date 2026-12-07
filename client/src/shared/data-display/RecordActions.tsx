@@ -14,6 +14,8 @@ interface RecordActionsProps {
   tooltipText?: string;
   showEditDelete?: boolean;
   onEdit?: () => void;
+  editLabel?: string;
+  deleteLabel?: string;
   onDelete: () => Promise<unknown>;
   deleteTitle: string;
   deleteMessage: ReactNode;
@@ -29,6 +31,8 @@ export const RecordActions = ({
   /** false হলে edit/delete বাটন দেখাবে না (default: true) */
   showEditDelete = true,
   onEdit,
+  editLabel = "Edit record",
+  deleteLabel = "Delete record",
   onDelete,
   deleteTitle,
   deleteMessage,
@@ -75,6 +79,8 @@ export const RecordActions = ({
               unstyled
               disabled={locked}
               tooltip={tooltip}
+              aria-label={editLabel}
+              title={editLabel}
               leftIcon={<Pencil />}
               onClick={onEdit}
             />
@@ -85,6 +91,8 @@ export const RecordActions = ({
               unstyled
               disabled={locked}
               tooltip={tooltip}
+              aria-label={deleteLabel}
+              title={deleteLabel}
               leftIcon={<Trash2 />}
               className="text-theme-danger"
               onClick={handleDelete}

@@ -14,6 +14,8 @@ interface RecordFormModalProps {
   onSubmit: FormEventHandler<HTMLFormElement>;
   permission: Permission;
   children: ReactNode;
+  submitLabel?: string;
+  formClassName?: string;
 }
 
 export const RecordFormModal = ({
@@ -25,10 +27,12 @@ export const RecordFormModal = ({
   onSubmit,
   permission,
   children,
+  submitLabel,
+  formClassName = "mt-4 space-y-4",
 }: RecordFormModalProps) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
-      <form onSubmit={onSubmit} className="mt-4 space-y-4">
+      <form onSubmit={onSubmit} className={formClassName}>
         {children}
 
         <div className="flex justify-end gap-2 pt-4">
@@ -43,7 +47,7 @@ export const RecordFormModal = ({
             loadingText={isEdit ? "Updating..." : "Saving..."}
             permission={permission}
           >
-            {isEdit ? "Update" : "Save"}
+            {submitLabel ?? (isEdit ? "Update" : "Save")}
           </Button>
         </div>
       </form>

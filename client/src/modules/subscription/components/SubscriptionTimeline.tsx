@@ -6,7 +6,7 @@ import type { ISubscription } from "../types/subscription.types";
 interface Props {
   subscription: ISubscription;
 }
-
+// ? not use delete after
 export const SubscriptionTimeline = ({ subscription }: Props) => {
   const timelineItems = [
     {
