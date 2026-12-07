@@ -1,13 +1,15 @@
 import { DataTableSection } from "@/shared/components/ui/DataTableSection";
 import { useTableSearchParams } from "@/shared/hooks/useTableSearchParams";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePaymentMethodColumns } from "../configs/paymentMethod.columns";
 import { PAYMENT_METHOD_MESSAGES } from "../configs/paymentMethod.messages";
 import { usePaymentMethods } from "../hooks/usePaymentMethods";
 import type { IPaymentMethod } from "../types/paymentMethod.types";
 import { AddPaymentMethodModal } from "./AddPaymentMethodModal";
 import { PaymentMethodTableSkeleton } from "./skeleton/PaymentMethodTableSkeleton";
+
+const PAGE_LIMIT = 10;
 
 export const PaymentMethodTable = () => {
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
@@ -29,11 +31,25 @@ export const PaymentMethodTable = () => {
     );
   });
 
-  const PAGE_LIMIT = 10;
+  const totalPages = Math.ceil(paymentMethods.length / PAGE_LIMIT);
+  const currentPage = Math.min(page, Math.max(totalPages, 1));
   const paginatedData = paymentMethods.slice(
-    (page - 1) * PAGE_LIMIT,
-    page * PAGE_LIMIT,
+    (currentPage - 1) * PAGE_LIMIT,
+    currentPage * PAGE_LIMIT,
   );
+  const meta =
+    paymentMethods.length > 0
+      ? {
+          page: currentPage,
+          totalPages,
+        }
+      : undefined;
+
+  useEffect(() => {
+    if (page !== currentPage) {
+      handlePage(currentPage);
+    }
+  }, [currentPage, handlePage, page]);
 
   const handleEdit = (paymentMethod: IPaymentMethod) => {
     setSelectedPaymentMethod(paymentMethod);
@@ -47,6 +63,7 @@ export const PaymentMethodTable = () => {
       <DataTableSection
         columns={columns}
         data={paginatedData}
+        meta={meta}
         isPending={isPending}
         isFetching={isFetching}
         isError={isError}

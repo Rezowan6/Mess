@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { DataTableSection } from "@/shared/components/ui/DataTableSection";
 import { useTableSearchParams } from "@/shared/hooks/useTableSearchParams";
@@ -40,17 +40,24 @@ export const MonthlyMealHistoryTable = ({
   }, [meals, search]);
 
   const totalPages = Math.ceil(filteredMeals.length / PAGE_LIMIT);
+  const currentPage = Math.min(page, Math.max(totalPages, 1));
+
+  useEffect(() => {
+    if (page !== currentPage) {
+      handlePage(currentPage);
+    }
+  }, [currentPage, handlePage, page]);
 
   const paginatedMeals = useMemo(() => {
-    const startIndex = (page - 1) * PAGE_LIMIT;
+    const startIndex = (currentPage - 1) * PAGE_LIMIT;
 
     return filteredMeals.slice(startIndex, startIndex + PAGE_LIMIT);
-  }, [filteredMeals, page]);
+  }, [currentPage, filteredMeals]);
 
   const meta =
     filteredMeals.length > 0
       ? {
-          page,
+          page: currentPage,
           limit: PAGE_LIMIT,
           total: filteredMeals.length,
           totalPages,

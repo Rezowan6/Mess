@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 import { queryKeys } from "@/shared/constants/queryKeys";
 import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
@@ -12,20 +12,32 @@ import type {
 
 export const useMealPlanning = (query: IMealPlanningQuery) => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
+  const baseKey = queryKeys.mealPlannings.all({ tenantId, mealSessionId });
+  const queryKey = queryKeys.mealPlannings.daily({
+    tenantId,
+    mealSessionId,
+    ...query,
+  });
+  const placeholderBaseKey = [...baseKey, "daily", query.meal];
 
   return useQuery<IMealPlanningResponse>({
-    queryKey: queryKeys.mealPlannings.daily({
-      tenantId,
-      mealSessionId,
-      ...query,
-    }),
+    queryKey,
 
     queryFn: () => mealPlanningApi.getDailyMealPlanning(query),
 
     enabled: Boolean(tenantId && mealSessionId),
 
-    // Keep previous data during tab/search/page changes.
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) => {
+      const previousBaseKey = previousQuery?.queryKey.slice(
+        0,
+        placeholderBaseKey.length,
+      );
+
+      return JSON.stringify(previousBaseKey) ===
+        JSON.stringify(placeholderBaseKey)
+        ? previous
+        : undefined;
+    },
 
     // Avoid unnecessary immediate refetching.
     staleTime: 15_000,

@@ -44,9 +44,15 @@ export const MemberSelector = <T extends FieldValues>({
   });
   const { control } = useFormContext<T>();
 
-  const { members } = useTenantMembers(search);
+  const { members, isInitialLoading, isFetchingInBackground } =
+    useTenantMembers(search);
 
   const currentPageIds: MemberId[] = members.map((member) => member.user.id);
+  const emptyListMessage = isFetchingInBackground
+    ? "Searching members..."
+    : isInitialLoading
+      ? "Loading members..."
+      : "No members found";
 
   return (
     <div className="space-y-3">
@@ -97,17 +103,24 @@ export const MemberSelector = <T extends FieldValues>({
 
           return (
             <>
-              {multiple && showSelectAll && members.length > 0 && (
+              {multiple && showSelectAll && (
                 <label className="mb-2 flex w-fit cursor-pointer items-center gap-2 text-sm font-medium hover:opacity-80">
-                  <Checkbox checked={allSelected} onChange={handleToggleAll} />
+                  <Checkbox
+                    checked={allSelected}
+                    disabled={currentPageIds.length === 0}
+                    onChange={handleToggleAll}
+                  />
                   {allSelected ? "Deselect All" : "Select All"}
                 </label>
               )}
 
-              <div className="min-h-70 max-h-70 space-y-2 overflow-y-auto rounded-theme-md border border-theme-border p-3">
+              <div
+                className="relative min-h-70 max-h-70 space-y-2 overflow-y-auto rounded-theme-md border border-theme-border p-3"
+                aria-busy={isFetchingInBackground}
+              >
                 {members.length === 0 && (
                   <p className="text-sm text-theme-text-muted">
-                    No members found
+                    {emptyListMessage}
                   </p>
                 )}
 
@@ -147,6 +160,16 @@ export const MemberSelector = <T extends FieldValues>({
                     </label>
                   );
                 })}
+
+                {isFetchingInBackground && members.length > 0 && (
+                  <p
+                    className="pointer-events-none absolute bottom-3 right-3 rounded-theme-md bg-theme-card px-2 py-1 text-xs text-theme-text-muted shadow-theme-sm"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    Searching members...
+                  </p>
+                )}
               </div>
 
               {fieldState.error?.message && (
