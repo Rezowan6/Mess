@@ -12,15 +12,22 @@ import type {
 
 export const useExpenses = (params?: IExpenseQuery) => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
+  const baseKey = queryKeys.expenses.list(tenantId, mealSessionId);
 
   return useQuery<IExpenseListResponse>({
-    queryKey: [...queryKeys.expenses.list(tenantId, mealSessionId), params],
+    queryKey: [...baseKey, params],
 
     queryFn: async () => await expenseApi.getAll(params),
 
     enabled: Boolean(tenantId && mealSessionId),
 
-    placeholderData: (previous) => previous,
+    placeholderData: (previous, previousQuery) => {
+      const previousBaseKey = previousQuery?.queryKey.slice(0, -1);
+
+      return JSON.stringify(previousBaseKey) === JSON.stringify(baseKey)
+        ? previous
+        : undefined;
+    },
 
     staleTime: 1000 * 60 * 5,
   });

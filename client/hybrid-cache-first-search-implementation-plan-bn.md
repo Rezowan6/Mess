@@ -419,6 +419,15 @@ Phase 0 audit-এ `MemberSelector` import করা অন্য সব file-ও
 - Search filter-এর কারণে Pay All Due action-এর বর্তমান visibility rule অক্ষুণ্ণ রাখতে হবে।
 - Server-side search/pagination contract পরিবর্তন করা যাবে না।
 
+### Phase 4 — যাচাইয়ের ফলাফল
+
+- Deposit Add ও Members Table `useMembers()`-এর server-side pagination/search বজায় রেখেছে; placeholder data শুধু একই tenant-এর query family-তে reuse হয়।
+- Members Meal Summary ও Rice Summary search/page পরিবর্তনে previous rows ধরে রাখে; placeholder reuse tenant এবং meal-session key-এর মধ্যে সীমিত।
+- চারটি screen-এই SearchInput স্থায়ীভাবে render হয়; skeleton শুধু initial data না থাকলে দেখায় এবং `isFetching` background update হিসেবে প্রকাশিত হয়।
+- Pagination metadata previous response-এর সঙ্গে থাকে। Rice Summary-এর due summary-ও refresh চলাকালে দৃশ্যমান থাকে; Pay All Due-এর existing permission/search visibility rule অপরিবর্তিত।
+- `useMembers()` paginated member cache-কে `useTenantMembers()`-এর all-members cache থেকে আলাদা রাখে। যাচাইয়ে অতিরিক্ত code change প্রয়োজন হয়নি।
+- `npm run build` ও tests চালানো হয়নি—ব্যবহারকারী নিজে validation করবেন।
+
 ---
 
 ## Phase 5 — সব DataTableSection-ভিত্তিক Search-এ একই Seamless UX
@@ -473,6 +482,14 @@ Phase 0 audit-এ `MemberSelector` import করা অন্য সব file-ও
 - নতুন response cache update করবে।
 - UI stable থাকবে।
 - Existing server pagination বজায় থাকবে।
+
+### Phase 5 — বাস্তবায়নের ফলাফল
+
+- `DataTableSection`-এর stable SearchInput, initial skeleton, background status, summary ও pagination behavior বজায় রাখা হয়েছে; সব দশটি consumer `isFetching` সরবরাহ করে।
+- `Table`-এ cached rows থাকা অবস্থায় fetch error হলে rows আর সরিয়ে দেওয়া হয় না; table-এর সঙ্গে non-blocking error ও retry action দেখায়। Data না থাকলে আগের full error state এবং empty result-এর empty state বজায় থাকে।
+- `loading` state-এ rows থাকলে skeleton দিয়ে replace না করে updating indicator দেখানো হয়।
+- Notice, Egg, Expense, Current Bill, Khala Bill, Party Expense ও Settlement query-তে previous response reuse tenant/session-scoped করা হয়েছে; Deposit summary-তে এই guard আগে থেকেই ছিল। Server pagination/query key/API contract বদলায়নি।
+- `npm run build` ও tests চালানো হয়নি—ব্যবহারকারী নিজে validation করবেন।
 
 ---
 
@@ -541,6 +558,15 @@ Phase 0 audit-এ `MemberSelector` import করা অন্য সব file-ও
 - শুধু uniform search requirement পূরণ করার জন্য নতুন search field যোগ করা যাবে না।
 - ভবিষ্যতে product requirement এলে আলাদা API support ও pagination strategy যাচাই করে কাজ করতে হবে।
 
+### Phase 6 — যাচাইয়ের ফলাফল
+
+- Meal Planning-এর debounced server query, meal/session-scoped placeholder data এবং query-key-scoped responses বর্তমান ফলাফল ধরে রাখে; search ও meal change-এ cursor এবং previous-cursor stack reset হয়। Page-based search hook যোগ করা হয়নি।
+- Payment Method-এর filtering loaded tenant list-এ local থাকে; search page reset করে এবং filtered result কমলে page clamp হয়। Query refetch চলাকালে React Query-এর বর্তমান data থাকে।
+- Monthly Meal History date filter local-only; page reset/clamp হয় এবং total-meal summary filtered rows-এর কারণে বদলায় না।
+- Settlement search server-side; search/page update অন্য URL parameters মুছে না এবং filter state search-এর সঙ্গে আলাদা থাকে। Summary query search term-এর বদলে বর্তমান filters ব্যবহার করে।
+- Settlement Confirmation History-তে নতুন text-search control যোগ করা হয়নি।
+- যাচাইয়ে নতুন source-code পরিবর্তন প্রয়োজন হয়নি। `npm run build` ও tests চালানো হয়নি—ব্যবহারকারী নিজে validation করবেন।
+
 ---
 
 ## Phase 7 — অন্যান্য Search ও Autocomplete-এর Final Audit
@@ -567,6 +593,16 @@ Phase 0 audit-এ `MemberSelector` import করা অন্য সব file-ও
 5. Search UX একই standard অনুসরণ করবে।
 6. কোনো নতুন global Zustand search store তৈরি করা যাবে না।
 7. একই data-এর জন্য অপ্রয়োজনীয় duplicate React Query cache তৈরি করা যাবে না।
+
+### Phase 7 — Final Audit-এর ফলাফল
+
+- `client/src`-এ `type="search"` input পাওয়া যায়নি; custom `Search` icon শুধু shared `SearchInput`-এ ব্যবহৃত।
+- `SearchInput`-এর direct call site ও দশটি `DataTableSection` consumer Phase 0 inventory-এর সঙ্গে মিলে গেছে। নতুন free-text search বা member autocomplete location পাওয়া যায়নি।
+- Local text filtering-এর ক্ষেত্রগুলো হলো `useTenantMembers()`-এর member name/email/role, Payment Method-এর loaded list এবং Monthly Meal History-এর date field। এগুলো যথাক্রমে tenant-cache-first বা bounded local search হিসেবেই থাকে।
+- Meal Planning-এর debounced input ও URL search hooks-ই বাকি search state পরিচালনা করে। `Select.tsx` option list searchable নয়।
+- Audit Log-এর Actor ID, Entity ID, action, entity type, date ও sort controls structured filters; এগুলোকে free-text search-এ রূপান্তর করা হয়নি। Settlement Confirmation-এ search field যোগ করা হয়নি।
+- কোনো নতুন duplicate cache বা global Zustand search store যোগ করা হয়নি; backend/API contract-ও অপরিবর্তিত।
+- `npm run build` ও tests চালানো হয়নি—ব্যবহারকারী নিজে validation করবেন।
 
 ---
 

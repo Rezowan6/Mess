@@ -9,6 +9,7 @@ import type { ICurrentBillListResponse } from "../types/currentBill.types";
 
 export const useCurrentBills = (params: IPaginationParams) => {
   const tenantId = useCurrentTenantId();
+  const baseKey = [...currentBill.all({ tenantId }), "list"] as const;
 
   const normalizedParams: IPaginationParams = {
     page: params.page,
@@ -25,7 +26,13 @@ export const useCurrentBills = (params: IPaginationParams) => {
     queryFn: () => currentBillApi.getAll(normalizedParams),
 
     enabled: Boolean(tenantId),
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData, previousQuery) => {
+      const previousBaseKey = previousQuery?.queryKey.slice(0, baseKey.length);
+
+      return JSON.stringify(previousBaseKey) === JSON.stringify(baseKey)
+        ? previousData
+        : undefined;
+    },
     staleTime: 1000 * 60 * 5,
   });
 };

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { EmptyState } from "../feedback/EmptyState";
 import { ErrorState } from "../feedback/ErrorState";
 import { TableLoadingState } from "../feedback/TableLoadingState";
+import { Button } from "./Button";
 
 const ALIGN_CLASS = {
   left: "text-left",
@@ -79,11 +80,11 @@ export function Table<T>({
       column.className,
     );
 
-  if (loading) {
+  if (loading && data.length === 0) {
     return <TableLoadingState rows={6} columns={columns.length} />;
   }
 
-  if (error) {
+  if (error && data.length === 0) {
     return (
       <ErrorState
         title={message?.error.title}
@@ -103,6 +104,8 @@ export function Table<T>({
     );
   }
 
+  const isUpdating = updating || loading;
+
   return (
     <div
       // Focusable, so keyboard users can scroll the table sideways
@@ -113,9 +116,37 @@ export function Table<T>({
         stickyHeader && "max-h-[70vh] overflow-y-auto",
         className,
       )}
-      aria-busy={updating}
+      aria-busy={isUpdating}
     >
-      {updating && (
+      {error && (
+        <div
+          className="flex items-center justify-between gap-3 rounded-theme-lg border border-theme-danger/20 bg-theme-danger-soft p-3"
+          role="alert"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-theme-danger">
+              {message?.error.title ?? "Something went wrong"}
+            </p>
+            <p className="mt-0.5 text-sm text-theme-text-muted">
+              {message?.error.description ??
+                "We couldn't refresh the data. Existing rows are still shown."}
+            </p>
+          </div>
+          {refetch && (
+            <Button
+              variant="error"
+              onClick={refetch}
+              loading={isUpdating}
+              loadingText="Retrying..."
+              className="shrink-0"
+            >
+              Try Again
+            </Button>
+          )}
+        </div>
+      )}
+
+      {isUpdating && !error && (
         <div
           className="absolute right-3 top-2 z-20 inline-flex items-center gap-2 rounded-full bg-theme-card/95 px-2.5 py-1 text-xs text-theme-text-muted shadow-theme-sm"
           role="status"
