@@ -1,6 +1,6 @@
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "./Input";
 import { TypingText } from "./TypingText";
 
@@ -20,24 +20,29 @@ export const SearchInput = ({
   debounce = true,
 }: Props) => {
   const [input, setInput] = useState(value);
+  const latestInput = useRef(input);
 
   const debouncedValue = useDebounce(input, 600);
 
   // Only trigger delayed updates when debounce is enabled.
   useEffect(() => {
-    if (!debounce) return;
-
-    if (debouncedValue !== value) {
+    if (
+      debounce &&
+      debouncedValue === latestInput.current &&
+      debouncedValue !== value
+    ) {
       onChange(debouncedValue);
     }
   }, [debounce, debouncedValue, value, onChange]);
 
   // Keep internal input synchronized with external value.
   useEffect(() => {
-    setInput(value);
+    latestInput.current = value;
+    setInput((current) => (current === value ? current : value));
   }, [value]);
 
   const handleInputChange = (nextValue: string) => {
+    latestInput.current = nextValue;
     setInput(nextValue);
 
     if (!debounce) {

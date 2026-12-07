@@ -12,12 +12,19 @@ export const useSearchParamsOnly = ({
   const search = searchParams.get(key) || "";
 
   const handleSearch = (value: string) => {
+    const normalized = value.trim();
+
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+        const current = (next.get(key) || "").trim();
 
-        if (value.trim()) {
-          next.set(key, value);
+        if (current === normalized) {
+          return prev;
+        }
+
+        if (normalized) {
+          next.set(key, normalized);
         } else {
           next.delete(key);
         }

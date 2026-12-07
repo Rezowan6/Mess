@@ -121,6 +121,7 @@ export const MealPlanningTable = ({
         value={search}
         onChange={onSearchChange}
         placeholderTexts={SEARCH_PLACEHOLDERS}
+        debounce={false}
       />
 
       <div className="relative min-h-[30em]" aria-busy={fetching}>

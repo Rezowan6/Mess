@@ -27,14 +27,21 @@ export const useTableSearchParams = (
    * Search (keeps other params, goes back to the first page)
    */
   const handleSearch = (value: string) => {
+    const normalized = value.trim();
+
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+        const current = (next.get("search") || "").trim();
+
+        if (current === normalized && next.get("page") === String(defaultPage)) {
+          return prev;
+        }
 
         next.set("page", String(defaultPage));
 
-        if (value) {
-          next.set("search", value);
+        if (normalized) {
+          next.set("search", normalized);
         } else {
           next.delete("search");
         }
