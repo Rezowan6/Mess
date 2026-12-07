@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { Fragment, useEffect } from "react";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -19,6 +19,7 @@ import {
 
 import { ActionLink } from "@/shared/components/ui/ActionLink";
 import { MemberSelector } from "@/shared/components/ui/MemberSelector";
+import { Select } from "@/shared/components/ui/Select";
 import { ROUTES } from "@/shared/constants/routes";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { depositFields } from "../configs/depositFields";
@@ -117,24 +118,47 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
           isEdit ? PERMISSIONS.DEPOSIT_UPDATE : PERMISSIONS.DEPOSIT_CREATE
         }
       >
+        {depositFields.map((field) => (
+          <Fragment key={field.name}>
+            {field.name === "note" && (
+              <Controller
+                name="paymentMethod"
+                control={methods.control}
+                render={({ field: paymentMethodField }) => (
+                  <Select
+                    label="Payment Method"
+                    placeholder="Select payment method"
+                    value={paymentMethodField.value}
+                    options={[
+                      { label: "Cash", value: "Cash" },
+                      { label: "bKash", value: "bKash" },
+                    ]}
+                    error={errors.paymentMethod?.message}
+                    onChange={(event) =>
+                      paymentMethodField.onChange(event.target.value)
+                    }
+                  />
+                )}
+              />
+            )}
+
+            <Input
+              label={field.label}
+              type={field.type}
+              placeholder={field.placeholder}
+              leftIcon={field.leftIcon}
+              error={errors[field.name]?.message}
+              {...register(field.name, {
+                valueAsNumber: field.valueAsNumber,
+              })}
+            />
+          </Fragment>
+        ))}
+
         <MemberSelector<DepositFormValues>
           name="memberId"
           label="Select Member"
         />
-
-        {depositFields.map((field) => (
-          <Input
-            key={field.name}
-            label={field.label}
-            type={field.type}
-            placeholder={field.placeholder}
-            leftIcon={field.leftIcon}
-            error={errors[field.name]?.message}
-            {...register(field.name, {
-              valueAsNumber: field.valueAsNumber,
-            })}
-          />
-        ))}
 
         <ActionLink to={`${ROUTES.DEPOSIT}/quick-add`}>Quick Add</ActionLink>
       </RecordFormModal>

@@ -10,12 +10,6 @@ export const depositFields = [
     valueAsNumber: true,
   },
   {
-    name: "paymentMethod" as const,
-    label: "Payment Method",
-    type: "text",
-    placeholder: "Cash, bKash...",
-  },
-  {
     name: "note" as const,
     label: "Note (Optional)",
     type: "text",
