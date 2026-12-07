@@ -1,11 +1,12 @@
 import { Lock, Unlock } from "lucide-react";
 
+import { PERMISSIONS } from "@/shared/constants/permissions";
 import { Button } from "@/shared/components/ui/Button";
+import { RecordDeleteMessage } from "@/shared/data-display/RecordDeleteMessage";
 import { useConfirmStore } from "@/shared/store/confirm.store";
 
 import { useUpdateModuleAccessMode } from "../hooks/useUpdateModuleAccessMode";
 import type { IModuleAccessConfig } from "../types/moduleAccess.types";
-import { PERMISSIONS } from "@/shared/constants/permissions";
 
 interface Props {
   config: IModuleAccessConfig;
@@ -28,23 +29,15 @@ export const ModuleAccessRowActions = ({ config }: Props) => {
     openConfirm({
       title: `Change ${config.displayName} to ${newMode}`,
       message: (
-        <>
-          <p>
-            Are you sure you want to change <strong>{config.displayName}</strong> from
-            <strong className="text-theme-brand">{config.accessMode}</strong> to
-            <strong className="text-theme-brand">{newMode}</strong>?
-          </p>
-          <p className="mt-2 text-sm text-theme-text-muted">
-            This is a global configuration change. It will affect module access for all
-            tenants. The change is immediate and will be reflected in subscription access
-            snapshots after the next refetch.
-          </p>
-          {config.alwaysFree && (
-            <p className="mt-2 text-sm text-theme-danger">
-              This module is marked as always free and cannot be changed to PAID.
-            </p>
-          )}
-        </>
+        <RecordDeleteMessage
+          description="Change this module's access mode? This global setting affects all tenants and is reflected in subscription access snapshots after the next refetch."
+          warning="This change takes effect immediately and can be changed again later."
+          details={[
+            { label: "Module", value: config.displayName, highlight: true },
+            { label: "Current access", value: config.accessMode },
+            { label: "New access", value: newMode },
+          ]}
+        />
       ),
       confirmText: `Change to ${newMode}`,
       cancelText: "Cancel",

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 interface RecordDeleteMessageProps {
   description: string;
+  warning?: string;
   details: {
     label: string;
     value: ReactNode;
@@ -13,6 +14,7 @@ interface RecordDeleteMessageProps {
 
 export const RecordDeleteMessage = ({
   description,
+  warning = "This action cannot be undone.",
   details,
 }: RecordDeleteMessageProps) => {
   return (
@@ -34,9 +36,7 @@ export const RecordDeleteMessage = ({
         ))}
       </div>
 
-      <p className="mt-3 text-sm text-theme-warning">
-        This action cannot be undone.
-      </p>
+      <p className="mt-3 text-sm text-theme-warning">{warning}</p>
     </>
   );
 };
