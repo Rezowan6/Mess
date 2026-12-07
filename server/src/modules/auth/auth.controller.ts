@@ -1,5 +1,11 @@
 import asyncHandler from "@/middlewares/asyncHandler.js";
-import { ApiResponse, cookieOptions } from "@/utils/index.js";
+import { ApiError } from "@/utils/ApiError.js";
+import { ApiResponse } from "@/utils/ApiResponse.js";
+import {
+  getRefreshCookieOptions,
+  REFRESH_TOKEN_COOKIE_NAME,
+  refreshCookieOptions,
+} from "@/utils/cookie.util.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { Request, Response } from "express";
 import { authService } from "./auth.service.js";
@@ -18,6 +24,10 @@ class AuthController {
   verify = asyncHandler(async (req: Request, res: Response) => {
     const { token } = req.params;
 
+    if (typeof token !== "string") {
+      throw new ApiError(400, "Verification token is required");
+    }
+
     const data = await authService.verify(token);
 
     sendResponse(res, {
@@ -28,28 +38,37 @@ class AuthController {
   });
 
   login = asyncHandler(async (req: Request, res: Response) => {
-    const { data, refreshToken } = await authService.login({
-      ...req.body,
-      ip: req,
-      userAgent: req.headers["user-agent"],
-    });
+    const { data, refreshToken, refreshTokenExpiresAt } =
+      await authService.login({
+        ...req.body,
+        ip: req,
+        userAgent: req.headers["user-agent"],
+      });
 
-    res.cookie("refreshToken", refreshToken, {
-      ...cookieOptions,
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
+    res.cookie(
+      REFRESH_TOKEN_COOKIE_NAME,
+      refreshToken,
+      getRefreshCookieOptions(refreshTokenExpiresAt),
+    );
 
     sendResponse(res, {
       statusCode: 200,
       message: "Login successfully.",
       data,
-    })
+    });
   });
 
   refreshToken = asyncHandler(async (req: Request, res: Response) => {
-    const token = req.cookies.refreshToken;
+    const token = req.cookies[REFRESH_TOKEN_COOKIE_NAME];
 
-    const { accessToken } = await authService.refreshToken(token);
+    const { accessToken, refreshToken, refreshTokenExpiresAt } =
+      await authService.refreshToken(token);
+
+    res.cookie(
+      REFRESH_TOKEN_COOKIE_NAME,
+      refreshToken,
+      getRefreshCookieOptions(refreshTokenExpiresAt),
+    );
 
     res.status(200).json(
       new ApiResponse(200, "Token refreshed", {
@@ -60,12 +79,12 @@ class AuthController {
 
   // logout
   logout = asyncHandler(async (req: Request, res: Response) => {
-    const refreshToken = req.cookies.refreshToken;
+    const refreshToken = req.cookies[REFRESH_TOKEN_COOKIE_NAME];
     const { message } = await authService.logout(refreshToken);
 
-    res.clearCookie("refreshToken", cookieOptions);
+    res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, refreshCookieOptions);
 
-    res.status(200).json(new ApiResponse(201, message, null));
+    res.status(200).json(new ApiResponse(200, message, null));
   });
 
   me = asyncHandler(async (req: Request, res: Response) => {

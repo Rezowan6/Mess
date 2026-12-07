@@ -15,7 +15,7 @@ export class User extends Model<
   InferAttributes<
     User,
     {
-      omit: "createdAt" | "updatedAt" | "deletedAt";
+      omit: "updatedAt" | "deletedAt";
     }
   >,
   InferCreationAttributes<User>
@@ -92,6 +92,11 @@ User.init(
     lastLoginAt: {
       type: DataTypes.DATE,
       allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
     },
     role: {
       type: DataTypes.ENUM(...MEMBER_SHIP_ROLE),

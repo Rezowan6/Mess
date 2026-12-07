@@ -172,16 +172,6 @@ class InviteService {
           },
           { transaction },
         );
-      } else if (!user.password) {
-        await userRepository.update(
-          { email: invite.email },
-          {
-            name,
-            password,
-            isVerified: true,
-          },
-          { transaction },
-        );
       }
       // Check membership
       const membership = await membershipRepository.findByActiveUser(

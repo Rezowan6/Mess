@@ -2,7 +2,11 @@ import { sendEmail } from "@/utils/sendEmail.js";
 import { ApiError } from "./ApiError.js";
 import { ApiResponse } from "./ApiResponse.js";
 import { comparePassword, hashPassword } from "./bcrypt.js";
-import { cookieOptions } from "./cookie.util.js";
+import {
+  getRefreshCookieOptions,
+  REFRESH_TOKEN_COOKIE_NAME,
+  refreshCookieOptions,
+} from "./cookie.util.js";
 import { hashToken } from "./hash.util.js";
 import { getParamString } from "./getParamString.utils.js";
 import {
@@ -16,7 +20,9 @@ export {
   ApiError,
   ApiResponse,
   comparePassword,
-  cookieOptions,
+  getRefreshCookieOptions,
+  REFRESH_TOKEN_COOKIE_NAME,
+  refreshCookieOptions,
   createAccessToken,
   emailVerifyToken,
   generateRefreshToken,

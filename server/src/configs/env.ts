@@ -1,5 +1,15 @@
 import "dotenv/config";
 import { z } from "zod";
+import { durationToMilliseconds } from "@/utils/time.util.js";
+
+const jwtDuration = z.string().refine((value) => {
+  try {
+    durationToMilliseconds(value);
+    return true;
+  } catch {
+    return false;
+  }
+}, "Must be a valid positive JWT duration");
 
 const envSchema = z
   .object({
@@ -43,15 +53,23 @@ const envSchema = z
     PORT: z.string(),
 
     ACCESS_TOKEN_SECRET: z.string(),
-    ACCESS_TOKEN_EXPIRE: z.string(),
+    ACCESS_TOKEN_EXPIRE: jwtDuration,
 
     REFRESH_TOKEN_SECRET: z.string(),
-    REFRESH_TOKEN_EXPIRE: z.string(),
+    REFRESH_TOKEN_EXPIRE: jwtDuration,
+    REFRESH_TOKEN_ROTATION_GRACE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(60)
+      .default(10),
 
     VERIFY_TOKEN_SECRET: z.string(),
-    VERIFY_TOKEN_EXPIRE: z.string(),
+    VERIFY_TOKEN_EXPIRE: jwtDuration,
 
-    FRONTEND_URL: z.string(),
+    FRONTEND_URL: z.string().url(),
+    COOKIE_SAMESITE: z.enum(["strict", "lax", "none"]).default("strict"),
+    COOKIE_DOMAIN: z.string().trim().optional(),
 
     EMAIL_SECRET: z.string(),
     SMTP_HOST: z.string(),
@@ -180,6 +198,14 @@ const envSchema = z
       .default(2_000),
   })
   .superRefine((env, ctx) => {
+    if (env.COOKIE_SAMESITE === "none" && env.NODE_ENV !== "production") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["COOKIE_SAMESITE"],
+        message: "COOKIE_SAMESITE=none requires NODE_ENV=production",
+      });
+    }
+
     if (!env.PUSH_ENABLED) return;
 
     const requiredFields = [

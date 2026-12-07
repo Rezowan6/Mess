@@ -74,6 +74,7 @@ app.use(
     allowedHeaders: [
       "Content-Type",
       "Authorization",
+      "X-Requested-With",
       "X-Tenant-ID",
       "X-Meal-Session-ID",
       "Idempotency-Key",

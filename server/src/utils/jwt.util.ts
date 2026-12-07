@@ -1,6 +1,6 @@
 import jwt, { SignOptions } from "jsonwebtoken";
 import { env } from "../configs/env.js";
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 interface JwtPayload {
   [key: string]: any;
@@ -28,6 +28,41 @@ export const generateRefreshToken = (payload: JwtPayload): string => {
       >,
     },
   );
+};
+
+export const generateRotatedRefreshToken = (
+  payload: JwtPayload,
+  parentTokenHash: string,
+  rotatedAt: Date,
+): string => {
+  const issuedAt = Math.floor(rotatedAt.getTime() / 1000);
+  const jti = createHash("sha256")
+    .update(parentTokenHash)
+    .digest("hex");
+
+  return jwt.sign(
+    {
+      ...payload,
+      jti,
+      iat: issuedAt,
+    },
+    env.REFRESH_TOKEN_SECRET,
+    {
+      expiresIn: env.REFRESH_TOKEN_EXPIRE as NonNullable<
+        SignOptions["expiresIn"]
+      >,
+    },
+  );
+};
+
+export const getTokenExpirationDate = (token: string): Date => {
+  const decoded = jwt.decode(token);
+
+  if (!decoded || typeof decoded === "string" || typeof decoded.exp !== "number") {
+    throw new Error("JWT does not contain a valid expiration time");
+  }
+
+  return new Date(decoded.exp * 1000);
 };
 
 export const emailVerifyToken = (payload: JwtPayload): string => {

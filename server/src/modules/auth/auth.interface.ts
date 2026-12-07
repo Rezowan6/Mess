@@ -1,3 +1,5 @@
+import type { Request } from "express";
+
 import { UserStatus } from "../user/user.interface.js";
 
 export interface IRegisterPayload {
@@ -8,11 +10,11 @@ export interface IRegisterPayload {
 }
 
 export interface LoginPayload {
-  ip: string;
-  userAgent: string;
+  ip: Request;
+  userAgent?: string;
   email: string;
   password: string;
-  tenantSlug: string;
+  tenantSlug?: string;
 }
 export interface RegisterResponse {
   message: string;
@@ -28,6 +30,7 @@ export interface RegisterResponse {
 
 export interface LoginResponse {
   refreshToken: string;
+  refreshTokenExpiresAt: Date;
   data: {
     accessToken: string;
     user: {

@@ -4,10 +4,15 @@ import {
 } from "@/socket/realtime.constant.js";
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
-import { Transaction } from "sequelize";
+import { env } from "@/configs/env.js";
+import { durationToMilliseconds } from "@/utils/time.util.js";
+import { Op, type Transaction } from "sequelize";
 import { IRegisterPayload } from "../auth/auth.interface.js";
 import { ICreateUserResponse } from "./user.interface.js";
 import { userRepository } from "./user.repository.js";
+
+const verificationTokenLifetime =
+  durationToMilliseconds(env.VERIFY_TOKEN_EXPIRE);
 
 class UserService {
   async create(
@@ -59,10 +64,13 @@ class UserService {
     return result;
   }
 
-  deleteUnverifiedInactiveUsers = async () => {
+  deleteExpiredUnverifiedUsers = async () => {
     return await userRepository.delete(
       {
         isVerified: false,
+        createdAt: {
+          [Op.lt]: new Date(Date.now() - verificationTokenLifetime),
+        },
       },
       {
         force: true,

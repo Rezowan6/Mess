@@ -1,8 +1,13 @@
 import sequelize from "@/configs/db.js";
-import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model } from "sequelize";
+import {
+  CreationOptional,
+  DataTypes,
+  InferAttributes,
+  InferCreationAttributes,
+  Model,
+} from "sequelize";
 
-
- export class RefreshToken extends Model<
+export class RefreshToken extends Model<
   InferAttributes<
     RefreshToken,
     {
@@ -14,6 +19,9 @@ import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, 
   declare id: CreationOptional<number>;
   declare userId: number;
   declare tokenHash: string;
+  declare familyId: string;
+  declare replacedByTokenHash: CreationOptional<string | null>;
+  declare rotatedAt: CreationOptional<Date | null>;
   declare deviceInfo: string | null;
   declare ipAddress: string | null;
   declare userAgent: string | null;
@@ -41,6 +49,21 @@ RefreshToken.init(
     tokenHash: {
       type: DataTypes.STRING,
       allowNull: false,
+    },
+
+    familyId: {
+      type: DataTypes.STRING(64),
+      allowNull: false,
+    },
+
+    replacedByTokenHash: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+
+    rotatedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
     },
 
     deviceInfo: {
@@ -84,6 +107,9 @@ RefreshToken.init(
       },
       {
         fields: ["expiresAt"],
+      },
+      {
+        fields: ["familyId"],
       },
     ],
   },

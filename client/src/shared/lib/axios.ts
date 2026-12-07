@@ -30,6 +30,7 @@ export const API = axios.create({
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
+    "X-Requested-With": "XMLHttpRequest",
   },
 });
 
@@ -151,6 +152,9 @@ API.interceptors.response.use(
         {},
         {
           withCredentials: true,
+          headers: {
+            "X-Requested-With": "XMLHttpRequest",
+          },
         },
       );
 

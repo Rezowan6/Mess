@@ -13,11 +13,11 @@ export const deleteUnverifiedUsersJob = (): void => {
     async () => {
       try {
         const deletedCount =
-          await userService.deleteUnverifiedInactiveUsers();
+          await userService.deleteExpiredUnverifiedUsers();
 
         logger.info(
           { deletedCount },
-          "Unverified inactive user cleanup completed",
+          "Expired unverified user cleanup completed",
         );
       } catch (error) {
         logger.error(
@@ -27,7 +27,7 @@ export const deleteUnverifiedUsersJob = (): void => {
       }
     },
     {
-      name: "delete-unverified-inactive-users",
+      name: "delete-expired-unverified-users",
       timezone: env.APP_TIMEZONE,
       noOverlap: true,
     },

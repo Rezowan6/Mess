@@ -1,4 +1,9 @@
-export const USER_STATUS = ["active", "inactive"] as const;
+export const USER_STATUS = [
+  "active",
+  "inactive",
+  "blocked",
+  "pending",
+] as const;
 export type UserStatus = (typeof USER_STATUS)[number];
 
 export interface CreateUserDto {
