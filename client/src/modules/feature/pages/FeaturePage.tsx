@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
@@ -10,20 +10,26 @@ import { FeatureFormModal } from "../components/FeatureFormModal";
 import { getFeaturePageConfig } from "../configs/feature.page.config";
 
 export const FeaturePage = () => {
-  const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
-
-  useEffect(() => {
-    setIsOpen(false);
-  }, [location.pathname]);
-
-  const currentPage = getFeaturePageConfig({
-    pathname: location.pathname,
-    setIsOpen,
-  });
 
   return (
     <PermissionGuard permission={PERMISSIONS.FEATURE_VIEW}>
+      <FeaturePageContent
+        key={location.pathname}
+        pathname={location.pathname}
+      />
+    </PermissionGuard>
+  );
+};
+
+const FeaturePageContent = ({ pathname }: { pathname: string }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const currentPage = getFeaturePageConfig({
+    pathname,
+  });
+
+  return (
+    <>
       <ManagementPage
         title={currentPage.title}
         description={currentPage.description}
@@ -42,6 +48,6 @@ export const FeaturePage = () => {
       </ManagementPage>
 
       <FeatureFormModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
-    </PermissionGuard>
+    </>
   );
 };
