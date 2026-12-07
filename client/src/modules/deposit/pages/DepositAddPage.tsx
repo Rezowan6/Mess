@@ -29,7 +29,7 @@ export const DepositAddPage = () => {
   const {
     members,
     isInitialLoading,
-    isFetchingInBackground,
+    // isFetchingInBackground,
     isError,
     refetch,
   } = useTenantMembers(search);
@@ -101,15 +101,11 @@ export const DepositAddPage = () => {
 
   return (
     <div className="space-y-4">
-      <SearchInput
-        value={search}
-        onChange={handleSearch}
-        debounce={false}
-      />
+      <SearchInput value={search} onChange={handleSearch} debounce={false} />
 
       <div
         className="min-h-[30em]"
-        aria-busy={isFetchingInBackground}
+        // aria-busy={isFetchingInBackground}
       >
         {isInitialLoading && members.length === 0 ? (
           <DepositTableSkeleton />
@@ -121,7 +117,7 @@ export const DepositAddPage = () => {
               onAddDeposit: handleQuickDeposit,
             }}
             error={isError}
-            updating={isFetchingInBackground}
+            // updating={isFetchingInBackground}
             message={messages}
             refetch={refetch}
           />
