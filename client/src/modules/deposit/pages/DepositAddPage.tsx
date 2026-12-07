@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import { Pagination } from "@/shared/components/ui/Pagination";
 import { SearchInput } from "@/shared/components/ui/SearchInput";
 import { Table } from "@/shared/components/ui/Table";
@@ -5,7 +7,7 @@ import { Table } from "@/shared/components/ui/Table";
 import { DepositTableSkeleton } from "../components/DepositTableSkeleton";
 import { useDepositAddColumns } from "../configs/deposit.add.columns";
 
-import { useMembers } from "@/modules/user-management/hooks/useMembers";
+import { useTenantMembers } from "@/modules/user-management/hooks/useTenantMembers";
 import type { ITenantMember } from "@/modules/user-management/types/userManagement.types";
 
 import { RecordDeleteMessage } from "@/shared/data-display/RecordDeleteMessage";
@@ -13,6 +15,8 @@ import { useTableSearchParams } from "@/shared/hooks/useTableSearchParams";
 import { useConfirmStore } from "@/shared/store/confirm.store";
 import { DEPOSIT_ADD_MESSAGES } from "../configs/depositAdd.messages";
 import { useCreateDeposit } from "../hooks/useCreateDeposit";
+
+const PAGE_LIMIT = 10;
 
 export const DepositAddPage = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
@@ -22,15 +26,27 @@ export const DepositAddPage = () => {
 
   const quickDepositMutation = useCreateDeposit();
 
-  const { data, isPending, isFetching, isError, refetch } = useMembers({
-    page,
-    limit: 10,
-    search,
-  });
+  const {
+    members,
+    isInitialLoading,
+    isFetchingInBackground,
+    isError,
+    refetch,
+  } = useTenantMembers(search);
 
-  const members = data?.data ?? [];
+  const totalPages = Math.ceil(members.length / PAGE_LIMIT);
+  const currentPage = Math.min(page, Math.max(totalPages, 1));
+  const paginatedMembers = members.slice(
+    (currentPage - 1) * PAGE_LIMIT,
+    currentPage * PAGE_LIMIT,
+  );
 
-  const meta = data?.meta;
+  useEffect(() => {
+    if (page !== currentPage) {
+      handlePage(currentPage);
+    }
+  }, [currentPage, handlePage, page]);
+
   const messages = {
     empty: search
       ? DEPOSIT_ADD_MESSAGES.emptySearch
@@ -85,23 +101,27 @@ export const DepositAddPage = () => {
 
   return (
     <div className="space-y-4">
-      <SearchInput value={search} onChange={handleSearch} />
+      <SearchInput
+        value={search}
+        onChange={handleSearch}
+        debounce={false}
+      />
 
       <div
         className="min-h-[30em]"
-        aria-busy={isFetching && !isPending}
+        aria-busy={isFetchingInBackground}
       >
-        {isPending && !data ? (
+        {isInitialLoading && members.length === 0 ? (
           <DepositTableSkeleton />
         ) : (
           <Table
             columns={columns}
-            data={members}
+            data={paginatedMembers}
             actions={{
               onAddDeposit: handleQuickDeposit,
             }}
             error={isError}
-            updating={isFetching && !isPending}
+            updating={isFetchingInBackground}
             message={messages}
             refetch={refetch}
           />
@@ -109,10 +129,10 @@ export const DepositAddPage = () => {
       </div>
 
       <div className="flex min-h-12 items-center justify-center">
-        {meta && (
+        {members.length > 0 && (
           <Pagination
-            page={page}
-            totalPages={meta.totalPages}
+            page={currentPage}
+            totalPages={totalPages}
             onChange={handlePage}
           />
         )}

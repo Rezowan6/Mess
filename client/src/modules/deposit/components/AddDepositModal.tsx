@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -18,6 +18,7 @@ import {
 } from "../schemas/deposit.schema";
 
 import { ActionLink } from "@/shared/components/ui/ActionLink";
+import { MemberSelector } from "@/shared/components/ui/MemberSelector";
 import { ROUTES } from "@/shared/constants/routes";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { depositFields } from "../configs/depositFields";
@@ -40,12 +41,7 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
 
   const isEdit = !!deposit;
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<DepositFormValues>({
+  const methods = useForm<DepositFormValues>({
     resolver: zodResolver(depositSchema),
 
     defaultValues: {
@@ -55,6 +51,12 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
       note: "",
     },
   });
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = methods;
 
   useEffect(() => {
     if (deposit) {
@@ -103,32 +105,39 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
   };
 
   return (
-    <RecordFormModal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={isEdit ? "Update Deposit" : "Add Deposit"}
-      isEdit={isEdit}
-      isPending={isEdit ? updateMutation.isPending : createMutation.isPending}
-      onSubmit={handleSubmit(onSubmit)}
-      permission={
-        isEdit ? PERMISSIONS.DEPOSIT_UPDATE : PERMISSIONS.DEPOSIT_CREATE
-      }
-    >
-      {depositFields.map((field) => (
-        <Input
-          key={field.name}
-          label={field.label}
-          type={field.type}
-          placeholder={field.placeholder}
-          leftIcon={field.leftIcon}
-          error={errors[field.name]?.message}
-          {...register(field.name, {
-            valueAsNumber: field.valueAsNumber,
-          })}
+    <FormProvider {...methods}>
+      <RecordFormModal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={isEdit ? "Update Deposit" : "Add Deposit"}
+        isEdit={isEdit}
+        isPending={isEdit ? updateMutation.isPending : createMutation.isPending}
+        onSubmit={handleSubmit(onSubmit)}
+        permission={
+          isEdit ? PERMISSIONS.DEPOSIT_UPDATE : PERMISSIONS.DEPOSIT_CREATE
+        }
+      >
+        <MemberSelector<DepositFormValues>
+          name="memberId"
+          label="Select Member"
         />
-      ))}
 
-      <ActionLink to={`${ROUTES.DEPOSIT}/quick-add`}>Quick Add</ActionLink>
-    </RecordFormModal>
+        {depositFields.map((field) => (
+          <Input
+            key={field.name}
+            label={field.label}
+            type={field.type}
+            placeholder={field.placeholder}
+            leftIcon={field.leftIcon}
+            error={errors[field.name]?.message}
+            {...register(field.name, {
+              valueAsNumber: field.valueAsNumber,
+            })}
+          />
+        ))}
+
+        <ActionLink to={`${ROUTES.DEPOSIT}/quick-add`}>Quick Add</ActionLink>
+      </RecordFormModal>
+    </FormProvider>
   );
 };

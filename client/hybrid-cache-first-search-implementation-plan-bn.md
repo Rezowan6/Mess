@@ -55,7 +55,7 @@
 
 - `DataTableSection.tsx`-এ `isPending` হলে search input থাকলেও table-এর জায়গায় skeleton আসে। Initial load-এর জন্য এটি ঠিক; কিন্তু background refetch/search update-এ পুরোনো data থাকলে সেটি অকারণে সরিয়ে দেওয়া উচিত নয়।
 - `Table.tsx`-এ loading/error/empty state পুরো table replace করে। Background fetch চলাকালে cached data থাকলে সেটি দেখাতে হবে।
-- `DepositAddPage.tsx`-এ member result empty হলে SearchInput-ই render হয় না। ফলে empty result অবস্থায় নতুন search করা কঠিন হয়।
+- সমাধান: `DepositAddPage.tsx`-এ SearchInput সবসময় render হয়; empty result অবস্থাতেও নতুন search করা যায়।
 - `MembersMealSummaryPage.tsx`, `MembersTable.tsx`, `RiceSummaryTable.tsx`-এ initial loading ও background fetching আলাদা করে handle করতে হবে।
 - `MealPlanningPage.tsx`-এ cursor pagination, meal filter এবং debounced search একসঙ্গে আছে। Cursor reset-এর বর্তমান business logic অক্ষুণ্ণ রাখতে হবে।
 - `PaymentMethodTable.tsx`-এ local filtering আছে। ছোট list হওয়ায় সেটি local search হিসেবে রাখা যায়; pagination clamp/reset যাচাই করতে হবে।
@@ -70,8 +70,8 @@
 
 | Strategy | কখন ব্যবহার হবে | উদাহরণ |
 |---|---|---|
-| Cache-first + background enrichment | একই dataset বিভিন্ন জায়গায় লাগে এবং dataset সীমিত | Tenant Members, MemberSelector |
-| Cached/placeholder + server search | বড় dataset, server pagination দরকার | Members Table, Expense, Deposit, Settlement, Notice |
+| Cache-first + background enrichment | shared canonical member directory cache ব্যবহার হয়; remote search cache-কে enrich করে | Tenant Members, MemberSelector, Deposit Add (explicit later request) |
+| Cached/placeholder + server search | বড় record dataset, server pagination দরকার | Members Table, Expense, Deposit Table, Settlement, Notice |
 | Local-only filtering | ছোট বা ইতিমধ্যে সম্পূর্ণ data, অথবা date filter | Payment Method, Monthly Meal History |
 
 ### ৩.২ Cache-first flow
@@ -202,7 +202,7 @@ The audit confirmed the following active search surfaces:
 |---|---|---|
 | Member directory in forms | Member Search; cache-first, local filtering plus remote enrichment | `MemberSelector` is used by `AddEggModal`, `KhalaBillFormModal`, `CurrentBillFormModal`, and `AddPartyExpenseModal`. |
 | Tenant members page | Server-side Record Search; paginated | `user-management/components/MembersTable.tsx` uses `useMembers()`. |
-| Deposit Add | Server-side Record Search; paginated | `deposit/pages/DepositAddPage.tsx` uses `useMembers()`. |
+| Deposit Add | Member Search; cache-first local filtering + background enrichment and local pagination | `deposit/pages/DepositAddPage.tsx` uses the canonical `useTenantMembers()` cache, per later explicit user request. |
 | Member Meal Summary | Server-side Record Search; paginated | `meal-entry/pages/MembersMealSummaryPage.tsx`. |
 | Rice Summary | Server-side Record Search; paginated | `rice/components/RiceSummaryTable.tsx` and `rice/hooks/useRiceSummaryTable.tsx`; the hook path is verified. |
 | Shared table searches | Server-side Record Search except where noted | `NoticeTable`, `EggSummaryTable`, `DepositTable`, `ExpenseTable`, `KhalaBillTable`, `SettlementTable`, `CurrentBillTable`, and `PartyExpenseTable` use `DataTableSection`. |
@@ -377,18 +377,20 @@ Phase 0 audit-এ `MemberSelector` import করা অন্য সব file-ও
 
 ## Phase 4 — Member Search থাকা Standalone Page-গুলোতে Cache-First Experience
 
-**লক্ষ্য:** Member directory search ব্যবহার করা page-গুলোকে একই instant member cache-এর সঙ্গে সামঞ্জস্যপূর্ণ করা; কিন্তু বড় table-এর server pagination অক্ষুণ্ণ রাখা।
+**লক্ষ্য:** Member directory search ব্যবহার করা page-গুলোকে একই instant member cache-এর সঙ্গে সামঞ্জস্যপূর্ণ করা; বড় record table-এর server pagination অক্ষুণ্ণ রেখে।
 
 ### ৪.১ Deposit Add Page
 
 **ফাইল:** `client/src/modules/deposit/pages/DepositAddPage.tsx`
 
-- বর্তমানে `useMembers({ page, limit, search })` server-side paginated member endpoint ব্যবহার করছে।
-- এটি `MemberSelector`-এর মতো পুরো tenant member list download করে local paginate করা যাবে না।
+- পরবর্তী explicit user request অনুযায়ী `MemberSelector`-এর মতো canonical `useTenantMembers()` cache ব্যবহার করবে।
+- Search input `debounce={false}` দিয়ে তাৎক্ষণিক local filtering করবে; background API enrichment একই hook-এ চলবে।
+- Filtered member list client-side-এ ১০টি করে paginate হবে; tenant cache duplicate করে আলাদা member cache তৈরি করা যাবে না।
+- এটি Deposit record table থেকে আলাদা: `DepositTable`-এর record search server-side pagination-এই থাকবে।
 - Search input সব অবস্থায় দৃশ্যমান রাখতে হবে।
 - Empty result হলে SearchInput hide করা যাবে না।
-- Cached/previous page data থাকলে background search-এর সময় সেটি অকারণে সরানো যাবে না।
-- Server pagination, quick deposit action এবং permission behavior অপরিবর্তিত থাকবে।
+- Cached member list থাকলে search typing বা background request-এর সময় table অকারণে skeleton-এ যাবে না।
+- ১০-row local pagination, quick deposit action এবং permission behavior বজায় থাকবে; Deposit Add আর server-paginated member endpoint ব্যবহার করবে না।
 
 ### ৪.২ Members Table
 
@@ -421,7 +423,7 @@ Phase 0 audit-এ `MemberSelector` import করা অন্য সব file-ও
 
 ### Phase 4 — যাচাইয়ের ফলাফল
 
-- Deposit Add ও Members Table `useMembers()`-এর server-side pagination/search বজায় রেখেছে; placeholder data শুধু একই tenant-এর query family-তে reuse হয়।
+- Deposit Add canonical `useTenantMembers()` cache থেকে instant local search ও ১০-row local pagination করে; Members Table-এর `useMembers()` server-side pagination/search আলাদা থাকে।
 - Members Meal Summary ও Rice Summary search/page পরিবর্তনে previous rows ধরে রাখে; placeholder reuse tenant এবং meal-session key-এর মধ্যে সীমিত।
 - চারটি screen-এই SearchInput স্থায়ীভাবে render হয়; skeleton শুধু initial data না থাকলে দেখায় এবং `isFetching` background update হিসেবে প্রকাশিত হয়।
 - Pagination metadata previous response-এর সঙ্গে থাকে। Rice Summary-এর due summary-ও refresh চলাকালে দৃশ্যমান থাকে; Pay All Due-এর existing permission/search visibility rule অপরিবর্তিত।
@@ -690,7 +692,7 @@ Phase 0 audit-এ `MemberSelector` import করা অন্য সব file-ও
 | `tenant/query/tenant.invalidation.ts` | Membership mutation-এর cache invalidation |
 | `app/layouts/Dashboard.layout.tsx` | Tenant selection-এর পরে cache warm |
 | `user-management/components/MembersTable.tsx` | Server pagination রেখে stable search |
-| `deposit/pages/DepositAddPage.tsx` | Search input সবসময় রাখা, background rows |
+| `deposit/pages/DepositAddPage.tsx` | Cache-first instant member search, background enrichment ও local pagination |
 | `meal-entry/pages/MembersMealSummaryPage.tsx` | Stable server-side search |
 | `rice/components/RiceSummaryTable.tsx` | Stable search/summary state |
 | `meal-planning/pages/MealPlanningPage.tsx` | Debounced cursor search smooth করা |
@@ -719,7 +721,7 @@ Phase 0 audit-এ `MemberSelector` import করা অন্য সব file-ও
 2. **Tenant isolation বাধ্যতামূলক।** Cache key ও cache update tenant-scoped হবে।
 3. **MemberSelector-এর existing form behavior অক্ষুণ্ণ থাকবে।** Single/multiple selection, Select All এবং selected IDs।
 4. **MembersTable server pagination বজায় রাখবে।** পুরো tenant member list এনে table paginate করা যাবে না।
-5. **বড় record table localize করা যাবে না।** Expense/Deposit/Settlement/Notice ইত্যাদির server pagination থাকবে।
+5. **বড় record table localize করা যাবে না।** Expense/DepositTable/Settlement/Notice ইত্যাদির server pagination থাকবে। Deposit Add-এর member-directory search কেবল পরবর্তী explicit user request-এর exception।
 6. **React Query-ই server cache-এর source।** নতুন Zustand search store তৈরি করা যাবে না।
 7. **SearchInput-এ business logic নয়।** API, cache merge বা domain filtering shared input component-এ রাখা যাবে না।
 8. **Query key-তে tenant context থাকবে।** অন্য tenant-এর cache কখনো reuse করা যাবে না।

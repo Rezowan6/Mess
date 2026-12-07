@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/shared/constants/queryKeys";
@@ -155,6 +155,21 @@ export const useTenantMembers = (search = "") => {
     });
   }, [cachedMembers, remoteMembers, normalizedSearch]);
 
+  const refetch = useCallback(() => {
+    if (membersQuery.isError) {
+      void membersQuery.refetch();
+    }
+
+    if (remoteSearchQuery.isError) {
+      void remoteSearchQuery.refetch();
+    }
+  }, [
+    membersQuery.isError,
+    membersQuery.refetch,
+    remoteSearchQuery.isError,
+    remoteSearchQuery.refetch,
+  ]);
+
   return {
     members,
 
@@ -162,6 +177,8 @@ export const useTenantMembers = (search = "") => {
     // Do not use this to block the search UI.
     isInitialLoading: membersQuery.isPending && members.length === 0,
 
+    isError: membersQuery.isError || remoteSearchQuery.isError,
+    refetch,
     isFetchingInBackground:
       remoteSearchQuery.isFetching ||
       (membersQuery.isFetching && !membersQuery.isPending),

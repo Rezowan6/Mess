@@ -2,13 +2,6 @@ import { DollarSign } from "lucide-react";
 
 export const depositFields = [
   {
-    name: "memberId" as const,
-    label: "Member ID",
-    type: "number",
-    placeholder: "Enter member id",
-    valueAsNumber: true,
-  },
-  {
     name: "amount" as const,
     label: "Amount",
     type: "number",
