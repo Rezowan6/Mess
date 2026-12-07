@@ -70,7 +70,9 @@ export class TenantMembershipRepository extends BaseRepository<TenantMembership>
   }
 
   async getAllMembers(tenantId: number, search?: string) {
-    return await this.findAll({
+    const normalizedSearch = search?.trim();
+
+    return this.findAll({
       where: {
         tenantId,
         status: MemberStatus.ACTIVE,
@@ -80,24 +82,10 @@ export class TenantMembershipRepository extends BaseRepository<TenantMembership>
           model: User,
           as: "user",
           attributes: ["id", "name", "email", "avatar"],
+          required: Boolean(normalizedSearch),
 
-          required: !!search,
-
-          ...(search && {
-            where: {
-              [Op.or]: [
-                {
-                  name: {
-                    [Op.like]: `%${search}`,
-                  },
-                },
-                {
-                  email: {
-                    [Op.like]: `%${search}%`,
-                  },
-                },
-              ],
-            },
+          ...(normalizedSearch && {
+            where: buildSearchCondition(["name", "email"], normalizedSearch),
           }),
         },
       ],

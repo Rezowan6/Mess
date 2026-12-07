@@ -14,7 +14,6 @@ import {
   IDeleteMemberPayload,
   IManageableTargetParams,
   IUpdateRolePayload,
-  MAX_MANAGERS_PER_TENANT,
   MEMBER_MANAGEMENT_MESSAGES,
   MEMBER_MANAGER_ROLES,
   MemberShipRole,
@@ -26,23 +25,10 @@ import { tenantRepository } from "../tenant/tenant.repository.js";
 
 export class TenantMembershipService {
   async getMembers(tenantId: number, query: IPaginationQuery) {
-    const members = await membershipRepository.findOne({ tenantId });
-
-    if (!members) {
-      throw new ApiError(404, "Member not found.");
-    }
-    const result = await membershipRepository.getMembers(tenantId, query);
-
-    return result;
+    return membershipRepository.getMembers(tenantId, query);
   }
   async getAllMembers(tenantId: number, search?: string) {
-    const members = await membershipRepository.getAllMembers(tenantId, search);
-
-    if (!members.length) {
-      throw new ApiError(404, "Members not found.");
-    }
-
-    return members;
+    return membershipRepository.getAllMembers(tenantId, search);
   }
 
   private async getManageableTargetMember(params: IManageableTargetParams) {

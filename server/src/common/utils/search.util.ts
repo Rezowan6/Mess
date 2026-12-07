@@ -1,18 +1,19 @@
 import { Op, WhereOptions } from "sequelize";
 
-export const buildSearchCondition = <T>(
-  fields: string[],
-
+export const buildSearchCondition = <T = Record<string, unknown>>(
+  fields: readonly string[],
   search?: string,
 ): WhereOptions<T> => {
-  if (!search) {
+  const normalizedSearch = search?.trim();
+
+  if (!normalizedSearch || !fields.length) {
     return {};
   }
 
   return {
     [Op.or]: fields.map((field) => ({
       [field]: {
-        [Op.like]: `%${search}%`,
+        [Op.like]: `%${normalizedSearch}%`,
       },
     })),
   } as WhereOptions<T>;
