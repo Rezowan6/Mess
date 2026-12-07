@@ -15,6 +15,8 @@ interface RecordFormModalProps {
   permission: Permission;
   children: ReactNode;
   submitLabel?: string;
+  submitLoadingText?: string;
+  submitDisabled?: boolean;
   formClassName?: string;
 }
 
@@ -28,6 +30,8 @@ export const RecordFormModal = ({
   permission,
   children,
   submitLabel,
+  submitLoadingText,
+  submitDisabled = false,
   formClassName = "mt-4 space-y-4",
 }: RecordFormModalProps) => {
   return (
@@ -44,7 +48,11 @@ export const RecordFormModal = ({
             variant="success"
             type="submit"
             loading={isPending}
-            loadingText={isEdit ? "Updating..." : "Saving..."}
+            loadingText={
+              submitLoadingText ??
+              (isEdit ? "Updating..." : "Saving...")
+            }
+            disabled={submitDisabled}
             permission={permission}
           >
             {submitLabel ?? (isEdit ? "Update" : "Save")}

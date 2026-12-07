@@ -19,13 +19,13 @@ export const RecordDeleteMessage = ({
     <>
       <p className="text-xs text-theme-text-muted">{description}</p>
 
-      <div className="mt-3 space-y-2 rounded-lg border border-theme-border bg-theme-card p-3">
+      <div className="mt-3 space-y-2 rounded-theme-lg border border-theme-border bg-theme-card p-3">
         {details.map((detail) => (
           <p key={detail.label}>
-            <span className="text-theme-muted">{detail.label}: </span>
+            <span className="text-theme-text-muted">{detail.label}: </span>
             <strong
               className={
-                detail.highlight ? "text-theme-success" : "text-theme-primary"
+                detail.highlight ? "text-theme-success" : "text-theme-text"
               }
             >
               {detail.value}

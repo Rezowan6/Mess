@@ -1,5 +1,5 @@
-import { getSubscriptionSummaryCards } from "../configs/subscriptionSummary.config";
-import type { ISubscription } from "../types/subscription.types";
+import { getSubscriptionSummaryCards } from "../../configs/subscriptionSummary.config";
+import type { ISubscription } from "../../types/subscription.types";
 import { Timeline, TimelineItem } from "@/shared/components/ui/Timeline";
 
 interface Props {

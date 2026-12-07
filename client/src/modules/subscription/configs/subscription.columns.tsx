@@ -1,7 +1,8 @@
 import type { TableColumn } from "@/shared/components/ui/Table";
+import { formatDate } from "@/shared/utils/date.utils";
 
-import { SubscriptionRowActions } from "../components/SubscriptionRowActions";
-import { SubscriptionStatusBadge } from "../components/SubscriptionStatusBadge";
+import { SubscriptionRowActions } from "../components/history/SubscriptionRowActions";
+import { SubscriptionStatusBadge } from "../components/shared/SubscriptionStatusBadge";
 import type { ISubscription } from "../types/subscription.types";
 
 export const useSubscriptionColumns = (
@@ -28,7 +29,7 @@ export const useSubscriptionColumns = (
       key: "startDate",
       title: "Start Date",
       render: (subscription) =>
-        new Date(subscription.startDate).toLocaleDateString(),
+        formatDate(subscription.startDate),
     },
     {
       key: "endDate",
@@ -36,7 +37,7 @@ export const useSubscriptionColumns = (
       hideOnMobile: true,
       render: (subscription) =>
         subscription.endDate
-          ? new Date(subscription.endDate).toLocaleDateString()
+          ? formatDate(subscription.endDate)
           : "Unlimited",
     },
     {

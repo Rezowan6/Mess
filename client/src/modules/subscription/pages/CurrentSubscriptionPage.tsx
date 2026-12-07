@@ -1,21 +1,21 @@
 import { usePlans } from "@/modules/plan/hooks/usePlans";
 import { EmptyState } from "@/shared/components/feedback/EmptyState";
 import { useMemo } from "react";
-import { CurrentPlanCard } from "../components/CurrentPlanCard";
-import { ExpiryAlert } from "../components/ExpiryAlert";
-import { SubscriptionSkeleton } from "../components/SubscriptionSkeleton";
-import { SubscriptionSummaryCards } from "../components/SubscriptionSummaryCards";
-import { UpgradeButton } from "../components/UpgradeButton";
+import { CurrentPlanCard } from "../components/current/CurrentPlanCard";
+import { ExpiryAlert } from "../components/current/ExpiryAlert";
+import { SubscriptionActions } from "../components/current/SubscriptionActions";
+import { SubscriptionSummaryCards } from "../components/current/SubscriptionSummaryCards";
+import { UpgradeButton } from "../components/current/UpgradeButton";
+import { SubscriptionSkeleton } from "../components/skeleton/SubscriptionSkeleton";
+import { SubscriptionStatusBadge } from "../components/shared/SubscriptionStatusBadge";
 import { useCurrentSubscription } from "../hooks/useCurrentSubscription";
 import { usePayments } from "@/modules/payment/hooks/usePayments";
 import { useTenantSubscriptions } from "../hooks/useTenantSubscriptions";
 import { getLatestFailedPayment } from "@/modules/payment/utils/payment.utils";
 import { ErrorState } from "@/shared/components/feedback/ErrorState";
-import { SubscriptionStatusBadge } from "../components/SubscriptionStatusBadge";
 import { ActionLink } from "@/shared/components/ui/ActionLink";
 import { ROUTES } from "@/shared/constants/routes";
 import { PaymentSummaryCards } from "@/modules/payment/components/PaymentSummaryCards";
-import { SubscriptionActions } from "../components/SubscriptionActions";
 import { normalizeSubscriptionStatus } from "../utils/subscription.utils";
 import { useCreatePayment } from "@/modules/payment/hooks/useCreatePayment";
 import { PaymentGateway } from "@/modules/payment/types/payment.types";
@@ -181,7 +181,9 @@ export const CurrentSubscriptionPage = () => {
           paymentId: payment.paymentId,
         },
       });
-    } catch {}
+    } catch {
+      // MutationCache handles centralized feedback.
+    }
   };
 
   if (
@@ -196,7 +198,7 @@ export const CurrentSubscriptionPage = () => {
   if (pendingSubscription && currentPlan) {
     return (
       <div className="space-y-6">
-        <div className="rounded-xl border border-theme-warning bg-theme-warning/10 p-5 sm:p-6">
+        <div className="rounded-theme-lg border border-theme-warning bg-theme-warning/10 p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-3">
@@ -229,17 +231,17 @@ export const CurrentSubscriptionPage = () => {
           </div>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-theme-border bg-theme-card p-4">
+            <div className="rounded-theme-lg border border-theme-border bg-theme-card p-4">
               <p className="text-xs text-theme-text-muted">Plan</p>
               <p className="mt-1 font-semibold">{currentPlan.name}</p>
             </div>
 
-            <div className="rounded-xl border border-theme-border bg-theme-card p-4">
+            <div className="rounded-theme-lg border border-theme-border bg-theme-card p-4">
               <p className="text-xs text-theme-text-muted">Amount</p>
               <p className="mt-1 font-semibold">{pendingSubscription.amount}</p>
             </div>
 
-            <div className="rounded-xl border border-theme-border bg-theme-card p-4">
+            <div className="rounded-theme-lg border border-theme-border bg-theme-card p-4">
               <p className="text-xs text-theme-text-muted">Payment status</p>
               <p className="mt-1 font-semibold capitalize">
                 {pendingPayment?.status ?? "Not started"}
@@ -254,7 +256,7 @@ export const CurrentSubscriptionPage = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-theme-border bg-theme-card p-5 sm:p-6">
+        <div className="rounded-theme-xl border border-theme-border bg-theme-card p-5 sm:p-6">
           <div className="mb-5">
             <h3 className="text-lg font-semibold">Payment Summary</h3>
             <p className="text-sm text-theme-text-muted">
@@ -292,7 +294,7 @@ export const CurrentSubscriptionPage = () => {
   }
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 rounded-2xl border border-theme-border bg-theme-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <div className="flex flex-col gap-3 rounded-theme-xl border border-theme-border bg-theme-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
           <div className="flex items-center gap-3">
             <h2 className="text-xl font-bold">Current Subscription</h2>
@@ -346,7 +348,7 @@ export const CurrentSubscriptionPage = () => {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-theme-border bg-theme-card p-5 sm:p-6">
+      <div className="rounded-theme-xl border border-theme-border bg-theme-card p-5 sm:p-6">
         <div className="mb-5">
           <h3 className="text-lg font-semibold">Payment Summary</h3>
 

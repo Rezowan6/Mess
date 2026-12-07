@@ -10,7 +10,7 @@ export const PricingCardsSkeleton = ({ count = 3 }: Props) => {
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}
-          className="rounded-2xl border border-theme-border bg-theme-card p-6 shadow-theme-sm"
+          className="rounded-theme-xl border border-theme-border bg-theme-card p-6 shadow-theme-sm"
         >
           <div className="space-y-5">
             <Skeleton className="h-7 w-32" />

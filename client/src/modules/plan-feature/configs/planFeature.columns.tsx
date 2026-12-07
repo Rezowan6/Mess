@@ -1,6 +1,7 @@
 import type { TableColumn } from "@/shared/components/ui/Table";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { useRBAC } from "@/shared/hooks/useRBAC";
+import { formatDate } from "@/shared/utils/date.utils";
 
 import type { IPlan } from "@/modules/plan/types/plan.types";
 import type { IFeature } from "@/modules/feature/types/feature.types";
@@ -76,7 +77,7 @@ export const usePlanFeatureColumns = (
       title: "Created At",
       hideOnMobile: true,
       render: (planFeature) =>
-        new Date(planFeature.createdAt).toLocaleDateString(),
+        formatDate(planFeature.createdAt),
     },
   ];
 

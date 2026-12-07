@@ -2,8 +2,8 @@ import { PricingCardFeatures } from "@/shared/components/ui/PricingCardFeatures"
 import { PricingCardHeader } from "@/shared/components/ui/PricingCardHeader";
 
 import type { IPlan } from "@/modules/plan/types/plan.types";
-import type { ISubscription } from "../types/subscription.types";
-import { SubscriptionStatusBadge } from "./SubscriptionStatusBadge";
+import type { ISubscription } from "../../types/subscription.types";
+import { SubscriptionStatusBadge } from "../shared/SubscriptionStatusBadge";
 import { CalendarDays, Clock3, CreditCard, Gift, Users } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/Badge";
@@ -12,7 +12,7 @@ import { formatDate } from "@/shared/utils/date.utils";
 import {
   getRemainingSubscriptionDays,
   isSubscriptionExpiringSoon,
-} from "../utils/subscription.utils";
+} from "../../utils/subscription.utils";
 
 interface Props {
   plan: IPlan;
@@ -23,7 +23,7 @@ export const CurrentPlanCard = ({ plan, subscription }: Props) => {
   const remainingDays = getRemainingSubscriptionDays(subscription);
   const expiringSoon = isSubscriptionExpiringSoon(subscription);
   return (
-    <div className="rounded-2xl border border-theme-border bg-theme-card p-5 shadow-theme-sm sm:p-6">
+    <div className="rounded-theme-xl border border-theme-border bg-theme-card p-5 shadow-theme-sm sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">

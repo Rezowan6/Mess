@@ -1,5 +1,5 @@
-import { getPlanInfo } from "../configs/planInfo.config";
-import type { ISubscription } from "../types/subscription.types";
+import { getPlanInfo } from "../../configs/planInfo.config";
+import type { ISubscription } from "../../types/subscription.types";
 import { Timeline, TimelineItem } from "@/shared/components/ui/Timeline";
 
 interface Props {
@@ -8,12 +8,12 @@ interface Props {
 
 export const PlanInfoCard = ({ subscription }: Props) => {
   return (
-    <div className="rounded-xl border border-theme-border p-3  md:p-4 shadow-theme-md">
+    <div className="rounded-theme-lg border border-theme-border p-3 shadow-theme-md md:p-4">
       <h3 className="mb-4 font-semibold text-theme-brand">Plan Information</h3>
 
       <Timeline>
         {getPlanInfo(subscription).map((item) => (
-          <TimelineItem tone={item.tone}>
+          <TimelineItem key={item.key} tone={item.tone}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm font-medium text-theme-text-muted">
                 {item.title}

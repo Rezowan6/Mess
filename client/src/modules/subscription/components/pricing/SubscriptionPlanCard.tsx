@@ -1,6 +1,8 @@
-import { Check, Crown } from "lucide-react";
+import { Crown } from "lucide-react";
 
+import { PricingCardFeatures } from "@/shared/components/ui/PricingCardFeatures";
 import { Button } from "@/shared/components/ui/Button";
+import { Badge } from "@/shared/components/ui/Badge";
 import type { IPlan } from "@/modules/plan/types/plan.types";
 
 interface Props {
@@ -16,15 +18,17 @@ export const SubscriptionPlanCard = ({
 }: Props) => {
   return (
     <div
-      className={`relative rounded-2xl border p-6 transition ${
+      className={`relative rounded-theme-xl border bg-theme-card p-6 transition ${
         selected
-          ? "border-info shadow-lg"
-          : "border-base-300 hover:border-info/50"
+          ? "border-theme-brand shadow-theme-brand"
+          : "border-theme-border hover:border-theme-border-hover"
       }`}
     >
       {plan.name === "Standard" && (
         <div className="absolute right-4 top-4">
-          <span className="badge badge-info">Popular</span>
+          <Badge variant="info" size="sm">
+            Popular
+          </Badge>
         </div>
       )}
 
@@ -35,29 +39,26 @@ export const SubscriptionPlanCard = ({
 
       <div className="mt-4">
         <span className="text-3xl font-bold">৳{plan.monthlyPrice}</span>
-        <span className="text-sm opacity-60">
-          /{plan.durationDays}
-        </span>
+        <span className="text-sm text-theme-text-muted">/{plan.durationDays}</span>
       </div>
 
       {plan.description && (
-        <p className="mt-3 text-sm opacity-70">{plan.description}</p>
+        <p className="mt-3 text-sm text-theme-text-muted">{plan.description}</p>
       )}
 
-      {plan?.features?.length! > 0 && (
-        <ul className="mt-5 space-y-2">
-          {plan.features?.map((feature, index) => (
-            <li key={index} className="flex items-center gap-2 text-sm">
-              <Check size={16} className="text-success" />
-              {feature.name}
-            </li>
-          ))}
-        </ul>
+      {plan.features?.length > 0 && (
+        <div className="mt-5">
+          <PricingCardFeatures
+            features={plan.features}
+            allFeatures={plan.features}
+            showUnavailable
+          />
+        </div>
       )}
 
       <Button
         type="button"
-        variant={selected ? "success" : "success"}
+        variant="success"
         className="mt-6 w-full"
         onClick={() => onSelect(plan)}
       >

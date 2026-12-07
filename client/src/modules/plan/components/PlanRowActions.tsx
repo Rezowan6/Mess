@@ -1,55 +1,58 @@
-import { Edit, Eye, Trash2 } from "lucide-react";
+import { Eye } from "lucide-react";
 
+import { PERMISSIONS } from "@/shared/constants/permissions";
 import { Button } from "@/shared/components/ui/Button";
-import { useConfirmStore } from "@/shared/store/confirm.store";
+import { RecordActions } from "@/shared/data-display/RecordActions";
+import { RecordDeleteMessage } from "@/shared/data-display/RecordDeleteMessage";
+import { ROUTES } from "@/shared/constants/routes";
+import { useNavigate } from "react-router-dom";
+
 import { useDeletePlan } from "../hooks/useDeletePlan";
 import type { IPlan } from "../types/plan.types";
-import { useNavigate } from "react-router-dom";
-import { ROUTES } from "@/shared/constants/routes";
 
 interface Props {
   plan: IPlan;
   onEdit: (plan: IPlan) => void;
 }
 
-export const PlanRowActions = ({ plan, onEdit, }: Props) => {
+export const PlanRowActions = ({ plan, onEdit }: Props) => {
   const navigate = useNavigate();
-
-  const openConfirm = useConfirmStore((state) => state.openConfirm);
-
   const deleteMutation = useDeletePlan();
 
   return (
-    <div className="flex items-center gap-1">
-      <Button
-        unstyled
-        leftIcon={<Eye size={16} />}
-        onClick={() => navigate(`${ROUTES.PLANS}/${plan.id}`)}
-      />
-      <Button
-        unstyled
-        leftIcon={<Edit size={16} />}
-        onClick={() => onEdit(plan)}
-      />
-
-      <Button
-        unstyled
-        leftIcon={<Trash2 size={16} />}
-        onClick={() =>
-          openConfirm({
-            title: "Delete Deposit",
-            message: (
-              <>
-                Are you sure you want to delete{" "}
-                <strong className="text-success">{plan.name}</strong> this plan?
-              </>
-            ),
-            onConfirm: async () => {
-              await deleteMutation.mutateAsync(plan.id);
-            },
-          })
+    <RecordActions
+      updatePermission={PERMISSIONS.PLAN_UPDATE}
+      deletePermission={PERMISSIONS.PLAN_DELETE}
+      editLabel={`Edit ${plan.name}`}
+      deleteLabel={`Delete ${plan.name}`}
+      gapClassName="gap-1"
+      leading={
+        <Button
+          unstyled
+          aria-label={`View ${plan.name}`}
+          title={`View ${plan.name}`}
+          leftIcon={<Eye size={16} />}
+          onClick={() => navigate(`${ROUTES.PLANS}/${plan.id}`)}
+        />
+      }
+      onEdit={() => onEdit(plan)}
+      onDelete={async () => {
+        try {
+          await deleteMutation.mutateAsync(plan.id);
+        } catch {
+          // MutationCache reports the failure to the user.
         }
-      />
-    </div>
+      }}
+      deleteTitle="Delete Plan"
+      deleteMessage={
+        <RecordDeleteMessage
+          description="Are you sure you want to delete this plan?"
+          details={[
+            { label: "Plan", value: plan.name, highlight: true },
+            { label: "Slug", value: plan.slug },
+          ]}
+        />
+      }
+    />
   );
 };

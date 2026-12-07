@@ -1,5 +1,6 @@
 import { Badge } from "@/shared/components/ui/Badge";
 import { PricingCardHeader } from "@/shared/components/ui/PricingCardHeader";
+import { formatDate } from "@/shared/utils/date.utils";
 import type { IPlan } from "../types/plan.types";
 
 interface Props {
@@ -9,46 +10,50 @@ interface Props {
 export const PlanCard = ({ plan }: Props) => {
   return (
     <div
-      className={`relative space-y-2 rounded-2xl border bg-background p-8 w-[30em] sm:w-[35em] shadow-sm transition hover:-translate-y-1 hover:shadow-xl ${
-        plan.isActive ? "border-info shadow-lg" : "border-accent"
+      className={`relative w-full space-y-2 rounded-theme-xl border bg-theme-card p-8 shadow-theme-sm transition hover:-translate-y-1 hover:shadow-theme-lg ${
+        plan.isActive ? "border-theme-info" : "border-theme-border"
       }`}
     >
       <PricingCardHeader plan={plan} />
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between border-b pb-3">
-          <span className="text-sm opacity-70">Slug</span>
-          <span className="font-medium">{plan.slug}</span>
+        <div className="flex items-center justify-between border-b border-theme-border pb-3">
+          <span className="text-sm text-theme-text-muted">Slug</span>
+          <span className="font-medium text-theme-text">{plan.slug}</span>
         </div>
 
-        <div className="flex items-center justify-between border-b pb-3">
-          <span className="text-sm opacity-70">Monthly Price</span>
-          <span className="font-semibold">
+        <div className="flex items-center justify-between border-b border-theme-border pb-3">
+          <span className="text-sm text-theme-text-muted">Monthly Price</span>
+          <span className="font-semibold text-theme-text">
             {plan.currency} {plan.monthlyPrice}
           </span>
         </div>
 
-        <div className="flex items-center justify-between border-b pb-3">
-          <span className="text-sm opacity-70">Yearly Price</span>
-          <span className="font-semibold">
+        <div className="flex items-center justify-between border-b border-theme-border pb-3">
+          <span className="text-sm text-theme-text-muted">Yearly Price</span>
+          <span className="font-semibold text-theme-text">
             {plan.currency} {plan.yearlyPrice}
           </span>
         </div>
 
-        <div className="flex items-center justify-between border-b pb-3">
-          <span className="text-sm opacity-70">Duration</span>
-          <span className="font-medium">{plan.durationDays} Days</span>
+        <div className="flex items-center justify-between border-b border-theme-border pb-3">
+          <span className="text-sm text-theme-text-muted">Duration</span>
+          <span className="font-medium text-theme-text">
+            {plan.durationDays} Days
+          </span>
         </div>
 
-        <div className="flex items-center justify-between border-b pb-3">
-          <span className="text-sm opacity-70">Maximum Members</span>
-          <span className="font-medium">
+        <div className="flex items-center justify-between border-b border-theme-border pb-3">
+          <span className="text-sm text-theme-text-muted">
+            Maximum Members
+          </span>
+          <span className="font-medium text-theme-text">
             {plan.maxMembers === -1 ? "Unlimited" : plan.maxMembers}
           </span>
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-sm opacity-70">Status</span>
+          <span className="text-sm text-theme-text-muted">Status</span>
 
           <Badge variant={plan.isActive ? "success" : "error"} size="sm">
             {plan.isActive ? "Active" : "Inactive"}
@@ -56,26 +61,26 @@ export const PlanCard = ({ plan }: Props) => {
         </div>
       </div>
 
-      <div className="border-t pt-4">
-        <p className="mb-1 text-sm font-medium">Description</p>
+      <div className="border-t border-theme-border pt-4">
+        <p className="mb-1 text-sm font-medium text-theme-text">Description</p>
 
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-theme-text-muted">
           {plan.description || "No description available."}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 border-t pt-4 text-sm">
+      <div className="grid grid-cols-2 gap-4 border-t border-theme-border pt-4 text-sm">
         <div>
-          <p className="opacity-60">Created At</p>
-          <p className="font-medium">
-            {new Date(plan.createdAt).toLocaleDateString()}
+          <p className="text-theme-text-muted">Created At</p>
+          <p className="font-medium text-theme-text">
+            {formatDate(plan.createdAt)}
           </p>
         </div>
 
         <div>
-          <p className="opacity-60">Updated At</p>
-          <p className="font-medium">
-            {new Date(plan.updatedAt).toLocaleDateString()}
+          <p className="text-theme-text-muted">Updated At</p>
+          <p className="font-medium text-theme-text">
+            {formatDate(plan.updatedAt)}
           </p>
         </div>
       </div>

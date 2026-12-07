@@ -1,6 +1,6 @@
 import { Button } from "@/shared/components/ui/Button";
 import { Modal } from "@/shared/components/ui/Modal";
-import { useCreateSubscription } from "../hooks/useCreateSubscription";
+import { useCreateSubscription } from "../../hooks/useCreateSubscription";
 
 interface Props {
   isOpen: boolean;
@@ -33,7 +33,7 @@ export const SubscriptionPurchaseModal = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Choose Subscription Plan">
       <div className="space-y-4">
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-theme-text-muted">
           Select a plan to start your subscription.
         </p>
 

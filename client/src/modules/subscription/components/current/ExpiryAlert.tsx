@@ -1,10 +1,10 @@
 import { CreditCard, AlertTriangle, XCircle } from "lucide-react";
 import type { IPayment } from "@/modules/payment/types/payment.types";
-import type { ISubscription } from "../types/subscription.types";
+import type { ISubscription } from "../../types/subscription.types";
 import {
   getRemainingSubscriptionDays,
   normalizeSubscriptionStatus,
-} from "../utils/subscription.utils";
+} from "../../utils/subscription.utils";
 import { Button } from "@/shared/components/ui/Button";
 
 interface Props {
@@ -26,9 +26,9 @@ export const ExpiryAlert = ({
 
   if (failedPayment) {
     return (
-      <div className="rounded-2xl border border-theme-error/30 bg-theme-error/10 p-5">
+      <div className="rounded-theme-xl border border-theme-danger/30 bg-theme-danger/10 p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-          <XCircle size={22} className="mt-1 shrink-0 text-theme-error" />
+          <XCircle size={22} className="mt-1 shrink-0 text-theme-danger" />
 
           <div>
             <h4 className="font-semibold">Payment Failed</h4>
@@ -45,7 +45,7 @@ export const ExpiryAlert = ({
 
   if (status === "pending") {
     return (
-      <div className="rounded-2xl border border-theme-warning/30 bg-theme-warning/10 p-5">
+      <div className="rounded-theme-xl border border-theme-warning/30 bg-theme-warning/10 p-5">
         <div className="flex items-start gap-3">
           <CreditCard size={22} className="mt-1 shrink-0 text-theme-warning" />
 
@@ -63,9 +63,9 @@ export const ExpiryAlert = ({
 
   if (status === "expired") {
     return (
-      <div className="rounded-2xl border border-theme-error/30 bg-theme-error/10 p-5">
+      <div className="rounded-theme-xl border border-theme-danger/30 bg-theme-danger/10 p-5">
         <div className="flex items-start gap-3">
-          <AlertTriangle size={22} className="mt-1 shrink-0 text-theme-error" />
+          <AlertTriangle size={22} className="mt-1 shrink-0 text-theme-danger" />
 
           <div>
             <h4 className="font-semibold">Subscription Expired</h4>
@@ -94,7 +94,7 @@ export const ExpiryAlert = ({
 
   if (status === "cancelled") {
     return (
-      <div className="rounded-2xl border border-theme-border bg-theme-surface p-5">
+      <div className="rounded-theme-xl border border-theme-border bg-theme-surface p-5">
         <div className="flex items-start gap-3">
           <AlertTriangle
             size={22}
@@ -115,7 +115,7 @@ export const ExpiryAlert = ({
 
   if (status === "active" && remainingDays !== null && remainingDays <= 7) {
     return (
-      <div className="rounded-2xl border border-theme-warning/30 bg-theme-warning/10 p-5">
+      <div className="rounded-theme-xl border border-theme-warning/30 bg-theme-warning/10 p-5">
         <div className="flex items-start gap-3">
           <AlertTriangle
             size={22}

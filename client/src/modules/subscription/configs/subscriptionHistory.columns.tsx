@@ -1,8 +1,9 @@
 import { ActionLink } from "@/shared/components/ui/ActionLink";
 import type { TableColumn } from "@/shared/components/ui/Table";
 import { ROUTES } from "@/shared/constants/routes";
+import { formatDate } from "@/shared/utils/date.utils";
 
-import { SubscriptionStatusBadge } from "../components/SubscriptionStatusBadge";
+import { SubscriptionStatusBadge } from "../components/shared/SubscriptionStatusBadge";
 import type { ISubscription } from "../types/subscription.types";
 
 export const useSubscriptionHistoryColumns = (): TableColumn<ISubscription>[] => {
@@ -31,7 +32,7 @@ export const useSubscriptionHistoryColumns = (): TableColumn<ISubscription>[] =>
       key: "startDate",
       title: "Start Date",
       render: (subscription) =>
-        new Date(subscription.startDate).toLocaleDateString("en-GB"),
+        formatDate(subscription.startDate),
     },
 
     {
@@ -39,7 +40,7 @@ export const useSubscriptionHistoryColumns = (): TableColumn<ISubscription>[] =>
       title: "End Date",
       render: (subscription) =>
         subscription.endDate
-          ? new Date(subscription.endDate).toLocaleDateString("en-GB")
+          ? formatDate(subscription.endDate)
           : "N/A",
     },
 

@@ -3,10 +3,10 @@ import { useLocation, useParams } from "react-router-dom";
 import { BackButton } from "@/shared/components/ui/BackButton";
 
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
-import { PlanInfoCard } from "../components/PlanInfoCard";
-import { SubscriptionInfoCard } from "../components/SubscriptionInfoCard";
+import { PlanInfoCard } from "../components/details/PlanInfoCard";
+import { SubscriptionInfoCard } from "../components/details/SubscriptionInfoCard";
 import { useSubscriptionById } from "../hooks/useSubscriptionById";
-import { PaymentHistoryTable } from "@/modules/subscription/components/PaymentHistoryTable";
+import { PaymentHistoryTable } from "../components/history/PaymentHistoryTable";
 
 import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
 import { PageLoader } from "@/shared/components/feedback/PageLoader";
@@ -43,7 +43,7 @@ export const SubscriptionDetailsPage = () => {
   if (!subscription) {
     return (
       <div className="flex flex-col items-center gap-4 py-10">
-        <p className="text-sm opacity-70">Subscription not found.</p>
+        <p className="text-sm text-theme-text-muted">Subscription not found.</p>
 
         <BackButton />
       </div>
@@ -52,7 +52,7 @@ export const SubscriptionDetailsPage = () => {
 
   return (
     <ManagementPage
-      titleClassName="text-success"
+      titleClassName="text-theme-success"
       title={`${subscription.plan?.name ?? "Subscription"} Details`}
       description={`View details of subscription #${subscription.id}.`}
     >

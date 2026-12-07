@@ -16,6 +16,7 @@ interface RecordActionsProps {
   onEdit?: () => void;
   editLabel?: string;
   deleteLabel?: string;
+  gapClassName?: string;
   onDelete: () => Promise<unknown>;
   deleteTitle: string;
   deleteMessage: ReactNode;
@@ -33,6 +34,7 @@ export const RecordActions = ({
   onEdit,
   editLabel = "Edit record",
   deleteLabel = "Delete record",
+  gapClassName = "gap-4",
   onDelete,
   deleteTitle,
   deleteMessage,
@@ -70,7 +72,7 @@ export const RecordActions = ({
     });
 
   return (
-    <div className="flex items-center gap-4">
+    <div className={`flex items-center ${gapClassName}`}>
       {leading}
       {showEditDelete && (
         <>

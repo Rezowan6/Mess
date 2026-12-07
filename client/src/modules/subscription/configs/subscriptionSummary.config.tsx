@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { SubscriptionStatusBadge } from "../components/SubscriptionStatusBadge";
+import { SubscriptionStatusBadge } from "../components/shared/SubscriptionStatusBadge";
 import type { ISubscription } from "../types/subscription.types";
 import { formatDate } from "@/shared/utils/date.utils";
 import type { TimelineTone } from "@/shared/components/ui/Timeline";

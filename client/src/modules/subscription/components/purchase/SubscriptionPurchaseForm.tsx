@@ -5,11 +5,11 @@ import { Button } from "@/shared/components/ui/Button";
 import { Select } from "@/shared/components/ui/Select";
 
 import { usePlans } from "@/modules/plan/hooks/usePlans";
-import { useCreateSubscription } from "../hooks/useCreateSubscription";
+import { useCreateSubscription } from "../../hooks/useCreateSubscription";
 import {
   subscriptionSchema,
   type SubscriptionFormValues,
-} from "../schemas/subscription.schema";
+} from "../../schemas/subscription.schema";
 
 interface Props {
   onSuccess?: () => void;

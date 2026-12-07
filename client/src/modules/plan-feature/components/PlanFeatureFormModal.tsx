@@ -1,10 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 
-import { Button } from "@/shared/components/ui/Button";
 import { Input } from "@/shared/components/ui/Input";
-import { Modal } from "@/shared/components/ui/Modal";
+import { RecordFormModal } from "@/shared/forms/RecordFormModal";
+import { Select } from "@/shared/components/ui/Select";
 
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { useRBAC } from "@/shared/hooks/useRBAC";
@@ -16,10 +16,6 @@ import {
   type PlanFeatureFormValues,
 } from "../schemas/planFeature.schema";
 import type { IPlanFeature } from "../types/planFeature.types";
-import { Controller } from "react-hook-form";
-
-import { Select } from "@/shared/components/ui/Select";
-import { showApiErrorToast } from "@/shared/utils/toast";
 
 import { useActiveFeatures } from "@/modules/feature/hooks/useActiveFeatures";
 import { usePlans } from "@/modules/plan/hooks/usePlans";
@@ -72,7 +68,6 @@ export const PlanFeatureFormModal = ({
   const {
     control,
     register,
-    watch,
     handleSubmit,
     reset,
     formState: { errors },
@@ -85,8 +80,8 @@ export const PlanFeatureFormModal = ({
     },
   });
 
-  const selectedPlanId = watch("planId");
-  const selectedFeatureId = watch("featureId");
+  const selectedPlanId = useWatch({ control, name: "planId" });
+  const selectedFeatureId = useWatch({ control, name: "featureId" });
 
   const duplicateAssignment =
     !isEdit &&
@@ -137,9 +132,6 @@ export const PlanFeatureFormModal = ({
             reset();
             onClose();
           },
-          onError: (error) => {
-            showApiErrorToast(error);
-          },
         },
       );
     } else {
@@ -148,94 +140,77 @@ export const PlanFeatureFormModal = ({
           reset();
           onClose();
         },
-        onError: (error) => {
-          showApiErrorToast(error);
-        },
       });
     }
   };
 
   return (
-    <Modal
+    <RecordFormModal
       isOpen={isOpen}
       onClose={onClose}
       title={isEdit ? "Update Plan Feature" : "Add Plan Feature"}
+      isEdit={isEdit}
+      isPending={isEdit ? updateMutation.isPending : createMutation.isPending}
+      onSubmit={handleSubmit(onSubmit)}
+      permission={
+        isEdit
+          ? PERMISSIONS.PLAN_FEATURE_UPDATE
+          : PERMISSIONS.PLAN_FEATURE_CREATE
+      }
+      submitLabel={isEdit ? "Update Plan Feature" : "Save Plan Feature"}
+      submitDisabled={duplicateAssignment}
+      formClassName="space-y-5"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <Controller
-          name="planId"
-          control={control}
-          render={({ field }) => (
-            <Select
-              label="Subscription Plan"
-              placeholder="Select a plan"
-              options={planOptions}
-              value={field.value ?? ""}
-              onChange={(event) => field.onChange(Number(event.target.value))}
-              isLoading={plansPending}
-              error={errors.planId?.message}
-              disabled={isEdit}
-            />
-          )}
-        />
-
-        <Controller
-          name="featureId"
-          control={control}
-          render={({ field }) => (
-            <Select
-              label="Feature"
-              placeholder="Select an active feature"
-              options={featureOptions}
-              value={field.value ?? ""}
-              onChange={(event) => field.onChange(Number(event.target.value))}
-              isLoading={featuresPending}
-              error={errors.featureId?.message}
-              disabled={isEdit}
-            />
-          )}
-        />
-
-        <Input
-          label="Feature Value"
-          placeholder="Example: true, unlimited, 10, enabled"
-          helperText='Use "true" for boolean entitlement features.'
-          error={errors.value?.message}
-          {...register("value")}
-        />
-
-        {duplicateAssignment && (
-          <p
-            role="alert"
-            className="rounded-theme-md border border-theme-warning/30 bg-theme-warning/10 px-3 py-2 text-sm text-theme-warning"
-          >
-            This feature is already assigned to the selected plan.
-          </p>
+      <Controller
+        name="planId"
+        control={control}
+        render={({ field }) => (
+          <Select
+            label="Subscription Plan"
+            placeholder="Select a plan"
+            options={planOptions}
+            value={field.value ?? ""}
+            onChange={(event) => field.onChange(Number(event.target.value))}
+            isLoading={plansPending}
+            error={errors.planId?.message}
+            disabled={isEdit}
+          />
         )}
+      />
 
-        <div className="flex justify-end gap-2 pt-4">
-          <Button type="button" variant="error" onClick={onClose}>
-            Cancel
-          </Button>
+      <Controller
+        name="featureId"
+        control={control}
+        render={({ field }) => (
+          <Select
+            label="Feature"
+            placeholder="Select an active feature"
+            options={featureOptions}
+            value={field.value ?? ""}
+            onChange={(event) => field.onChange(Number(event.target.value))}
+            isLoading={featuresPending}
+            error={errors.featureId?.message}
+            disabled={isEdit}
+          />
+        )}
+      />
 
-          <Button
-            variant="success"
-            type="submit"
-            disabled={duplicateAssignment}
-            loading={
-              isEdit ? updateMutation.isPending : createMutation.isPending
-            }
-            loadingText={isEdit ? "Updating..." : "Saving..."}
-            permission={
-              isEdit
-                ? PERMISSIONS.PLAN_FEATURE_UPDATE
-                : PERMISSIONS.PLAN_FEATURE_CREATE
-            }
-          >
-            {isEdit ? "Update Plan Feature" : "Save Plan Feature"}
-          </Button>
-        </div>
-      </form>
-    </Modal>
+      <Input
+        label="Feature Value"
+        placeholder="Example: true, unlimited, 10, enabled"
+        helperText='Use "true" for boolean entitlement features.'
+        error={errors.value?.message}
+        {...register("value")}
+      />
+
+      {duplicateAssignment && (
+        <p
+          role="alert"
+          className="rounded-theme-md border border-theme-warning/30 bg-theme-warning/10 px-3 py-2 text-sm text-theme-warning"
+        >
+          This feature is already assigned to the selected plan.
+        </p>
+      )}
+    </RecordFormModal>
   );
 };

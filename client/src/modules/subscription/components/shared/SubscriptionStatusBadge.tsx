@@ -1,5 +1,7 @@
 import { Badge, type IBadgeVariant } from "@/shared/components/ui/Badge";
-import type { SubscriptionStatusType } from "../types/subscription.types";
+
+import type { SubscriptionStatusType } from "../../types/subscription.types";
+import { normalizeSubscriptionStatus } from "../../utils/subscription.utils";
 
 interface Props {
   status: SubscriptionStatusType | string;
@@ -30,10 +32,8 @@ const statusConfig: Record<
   },
 };
 
-const normalizeStatus = (status: string) => status.toLowerCase();
-
 export const SubscriptionStatusBadge = ({ status }: Props) => {
-  const normalizedStatus = normalizeStatus(String(status));
+  const normalizedStatus = normalizeSubscriptionStatus(status);
 
   const config = statusConfig[normalizedStatus as SubscriptionStatusType] ?? {
     label: normalizedStatus.replace(/^\w/, (letter) => letter.toUpperCase()),

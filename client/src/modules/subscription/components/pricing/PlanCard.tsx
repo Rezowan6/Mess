@@ -30,7 +30,7 @@ export const PlanCard = ({
 
   return (
     <div
-      className={`relative flex h-full flex-col rounded-2xl border bg-theme-card p-6 shadow-theme-sm transition duration-300 hover:-translate-y-1 hover:shadow-theme-lg sm:p-8 ${
+      className={`relative flex h-full flex-col rounded-theme-xl border bg-theme-card p-6 shadow-theme-sm transition duration-300 hover:-translate-y-1 hover:shadow-theme-lg sm:p-8 ${
         isPopular
           ? "border-theme-brand shadow-theme-brand"
           : "border-theme-border"
