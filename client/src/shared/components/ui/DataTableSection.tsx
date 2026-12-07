@@ -37,6 +37,7 @@ interface DataTableSectionProps<T> {
 
   search: string;
   onSearch: (value: string) => void;
+  searchDebounce?: boolean;
   searchPlaceholder?: string | undefined;
   placeholderTexts?: string[] | undefined;
   onPageChange?: ((page: number) => void) | undefined;
@@ -60,6 +61,7 @@ export const DataTableSection = <T,>({
   message,
   search,
   searchPlaceholder,
+  searchDebounce = true,
   placeholderTexts,
   onSearch,
   onPageChange,
@@ -74,6 +76,7 @@ export const DataTableSection = <T,>({
           <SearchInput
             value={search}
             onChange={onSearch}
+            debounce={searchDebounce}
             placeholder={searchPlaceholder}
             placeholderTexts={placeholderTexts}
           />

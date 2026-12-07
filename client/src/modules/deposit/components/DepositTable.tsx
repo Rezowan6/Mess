@@ -12,7 +12,7 @@ const SEARCH_PLACEHOLDERS = ["member name", "email"];
 export const DepositTable = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
-  const { data, isPending, isFetching, isError, refetch } = useMemberDepositSummary({
+  const { data, isPending, isError, refetch } = useMemberDepositSummary({
     page,
     limit: PAGE_LIMIT,
     search,
@@ -20,22 +20,26 @@ export const DepositTable = () => {
 
   const columns = useDepositMemberSummaryColumns();
 
-  const totalDeposit =
-    data?.data?.reduce((sum, item) => sum + Number(item.totalDeposit), 0) ?? 0;
+  const visibleRows = data?.data ?? [];
+
+  const totalDeposit = visibleRows.reduce(
+    (sum, item) => sum + Number(item.totalDeposit),
+    0,
+  );
 
   return (
     <DataTableSection
       columns={columns}
-      data={data?.data ?? []}
+      data={visibleRows}
       meta={data?.meta}
       isPending={isPending}
-      isFetching={isFetching}
       isError={isError}
       refetch={refetch}
       skeleton={<DepositTableSkeleton />}
       message={DEPOSIT_MESSAGES}
       search={search}
       onSearch={handleSearch}
+      searchDebounce={false}
       onPageChange={handlePage}
       placeholderTexts={SEARCH_PLACEHOLDERS}
       summary={{

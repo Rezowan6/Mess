@@ -33,11 +33,13 @@ export const depositApi = {
 
   memberDepositSummary: async (
     params?: IDepositQuery,
+    signal?: AbortSignal,
   ): Promise<IDepositListResponse> => {
     const { data } = await API.get<IDepositListResponse>(
       API_ENDPOINTS.DEPOSIT.MEMBER_DEPOSIT_SUMMARY,
       {
         params,
+        signal,
       },
     );
 
