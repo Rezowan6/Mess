@@ -4,7 +4,7 @@ import { addNotificationToCache } from "@/modules/notification/utils/notificatio
 import { invalidateRealtimeQueries } from "@/services/realtime/realtime-invalidation";
 import { invalidateNotificationQueries } from "@/modules/notification/query/notification.invalidation";
 import type { IDataUpdatedPayload } from "@/services/realtime/realtime.types";
-import { socket } from "@/services/socket";
+import { socket, updateSocketAuthentication } from "@/services/socket";
 import { queryKeys } from "@/shared/constants/queryKeys";
 import { SocketEvent } from "@/shared/constants/socket-event";
 import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
@@ -34,10 +34,18 @@ const isSocketNotification = (value: unknown): value is SocketNotification => {
 export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
   const user = useAuthStore((state) => state.user);
+  const accessToken = useAuthStore((state) => state.accessToken);
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!user?.id || !tenantId) return;
+    if (
+      !user?.id ||
+      !tenantId ||
+      !updateSocketAuthentication(accessToken)
+    ) {
+      socket.disconnect();
+      return;
+    }
 
     const handleConnect = () => {
       socket.emit(SocketEvent.JOIN, {
@@ -115,7 +123,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
       socket.off(SocketEvent.NOTIFICATION, handleNotification);
       socket.disconnect();
     };
-  }, [user?.id, tenantId, mealSessionId, queryClient]);
+  }, [user?.id, accessToken, tenantId, mealSessionId, queryClient]);
 
   return <>{children}</>;
 };

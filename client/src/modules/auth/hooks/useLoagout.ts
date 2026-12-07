@@ -6,8 +6,13 @@ import { authApi } from "../api/auth.api";
 export const useLogout = () => {
   return useMutation({
     mutationFn: async () => {
-      await cleanupPushSubscriptionForLogout();
-      return authApi.logout();
+      const logoutRequest = authApi.logout();
+      const cleanupRequest = cleanupPushSubscriptionForLogout().catch(
+        () => undefined,
+      );
+      const [, response] = await Promise.all([cleanupRequest, logoutRequest]);
+
+      return response;
     },
 
     onSettled: () => {

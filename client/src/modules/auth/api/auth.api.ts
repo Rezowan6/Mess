@@ -1,4 +1,8 @@
-import type { IAuthUser, ILoginResponse } from "../types/auth.types";
+import type {
+  IAuthUser,
+  ILoginResponse,
+  IRefreshResponse,
+} from "../types/auth.types";
 
 import { API } from "@/shared/lib/axios";
 
@@ -20,6 +24,16 @@ export const authApi = {
     const { data } = await API.get<{ data: IAuthUser }>(API_ENDPOINTS.AUTH.ME);
 
     return data.data;
+  },
+
+  refresh: async (): Promise<IRefreshResponse> => {
+    const { data } = await API.post<IRefreshResponse>(
+      API_ENDPOINTS.AUTH.REFRESH,
+      {},
+      { withCredentials: true },
+    );
+
+    return data;
   },
 
   logout: async () => {

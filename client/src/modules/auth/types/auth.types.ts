@@ -17,7 +17,7 @@ export interface IUser {
   id: number;
   name: string | null;
   email: string;
-  avatar: string;
+  avatar: string | null;
   role: string;
 }
 
@@ -47,5 +47,14 @@ export interface ILoginResponse {
   data: {
     accessToken: string;
     user: IAuthUser;
+  };
+}
+
+export interface IRefreshResponse {
+  statusCode: number;
+  success: boolean;
+  message: string;
+  data: {
+    accessToken: string;
   };
 }

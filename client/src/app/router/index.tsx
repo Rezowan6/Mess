@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router-dom";
 
+import { AuthNavigationListener } from "./AuthNavigationListener";
 import { ProtectedRoute } from "./protected.route";
 import { PublicRoute } from "./public.route";
 
@@ -18,59 +19,60 @@ import { DashboardLayout } from "../layouts/Dashboard.layout";
 import { dashboardRoutes } from "./dashboard.routes";
 
 export const router = createBrowserRouter([
-  // Public Routes
   {
-    element: <PublicRoute />,
-
+    element: <AuthNavigationListener />,
     children: [
       {
-        path: "/",
-        element: <LandingLayout />,
+        element: <PublicRoute />,
         children: [
           {
-            index: true,
-            element: <LandingPage />,
+            path: "/",
+            element: <LandingLayout />,
+            children: [
+              {
+                index: true,
+                element: <LandingPage />,
+              },
+            ],
+          },
+          {
+            path: ROUTES.LOGIN,
+            element: <LoginPage />,
+          },
+          {
+            path: ROUTES.REGISTER,
+            element: <RegisterPage />,
           },
         ],
       },
+
       {
-        path: ROUTES.LOGIN,
-        element: <LoginPage />,
+        path: ROUTES.VERIFY_EMAIL,
+        element: <VerifyEmailPage />,
       },
       {
-        path: ROUTES.REGISTER,
-        element: <RegisterPage />,
+        path: ROUTES.INVITES_ACCEPT,
+        element: <AcceptInvitePage />,
       },
-    ],
-  },
-
-  {
-    path: ROUTES.VERIFY_EMAIL,
-    element: <VerifyEmailPage />,
-  },
-  {
-    path: ROUTES.INVITES_ACCEPT,
-    element: <AcceptInvitePage />,
-  },
-  {
-    path: ROUTES.FORBIDDEN,
-    element: <ForbiddenPage />,
-  },
-
-  // Protected Routes
-  {
-    element: <ProtectedRoute />,
-    children: [
       {
-        element: <DashboardLayout />,
-        children: dashboardRoutes,
+        path: ROUTES.FORBIDDEN,
+        element: <ForbiddenPage />,
+      },
+
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            element: <DashboardLayout />,
+            children: dashboardRoutes,
+          },
+        ],
+      },
+
+      {
+        path: "*",
+        element: <NotFoundPage />,
       },
     ],
-  },
-
-  // Global Error Route
-  {
-    path: "*",
-    element: <NotFoundPage />,
   },
 ]);

@@ -1,12 +1,16 @@
 import { Navigate, Outlet } from "react-router-dom";
 
+import { useAuthStore } from "@/modules/auth/store/auth.store";
+import { PageLoader } from "@/shared/components/feedback/PageLoader";
 import { ROUTES } from "@/shared/constants/routes";
-import { tokenStorage } from "@/shared/utils/token";
 
 export const ProtectedRoute = () => {
-  const token = tokenStorage.get();
+  const isInitialized = useAuthStore((state) => state.isInitialized);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-  if (!token) {
+  if (!isInitialized) return <PageLoader />;
+
+  if (!isAuthenticated) {
     return <Navigate to={ROUTES.LOGIN} replace />;
   }
 

@@ -1,49 +1,43 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
-
-import { tokenStorage } from "@/shared/utils/token";
-import { API_ENDPOINTS } from "../constants/api";
+import axios, {
+  type AxiosError,
+  type InternalAxiosRequestConfig,
+} from "axios";
 
 import { useDashboardSessionStore } from "@/modules/dashboard/store/dashboardSession.store";
 import { useTenantStore } from "@/modules/tenant/store/tenant.store";
-import { env } from "../config/env";
-import { HEADERS } from "../constants/headers";
-import { forceLogout } from "../utils/forceLogout";
+import { API_ENDPOINTS } from "@/shared/constants/api";
+import { HEADERS } from "@/shared/constants/headers";
+import { env } from "@/shared/config/env";
+import { refreshAccessToken, isDefinitiveAuthFailure } from "./authRefresh";
+import { tokenMemory } from "@/shared/utils/token";
+import { forceLogout } from "@/shared/utils/forceLogout";
 
-// ======================================================
-// Types
-// ======================================================
-
-interface RefreshResponse {
-  accessToken: string;
-}
+const REQUEST_TIMEOUT_MS = 15_000;
 
 type RetryableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
 };
 
-// ======================================================
-// Axios Instance
-// ======================================================
+const AUTH_NO_REFRESH_ENDPOINTS = [
+  API_ENDPOINTS.AUTH.LOGIN,
+  API_ENDPOINTS.AUTH.REGISTER,
+  API_ENDPOINTS.AUTH.REFRESH,
+  API_ENDPOINTS.AUTH.LOGOUT,
+  API_ENDPOINTS.AUTH.VERIFY_EMAIL_BASE,
+];
 
 export const API = axios.create({
   baseURL: env.apiUrl,
   withCredentials: true,
+  timeout: REQUEST_TIMEOUT_MS,
   headers: {
     "Content-Type": "application/json",
     "X-Requested-With": "XMLHttpRequest",
   },
 });
 
-// ======================================================
-// Request Interceptor
-// ======================================================
-
 API.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  // ----------------------------------------------
-  // Offline protection
-  // ----------------------------------------------
-
-  if (!navigator.onLine) {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
     return Promise.reject(
       new axios.AxiosError(
         "You are offline. Please check your internet connection.",
@@ -52,51 +46,27 @@ API.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     );
   }
 
-  // ----------------------------------------------
-  // Access Token
-  // ----------------------------------------------
-
-  const token = tokenStorage.get();
+  const token = tokenMemory.get();
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  } else {
+    delete config.headers.Authorization;
   }
 
-  // ----------------------------------------------
-  // Current Tenant + Meal Session
-  // ----------------------------------------------
-
   const currentTenant = useTenantStore.getState().currentTenant;
-
   const mealSessionId = useDashboardSessionStore.getState().mealSessionId;
-
-  // ----------------------------------------------
-  // Routes that don't require Tenant / Session ID
-  // ----------------------------------------------
-
-  const skipTenantHeaderRoutes = [
+  const shouldSkipContext = [
     API_ENDPOINTS.AUTH.LOGIN,
     API_ENDPOINTS.AUTH.REFRESH,
     API_ENDPOINTS.AUTH.ME,
     API_ENDPOINTS.INVITE.ACCEPT,
     API_ENDPOINTS.AUTH.VERIFY_EMAIL_BASE,
-  ];
-
-  const shouldSkipContext = skipTenantHeaderRoutes.some((route) =>
-    config.url?.includes(route),
-  );
-
-  // ----------------------------------------------
-  // Tenant Context
-  // ----------------------------------------------
+  ].some((route) => config.url?.includes(route));
 
   if (currentTenant && !shouldSkipContext) {
     config.headers[HEADERS.TENANT_ID] = currentTenant.tenantId.toString();
   }
-
-  // ----------------------------------------------
-  // Meal Session Context
-  // ----------------------------------------------
 
   if (currentTenant && mealSessionId && !shouldSkipContext) {
     config.headers[HEADERS.MEAL_SESSION_ID] = mealSessionId.toString();
@@ -105,89 +75,32 @@ API.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
-// ======================================================
-// Response Interceptor
-// ======================================================
-
 API.interceptors.response.use(
   (response) => response,
-
   async (error: AxiosError) => {
     const originalRequest = error.config as RetryableRequestConfig | undefined;
 
-    // ==================================================
-    // Network Error
-    // ==================================================
-
-    if (!error.response) {
-      return Promise.reject(error);
-    }
-
-    // ==================================================
-    // Unauthorized
-    // ==================================================
-
-    const isVerifyEmailRequest = originalRequest?.url?.includes(
-      API_ENDPOINTS.AUTH.VERIFY_EMAIL_BASE,
-    );
-
     if (
-      error.response.status !== 401 ||
+      error.response?.status !== 401 ||
       !originalRequest ||
       originalRequest._retry ||
-      isVerifyEmailRequest
+      AUTH_NO_REFRESH_ENDPOINTS.some((endpoint) =>
+        originalRequest.url?.includes(endpoint),
+      )
     ) {
       return Promise.reject(error);
     }
 
     originalRequest._retry = true;
 
-    // ==================================================
-    // Refresh Access Token
-    // ==================================================
-
     try {
-      const { data } = await axios.post<RefreshResponse>(
-        `${env.apiUrl}${API_ENDPOINTS.AUTH.REFRESH}`,
-        {},
-        {
-          withCredentials: true,
-          headers: {
-            "X-Requested-With": "XMLHttpRequest",
-          },
-        },
-      );
+      const failedToken = tokenMemory.get();
+      const accessToken = await refreshAccessToken(failedToken);
 
-      // Save new access token
-      tokenStorage.set(data.accessToken);
-
-      // Update original request
-      originalRequest.headers.set(
-        "Authorization",
-        `Bearer ${data.accessToken}`,
-      );
-
-      // Retry original request
+      originalRequest.headers.set("Authorization", `Bearer ${accessToken}`);
       return API(originalRequest);
     } catch (refreshError) {
-      const refreshAxiosError = refreshError as AxiosError;
-
-      // ==================================================
-      // Refresh Network Error
-      // ==================================================
-
-      if (!refreshAxiosError.response) {
-        return Promise.reject(refreshError);
-      }
-
-      // ==================================================
-      // Refresh Token Invalid
-      // ==================================================
-
-      if (
-        refreshAxiosError.response.status === 401 ||
-        refreshAxiosError.response.status === 403
-      ) {
+      if (isDefinitiveAuthFailure(refreshError)) {
         forceLogout();
       }
 

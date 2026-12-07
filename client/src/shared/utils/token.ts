@@ -1,19 +1,35 @@
-const TOKEN_KEY = "accessToken";
+import { jwtDecode } from "jwt-decode";
 
-export const tokenStorage = {
-  get() {
-    return localStorage.getItem(TOKEN_KEY);
-  },
+let accessToken: string | null = null;
 
-  set(token: string) {
-    localStorage.setItem(TOKEN_KEY, token);
-  },
+const removeLegacyAuthStorage = (): void => {
+  if (typeof window === "undefined") return;
 
-  remove() {
-    localStorage.removeItem(TOKEN_KEY);
-  },
+  try {
+    window.localStorage.removeItem("accessToken");
+    window.localStorage.removeItem("auth-storage");
+  } catch (error) {
+    console.warn("Could not remove legacy auth data from localStorage.", error);
+  }
+};
 
-  clear() {
-    localStorage.clear();
+removeLegacyAuthStorage();
+
+export const tokenMemory = {
+  get: (): string | null => accessToken,
+  set: (token: string): void => {
+    accessToken = token;
   },
+  clear: (): void => {
+    accessToken = null;
+  },
+};
+
+export const isAccessTokenExpired = (token: string): boolean => {
+  try {
+    const payload = jwtDecode<{ exp?: number }>(token);
+    return typeof payload.exp !== "number" || payload.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
 };

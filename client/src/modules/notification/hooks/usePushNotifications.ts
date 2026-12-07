@@ -3,7 +3,8 @@ import { useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
 
 import { env } from "@/shared/config/env";
-import { tokenStorage } from "@/shared/utils/token";
+import { useAuthStore } from "@/modules/auth/store/auth.store";
+import { isAccessTokenExpired, tokenMemory } from "@/shared/utils/token";
 import { pushSubscriptionApi } from "../api/pushSubscription.api";
 
 export type PushState =
@@ -131,7 +132,7 @@ export const cleanupPushSubscriptionForLogout = async (): Promise<void> => {
     return;
   }
 
-  let subscription: PushSubscription | null = null;
+  let subscription: PushSubscription | null;
 
   try {
     const registration = await navigator.serviceWorker.getRegistration("/");
@@ -144,10 +145,14 @@ export const cleanupPushSubscriptionForLogout = async (): Promise<void> => {
 
   if (!subscription) return;
 
-  try {
-    await pushSubscriptionApi.unsubscribe(subscription.endpoint);
-  } catch {
-    // Continue with browser cleanup even if server deregistration fails.
+  const token = tokenMemory.get();
+
+  if (token && !isAccessTokenExpired(token)) {
+    try {
+      await pushSubscriptionApi.unsubscribe(subscription.endpoint);
+    } catch {
+      // Continue with browser cleanup even if server deregistration fails.
+    }
   }
 
   try {
@@ -164,8 +169,11 @@ export const cleanupPushSubscriptionForLogout = async (): Promise<void> => {
 export const reconcilePushSubscription = async (
   oldEndpoint?: string | null,
 ): Promise<void> => {
+  const token = tokenMemory.get();
+
   if (
-    !tokenStorage.get() ||
+    !token ||
+    isAccessTokenExpired(token) ||
     !isPushSupported() ||
     Notification.permission !== "granted"
   ) {
@@ -202,6 +210,9 @@ export const reconcilePushSubscription = async (
 };
 
 const subscribeToPush = async (): Promise<void> => {
+  const token = tokenMemory.get();
+  if (!token || isAccessTokenExpired(token)) return;
+
   if (!isPushSupported()) {
     throw new Error(
       requiresIOSHomeScreenInstall()
@@ -235,19 +246,26 @@ const subscribeToPush = async (): Promise<void> => {
   const applicationServerKey = decodeVapidKey(publicKey);
   const registration = await getRegistration(ENABLE_TIMEOUT_MS);
 
-  let subscription = await registration.pushManager.getSubscription();
+  const existingSubscription = await registration.pushManager.getSubscription();
+  let subscription: PushSubscription;
 
-  if (subscription && !hasSameKey(subscription, applicationServerKey)) {
-    await subscription.unsubscribe();
-    subscription = null;
+  if (
+    existingSubscription &&
+    hasSameKey(existingSubscription, applicationServerKey)
+  ) {
+    subscription = existingSubscription;
+  } else {
+    if (existingSubscription) {
+      await existingSubscription.unsubscribe();
+    }
+
+    subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: applicationServerKey as BufferSource,
+      });
   }
 
-  const isNewSubscription = !subscription;
-
-  subscription ??= await registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: applicationServerKey as BufferSource,
-  });
+  const isNewSubscription = subscription !== existingSubscription;
 
   try {
     await pushSubscriptionApi.subscribe(
@@ -263,6 +281,9 @@ const subscribeToPush = async (): Promise<void> => {
 };
 
 const unsubscribeFromPush = async (): Promise<void> => {
+  const token = tokenMemory.get();
+  if (!token || isAccessTokenExpired(token)) return;
+
   if (!isPushSupported()) {
     throw new Error("Push notifications are not supported.");
   }
@@ -285,18 +306,23 @@ const unsubscribeFromPush = async (): Promise<void> => {
 
 export const usePushNotifications = () => {
   const queryClient = useQueryClient();
-  const supported = useMemo(isPushSupported, []);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const supported = useMemo(() => isPushSupported(), []);
 
   const { data, refetch } = useQuery({
     queryKey: PUSH_STATE_QUERY_KEY,
     queryFn: readPushState,
-    enabled: supported,
+    enabled: supported && isAuthenticated,
     staleTime: 0,
     refetchOnWindowFocus: true,
     networkMode: "always",
   });
 
-  const state: PushState = !supported ? "unsupported" : (data ?? "checking");
+  const state: PushState = !supported
+    ? "unsupported"
+    : isAuthenticated
+      ? (data ?? "checking")
+      : "default";
 
   const setPushState = (next: ResolvedPushState) =>
     queryClient.setQueryData(PUSH_STATE_QUERY_KEY, next);
@@ -339,12 +365,12 @@ export const usePushNotifications = () => {
   const isPending = enableMutation.isPending || disableMutation.isPending;
 
   const enable = useCallback(() => {
-    if (!isPending) enableMutation.mutate();
-  }, [isPending, enableMutation]);
+    if (isAuthenticated && !isPending) enableMutation.mutate();
+  }, [isAuthenticated, isPending, enableMutation]);
 
   const disable = useCallback(() => {
-    if (!isPending) disableMutation.mutate();
-  }, [isPending, disableMutation]);
+    if (isAuthenticated && !isPending) disableMutation.mutate();
+  }, [isAuthenticated, isPending, disableMutation]);
 
   const refreshState = useCallback(async () => {
     await refetch();
