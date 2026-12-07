@@ -3,293 +3,257 @@ import { ROLES, type Role } from "./roles";
 
 export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   [ROLES.SYSTEM_OWNER]: [
+    // ? plan
     PERMISSIONS.PLAN_VIEW,
     PERMISSIONS.PLAN_CREATE,
     PERMISSIONS.PLAN_UPDATE,
     PERMISSIONS.PLAN_DELETE,
 
+    // ? feature
     PERMISSIONS.FEATURE_VIEW,
     PERMISSIONS.FEATURE_CREATE,
     PERMISSIONS.FEATURE_UPDATE,
     PERMISSIONS.FEATURE_DELETE,
 
+    // ? plan_feature
     PERMISSIONS.PLAN_FEATURE_VIEW,
     PERMISSIONS.PLAN_FEATURE_CREATE,
     PERMISSIONS.PLAN_FEATURE_UPDATE,
     PERMISSIONS.PLAN_FEATURE_DELETE,
 
+    // ? setting
     PERMISSIONS.SETTINGS_VIEW,
 
-    // audit log
+    // ? audit log
     PERMISSIONS.AUDIT_LOG_VIEW,
 
-    // system management
+    // todo: system management but not used mone hoy.
     PERMISSIONS.SYSTEM_MANAGE,
   ],
 
   [ROLES.ADMIN]: [
-    // user
+    // ? user
     PERMISSIONS.USER_VIEW,
     PERMISSIONS.USER_CREATE,
     PERMISSIONS.USER_UPDATE,
     PERMISSIONS.USER_DELETE,
     PERMISSIONS.USER_INVITE,
 
-    // meal setting
+    // ? meal setting
     PERMISSIONS.MEAL_SETTING_VIEW,
 
+    // ? meal_request
     PERMISSIONS.MEAL_REQUEST_CREATE,
 
-    // meal preference
+    // ? meal preference
     PERMISSIONS.MEAL_PREFERENCE_UPDATE,
     PERMISSIONS.MEAL_PREFERENCE_VIEW,
 
-    // meal session
+    // ? meal session
     PERMISSIONS.MEAL_SESSION_VIEW,
-    PERMISSIONS.MEAL_SESSION_OPEN,
 
-    // meal entry
+    // ? meal entry
     PERMISSIONS.MEAL_ENTRY_VIEW,
 
-    // expense
+    // ? expense
     PERMISSIONS.EXPENSE_VIEW,
 
-    // deposit
+    // ? deposit
     PERMISSIONS.DEPOSIT_VIEW,
 
-    // notice
+    // ? notice
     PERMISSIONS.NOTICE_VIEW,
     PERMISSIONS.NOTICE_CREATE,
     PERMISSIONS.NOTICE_UPDATE,
     PERMISSIONS.NOTICE_DELETE,
 
-    // setting
+    // ? setting
     PERMISSIONS.SETTINGS_VIEW,
     PERMISSIONS.SETTINGS_UPDATE,
-    PERMISSIONS.MEAL_SETTING_VIEW,
 
-    // subcripton
+    // ? subcripton
     PERMISSIONS.SUBSCRIPTION_VIEW,
     PERMISSIONS.SUBSCRIPTION_CREATE,
     PERMISSIONS.SUBSCRIPTION_MANAGE,
 
+    // ? payment
     PERMISSIONS.PAYMENT_METHOD_CREATE,
     PERMISSIONS.PAYMENT_METHOD_UPDATE,
     PERMISSIONS.PAYMENT_METHOD_VIEW,
 
-    // audit log
+    // ? audit log
     PERMISSIONS.AUDIT_LOG_VIEW,
 
-    // settlement
+    // ? settlement
     PERMISSIONS.SETTLEMENT_VIEW,
   ],
 
   [ROLES.MANAGER]: [
-    // subscription
+    // ? subscription
     PERMISSIONS.SUBSCRIPTION_VIEW,
     PERMISSIONS.SUBSCRIPTION_CREATE,
     PERMISSIONS.SUBSCRIPTION_MANAGE,
 
+    // ? meal_request
     PERMISSIONS.MEAL_REQUEST_CREATE,
 
-    // tenant
+    // ? tenant
     PERMISSIONS.TENANT_CREATE,
 
-    // monthly calculation
+    // ? monthly calculation
     PERMISSIONS.MONTHLY_CALCULATION_VIEW,
-    // user
+
+    // ? user
     PERMISSIONS.USER_VIEW,
 
-    // meal preference
-    PERMISSIONS.MEAL_PREFERENCE_UPDATE,
+    // ? meal preference
     PERMISSIONS.MEAL_PREFERENCE_VIEW,
+    PERMISSIONS.MEAL_PREFERENCE_UPDATE,
 
-    // meal session
+    // ? meal session
     PERMISSIONS.MEAL_SESSION_VIEW,
     PERMISSIONS.MEAL_SESSION_OPEN,
     PERMISSIONS.MEAL_SESSION_CLOSE,
     PERMISSIONS.MEAL_SESSION_UPDATE,
 
-    // meal planning
+    // ? meal planning
     PERMISSIONS.MEAL_PLANNING_VIEW,
     PERMISSIONS.MEAL_PLANNING_CREATE,
     PERMISSIONS.MEAL_PLANNING_DELETE,
     PERMISSIONS.MEAL_PLANNING_UPDATE,
 
-    // mela entry
+    // ? mela entry
     PERMISSIONS.MEAL_ENTRY_VIEW,
     PERMISSIONS.MEAL_ENTRY_CREATE,
     PERMISSIONS.MEAL_ENTRY_UPDATE,
 
-    // meal setting
+    // ? meal setting
     PERMISSIONS.MEAL_SETTING_VIEW,
     PERMISSIONS.MEAL_SETTING_CREATE,
     PERMISSIONS.MEAL_SETTING_UPDATE,
     PERMISSIONS.MEAL_SETTING_DELETE,
 
-    // expense
+    // ? expense
     PERMISSIONS.EXPENSE_VIEW,
     PERMISSIONS.EXPENSE_CREATE,
     PERMISSIONS.EXPENSE_UPDATE,
     PERMISSIONS.EXPENSE_DELETE,
 
-    // deposit
+    // ? deposit
     PERMISSIONS.DEPOSIT_VIEW,
     PERMISSIONS.DEPOSIT_CREATE,
     PERMISSIONS.DEPOSIT_UPDATE,
     PERMISSIONS.DEPOSIT_DELETE,
 
-    // claculation
-    PERMISSIONS.CALCULATION_VIEW,
-    PERMISSIONS.CALCULATION_RUN,
-
-    // notice
+    //  ? notice
     PERMISSIONS.NOTICE_VIEW,
     PERMISSIONS.NOTICE_CREATE,
     PERMISSIONS.NOTICE_UPDATE,
 
-    // settings
+    // ? settings
     PERMISSIONS.SETTINGS_VIEW,
 
-    // payment method
+    // ? payment method
     PERMISSIONS.PAYMENT_METHOD_CREATE,
     PERMISSIONS.PAYMENT_METHOD_UPDATE,
     PERMISSIONS.PAYMENT_METHOD_VIEW,
 
-    // audit log
+    // ? audit log
     PERMISSIONS.AUDIT_LOG_VIEW,
 
-    // settlement
+    // ? settlement
     PERMISSIONS.SETTLEMENT_VIEW,
     PERMISSIONS.SETTLEMENT_CREATE,
     PERMISSIONS.SETTLEMENT_UPDATE,
   ],
 
   [ROLES.MEMBER]: [
-    // user
+    // ? user
     PERMISSIONS.USER_VIEW,
 
+    // ? meal request
     PERMISSIONS.MEAL_REQUEST_CREATE,
 
-    // meal setting
+    // ? meal setting
     PERMISSIONS.MEAL_SETTING_VIEW,
 
-    // meal preference
+    // ? meal preference
     PERMISSIONS.MEAL_PREFERENCE_UPDATE,
     PERMISSIONS.MEAL_PREFERENCE_VIEW,
 
-    // meal session
+    // ? meal session
     PERMISSIONS.MEAL_SESSION_VIEW,
 
-    // expense
+    // ? expense
     PERMISSIONS.EXPENSE_VIEW,
 
-    // notification
+    // ? notice
     PERMISSIONS.NOTICE_VIEW,
 
-    // notice
-    PERMISSIONS.NOTICE_VIEW,
-
-    // setting
+    // ? settings
     PERMISSIONS.SETTINGS_VIEW,
     PERMISSIONS.SETTINGS_UPDATE,
-    PERMISSIONS.MEAL_SETTING_VIEW,
 
-    // subcripton
-    PERMISSIONS.SUBSCRIPTION_VIEW,
-    PERMISSIONS.SUBSCRIPTION_MANAGE,
-    // tenant
+    // ? tenant
     PERMISSIONS.TENANT_CREATE,
 
-    // payment method
+    // ? payment method
     PERMISSIONS.PAYMENT_METHOD_CREATE,
     PERMISSIONS.PAYMENT_METHOD_UPDATE,
     PERMISSIONS.PAYMENT_METHOD_VIEW,
-
-    // settlement
-    PERMISSIONS.SETTLEMENT_VIEW,
   ],
 
   [ROLES.MESS_MALIK]: [
-    // user
+    // ? user
     PERMISSIONS.USER_VIEW,
 
-    PERMISSIONS.MEAL_REQUEST_CREATE,
-
-    // meal setting
-    PERMISSIONS.MEAL_SETTING_VIEW,
-
-    // meal preference
-    PERMISSIONS.MEAL_PREFERENCE_UPDATE,
-    PERMISSIONS.MEAL_PREFERENCE_VIEW,
-
-    // meal session
-    PERMISSIONS.MEAL_SESSION_VIEW,
-    PERMISSIONS.MEAL_SESSION_OPEN,
-
-    // expense
-    PERMISSIONS.EXPENSE_VIEW,
-
-    // notification
-    PERMISSIONS.NOTICE_VIEW,
-    PERMISSIONS.NOTICE_CREATE,
-    PERMISSIONS.NOTICE_UPDATE,
-
-    // setting
+    // ? setting
     PERMISSIONS.SETTINGS_VIEW,
     PERMISSIONS.SETTINGS_UPDATE,
     PERMISSIONS.MEAL_SETTING_VIEW,
 
-    // subcripton
-    PERMISSIONS.SUBSCRIPTION_VIEW,
-    PERMISSIONS.SUBSCRIPTION_MANAGE,
-
-    // payment method
+    // ? payment method
     PERMISSIONS.PAYMENT_METHOD_CREATE,
     PERMISSIONS.PAYMENT_METHOD_UPDATE,
     PERMISSIONS.PAYMENT_METHOD_VIEW,
   ],
 
   [ROLES.KHALA_BILL_MANAGER]: [
-    // user
+    // ? user
     PERMISSIONS.USER_VIEW,
 
-    // meal request
+    // ? meal request
     PERMISSIONS.MEAL_REQUEST_CREATE,
 
-    // meal setting
+    // ? meal setting
     PERMISSIONS.MEAL_SETTING_VIEW,
 
-    // meal preference
+    // ? meal preference
     PERMISSIONS.MEAL_PREFERENCE_UPDATE,
     PERMISSIONS.MEAL_PREFERENCE_VIEW,
 
-    // meal session
+    // ? meal session
     PERMISSIONS.MEAL_SESSION_VIEW,
 
-    // expense
+    // ? expense
     PERMISSIONS.EXPENSE_VIEW,
 
-    // notice
+    // ? notice
     PERMISSIONS.NOTICE_VIEW,
 
-    // settings
+    // ? settings
     PERMISSIONS.SETTINGS_VIEW,
     PERMISSIONS.SETTINGS_UPDATE,
 
-    // subscription
-    PERMISSIONS.SUBSCRIPTION_VIEW,
-    PERMISSIONS.SUBSCRIPTION_MANAGE,
-
-    // tenant
+    // ? tenant
     PERMISSIONS.TENANT_CREATE,
 
-    // payment method
+    // ? payment method
     PERMISSIONS.PAYMENT_METHOD_CREATE,
     PERMISSIONS.PAYMENT_METHOD_UPDATE,
     PERMISSIONS.PAYMENT_METHOD_VIEW,
 
-    // Khala Bill - Full CRUD
+    // ? Khala Bill - Full CRUD
     PERMISSIONS.KHALA_BILL_VIEW,
     PERMISSIONS.KHALA_BILL_CREATE,
     PERMISSIONS.KHALA_BILL_UPDATE,
@@ -297,45 +261,41 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   ],
 
   [ROLES.CURRENT_BILL_MANAGER]: [
-    // user
+    // ? user
     PERMISSIONS.USER_VIEW,
 
-    // meal request
+    // ? meal request
     PERMISSIONS.MEAL_REQUEST_CREATE,
 
-    // meal setting
+    // ? meal setting
     PERMISSIONS.MEAL_SETTING_VIEW,
 
-    // meal preference
+    // ? meal preference
     PERMISSIONS.MEAL_PREFERENCE_UPDATE,
     PERMISSIONS.MEAL_PREFERENCE_VIEW,
 
-    // meal session
+    // ? meal session
     PERMISSIONS.MEAL_SESSION_VIEW,
 
-    // expense
+    // ? expense
     PERMISSIONS.EXPENSE_VIEW,
 
-    // notice
+    // ? notice
     PERMISSIONS.NOTICE_VIEW,
 
-    // settings
+    // ? settings
     PERMISSIONS.SETTINGS_VIEW,
     PERMISSIONS.SETTINGS_UPDATE,
 
-    // subscription
-    PERMISSIONS.SUBSCRIPTION_VIEW,
-    PERMISSIONS.SUBSCRIPTION_MANAGE,
-
-    // tenant
+    // ? tenant
     PERMISSIONS.TENANT_CREATE,
 
-    // payment method
+    // ? payment method
     PERMISSIONS.PAYMENT_METHOD_CREATE,
     PERMISSIONS.PAYMENT_METHOD_UPDATE,
     PERMISSIONS.PAYMENT_METHOD_VIEW,
 
-    // Current Bill - Full CRUD
+    // ? Current Bill - Full CRUD
     PERMISSIONS.CURRENT_BILL_VIEW,
     PERMISSIONS.CURRENT_BILL_CREATE,
     PERMISSIONS.CURRENT_BILL_UPDATE,
