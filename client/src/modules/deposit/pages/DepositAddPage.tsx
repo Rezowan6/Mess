@@ -26,13 +26,8 @@ export const DepositAddPage = () => {
 
   const quickDepositMutation = useCreateDeposit();
 
-  const {
-    members,
-    isInitialLoading,
-    isFetchingInBackground,
-    isError,
-    refetch,
-  } = useTenantMembers(search);
+  const { members, isInitialLoading, isError, refetch } =
+    useTenantMembers(search);
 
   const totalPages = Math.ceil(members.length / PAGE_LIMIT);
   const currentPage = Math.min(page, Math.max(totalPages, 1));
@@ -101,16 +96,9 @@ export const DepositAddPage = () => {
 
   return (
     <div className="space-y-4">
-      <SearchInput
-        value={search}
-        onChange={handleSearch}
-        debounce={false}
-      />
+      <SearchInput value={search} onChange={handleSearch} debounce={false} />
 
-      <div
-        className="min-h-[30em]"
-        aria-busy={isFetchingInBackground}
-      >
+      <div className="min-h-[30em]">
         {isInitialLoading && members.length === 0 ? (
           <DepositTableSkeleton />
         ) : (
@@ -121,7 +109,6 @@ export const DepositAddPage = () => {
               onAddDeposit: handleQuickDeposit,
             }}
             error={isError}
-            updating={isFetchingInBackground}
             message={messages}
             refetch={refetch}
           />
