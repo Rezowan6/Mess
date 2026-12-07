@@ -13,6 +13,7 @@ interface Props {
     totalPages: number;
   };
   isPending: boolean;
+  isFetching: boolean;
   isError: boolean;
   refetch: () => void;
   search: string;
@@ -25,6 +26,7 @@ export const SettlementTable = ({
   data,
   meta,
   isPending,
+  isFetching,
   isError,
   refetch,
   search,
@@ -36,6 +38,7 @@ export const SettlementTable = ({
     data={data}
     meta={meta}
     isPending={isPending}
+    isFetching={isFetching}
     isError={isError}
     refetch={refetch}
     skeleton={<TableLoadingState rows={8} columns={8} />}

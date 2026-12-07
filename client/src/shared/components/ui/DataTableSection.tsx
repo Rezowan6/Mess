@@ -26,6 +26,7 @@ interface DataTableSectionProps<T> {
   meta?: DataTableMeta | undefined;
 
   isPending: boolean;
+  isFetching?: boolean;
   isError: boolean;
   refetch: () => void;
 
@@ -52,6 +53,7 @@ export const DataTableSection = <T,>({
   data,
   meta,
   isPending,
+  isFetching = false,
   isError,
   refetch,
   skeleton,
@@ -77,7 +79,7 @@ export const DataTableSection = <T,>({
           />
         </div>
 
-        {summary && !isPending && (
+        {summary && (
           <SummaryStat
             label={summary.label}
             amount={summary.amount}
@@ -91,28 +93,31 @@ export const DataTableSection = <T,>({
         )}
       </div>
 
-      {isPending ? (
-        skeleton
-      ) : (
-        <>
+      <div className="min-h-80" aria-busy={isFetching && !isPending}>
+        {isPending && data.length === 0 ? (
+          skeleton
+        ) : (
           <Table
             columns={columns}
             data={data}
             error={isError}
+            updating={isFetching && !isPending}
             message={message}
             refetch={refetch}
             stickyHeader
           />
+        )}
+      </div>
 
-          {meta && onPageChange && meta.totalPages > 1 && (
-            <Pagination
-              page={meta.page}
-              totalPages={meta.totalPages}
-              onChange={onPageChange}
-            />
-          )}
-        </>
-      )}
+      <div className="flex min-h-12 items-center justify-center">
+        {meta && onPageChange && meta.totalPages > 1 && (
+          <Pagination
+            page={meta.page}
+            totalPages={meta.totalPages}
+            onChange={onPageChange}
+          />
+        )}
+      </div>
 
       {children}
     </div>

@@ -12,6 +12,7 @@ export const PartyExpenseTable = () => {
   const {
     partyExpenses,
     isPending,
+    isFetching,
     isError,
     refetch,
     search,
@@ -33,6 +34,7 @@ export const PartyExpenseTable = () => {
       columns={columns}
       data={partyExpenses}
       isPending={isPending}
+      isFetching={isFetching}
       isError={isError}
       refetch={refetch}
       skeleton={<PartyExpenseTableSkeleton />}

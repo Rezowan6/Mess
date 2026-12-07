@@ -12,7 +12,7 @@ const SEARCH_PLACEHOLDERS = ["member name", "email"]
 export const CurrentBillTable = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
-  const { data, isPending, isError, refetch } = useCurrentBills({
+  const { data, isPending, isFetching, isError, refetch } = useCurrentBills({
     page,
     limit: PAGE_LIMIT,
     search,
@@ -29,6 +29,7 @@ export const CurrentBillTable = () => {
       data={data?.data ?? []}
       meta={data?.meta}
       isPending={isPending}
+      isFetching={isFetching}
       isError={isError}
       refetch={refetch}
       skeleton={<DepositTableSkeleton />}

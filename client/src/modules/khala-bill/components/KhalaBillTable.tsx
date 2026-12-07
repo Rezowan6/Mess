@@ -10,7 +10,7 @@ const SEARCH_PLACEHOLDERS = ["member name", "email"];
 
 export const KhalaBillTable = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
-  const { data, isPending, isError, refetch } = useKhalaBills({ page, limit: PAGE_LIMIT, search });
+  const { data, isPending, isFetching, isError, refetch } = useKhalaBills({ page, limit: PAGE_LIMIT, search });
   const columns = useKhalaBillsColumns();
   const total = data?.data.reduce((sum, bill) => sum + Number(bill.amount), 0) ?? 0;
 
@@ -20,6 +20,7 @@ export const KhalaBillTable = () => {
       data={data?.data ?? []}
       meta={data?.meta}
       isPending={isPending}
+      isFetching={isFetching}
       isError={isError}
       refetch={refetch}
       skeleton={<DepositTableSkeleton />}

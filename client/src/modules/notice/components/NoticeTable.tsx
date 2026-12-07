@@ -16,7 +16,7 @@ export const NoticeTable = () => {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
-  const { data, isPending, isError, refetch } = useNotices({
+  const { data, isPending, isFetching, isError, refetch } = useNotices({
     page,
     limit: PAGE_LIMIT,
     search,
@@ -36,6 +36,7 @@ export const NoticeTable = () => {
         data={data?.data ?? []}
         meta={data?.meta}
         isPending={isPending}
+        isFetching={isFetching}
         isError={isError}
         refetch={refetch}
         skeleton={<NoticeTableSkeleton />}

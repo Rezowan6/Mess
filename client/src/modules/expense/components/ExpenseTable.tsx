@@ -19,7 +19,7 @@ export const ExpenseTable = () => {
 
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
-  const { data, isPending, isError, refetch } = useExpenses({
+  const { data, isPending, isFetching, isError, refetch } = useExpenses({
     page,
     limit: PAGE_LIMIT,
     search,
@@ -41,6 +41,7 @@ export const ExpenseTable = () => {
       data={data?.data ?? []}
       meta={data?.meta}
       isPending={isPending}
+      isFetching={isFetching}
       isError={isError}
       refetch={refetch}
       skeleton={<ExpenseTableSkeleton />}

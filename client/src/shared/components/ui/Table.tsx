@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { EmptyState } from "../feedback/EmptyState";
@@ -34,6 +35,7 @@ interface TableProps<T> {
   data: T[];
   actions?: TableActions<T>;
   loading?: boolean;
+  updating?: boolean;
   error?: boolean;
   /** Keeps the header visible while the rows scroll (the table gets a maximum height) */
   stickyHeader?: boolean;
@@ -60,6 +62,7 @@ export function Table<T>({
   data,
   actions,
   loading = false,
+  updating = false,
   error = false,
   stickyHeader = false,
   striped = true,
@@ -105,12 +108,23 @@ export function Table<T>({
       // Focusable, so keyboard users can scroll the table sideways
       tabIndex={0}
       className={clsx(
-        "overflow-x-auto rounded-theme-lg border border-theme-table-border bg-theme-card shadow-theme-sm",
+        "relative overflow-x-auto rounded-theme-lg border border-theme-table-border bg-theme-card shadow-theme-sm",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-info/40",
         stickyHeader && "max-h-[70vh] overflow-y-auto",
         className,
       )}
+      aria-busy={updating}
     >
+      {updating && (
+        <div
+          className="absolute right-3 top-2 z-20 inline-flex items-center gap-2 rounded-full bg-theme-card/95 px-2.5 py-1 text-xs text-theme-text-muted shadow-theme-sm"
+          role="status"
+          aria-live="polite"
+        >
+          <Loader2 size={14} className="animate-spin" />
+          Updating
+        </div>
+      )}
       {/* The text size grows with the screen: 14px, 16px on large and 18px on very large screens */}
       <table className="w-full min-w-max border-separate border-spacing-0 text-left text-sm lg:text-base 2xl:text-lg">
         <thead>

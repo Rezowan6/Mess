@@ -12,7 +12,7 @@ const SEARCH_PLACEHOLDERS = ["member name", "email"];
 export const DepositTable = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
-  const { data, isPending, isError, refetch } = useMemberDepositSummary({
+  const { data, isPending, isFetching, isError, refetch } = useMemberDepositSummary({
     page,
     limit: PAGE_LIMIT,
     search,
@@ -29,6 +29,7 @@ export const DepositTable = () => {
       data={data?.data ?? []}
       meta={data?.meta}
       isPending={isPending}
+      isFetching={isFetching}
       isError={isError}
       refetch={refetch}
       skeleton={<DepositTableSkeleton />}

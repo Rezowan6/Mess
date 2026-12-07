@@ -101,6 +101,7 @@ export const SettlementListPage = () => {
         data={query.data?.data ?? []}
         meta={query.data?.meta}
         isPending={query.isPending}
+        isFetching={query.isFetching}
         isError={query.isError}
         refetch={() => void query.refetch()}
         search={search}

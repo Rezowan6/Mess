@@ -17,7 +17,7 @@ export const PaymentMethodTable = () => {
 
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
-  const { data, isPending, isError, refetch } = usePaymentMethods();
+  const { data, isPending, isFetching, isError, refetch } = usePaymentMethods();
 
   const paymentMethods = (data?.data ?? []).filter((item) => {
     const searchTerm = search.toLowerCase();
@@ -48,6 +48,7 @@ export const PaymentMethodTable = () => {
         columns={columns}
         data={paginatedData}
         isPending={isPending}
+        isFetching={isFetching}
         isError={isError}
         skeleton={<PaymentMethodTableSkeleton />}
         refetch={refetch}

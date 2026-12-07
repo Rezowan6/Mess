@@ -3,7 +3,7 @@ import { sortByDateDesc } from "@/shared/utils/sort.utils";
 import { MonthlyMealHistoryTable } from "../components/MonthlyMealHistoryTable";
 
 export const MyMealHistoryPage = () => {
-  const { data, isPending } = useMyMealEntries();
+  const { data, isPending, isFetching } = useMyMealEntries();
 
   const meals = data?.data?.meals ?? [];
 
@@ -13,6 +13,7 @@ export const MyMealHistoryPage = () => {
     <MonthlyMealHistoryTable
       meals={sortedMeals}
       isPending={isPending}
+      isFetching={isFetching}
       totalMeal={data?.data?.totalMeal ?? 0}
     />
   );

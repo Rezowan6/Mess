@@ -12,6 +12,7 @@ interface Props {
   meals: IMealEntry[];
   totalMeal: number;
   isPending: boolean;
+  isFetching: boolean;
 }
 
 const PAGE_LIMIT = 10;
@@ -20,6 +21,7 @@ export const MonthlyMealHistoryTable = ({
   meals,
   totalMeal,
   isPending,
+  isFetching,
 }: Props) => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
@@ -61,6 +63,7 @@ export const MonthlyMealHistoryTable = ({
       data={paginatedMeals}
       meta={meta}
       isPending={isPending}
+      isFetching={isFetching}
       isError={false}
       refetch={() => {}}
       message={MONTHLY_MEAL_HISTORY_MESSAGES}

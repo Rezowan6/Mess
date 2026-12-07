@@ -13,6 +13,7 @@ export const EggSummaryTable = () => {
     eggs,
     meta,
     isPending,
+    isFetching,
     isError,
     refetch,
     search,
@@ -37,6 +38,7 @@ export const EggSummaryTable = () => {
         data={eggs}
         meta={meta}
         isPending={isPending}
+        isFetching={isFetching}
         isError={isError}
         refetch={refetch}
         skeleton={<EggTableSkeleton />}
