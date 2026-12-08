@@ -199,16 +199,19 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       <div className={clsx("space-y-1.5", fullWidth && "w-full")}>
         {label && (
           <label htmlFor={id} className="block px-1">
-            <span className="text-sm font-medium text-theme-text">
+            <span
+              className={clsx(
+                "text-sm font-medium",
+                error
+                  ? "text-theme-danger"
+                  : isValid
+                    ? "text-theme-success"
+                    : "text-theme-text",
+              )}
+            >
               {label}
               {showRequiredIndicator && !isValid && (
-                <span
-                  className={clsx(
-                    "ml-1",
-                    error ? "text-theme-danger" : "text-theme-danger",
-                  )}
-                  aria-hidden="true"
-                >
+                <span className="ml-1 text-theme-danger" aria-hidden="true">
                   *
                 </span>
               )}
