@@ -121,6 +121,7 @@ export const SoldProductFormModal = ({
         type="number"
         step="0.01"
         min="0.01"
+        showRequiredIndicator
         placeholder="Enter total sold product amount"
         error={errors.totalAmount?.message}
         {...register("totalAmount", {
