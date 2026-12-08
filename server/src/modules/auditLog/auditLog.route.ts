@@ -1,4 +1,4 @@
-import { adminAndManagerTenantAccess } from "@/helpers/permission.js";
+import { adminAndManagerSystemOwnerTenantAccess } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import express from "express";
 import { auditLogController } from "./auditLog.controller.js";
@@ -15,14 +15,14 @@ const router = express.Router();
 
 router.get(
   "/",
-  ...adminAndManagerTenantAccess,
+  ...adminAndManagerSystemOwnerTenantAccess,
   validate({ query: auditLogListQuerySchema }),
   auditLogController.getAuditLogs,
 );
 
 router.get(
   "/entity/:entityType/:entityId",
-  ...adminAndManagerTenantAccess,
+  ...adminAndManagerSystemOwnerTenantAccess,
   validate({
     params: entityAuditParamSchema,
     query: entityAuditQuerySchema,
@@ -32,7 +32,7 @@ router.get(
 
 router.get(
   "/actor/:actorId",
-  ...adminAndManagerTenantAccess,
+  ...adminAndManagerSystemOwnerTenantAccess,
   validate({
     params: actorAuditParamSchema,
     query: actorAuditQuerySchema,
@@ -42,7 +42,7 @@ router.get(
 
 router.get(
   "/:id",
-  ...adminAndManagerTenantAccess,
+  ...adminAndManagerSystemOwnerTenantAccess,
   validate({ params: auditLogIdParamSchema }),
   auditLogController.getAuditLogById,
 );

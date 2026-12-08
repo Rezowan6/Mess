@@ -1,8 +1,7 @@
 export const AUTH_NAVIGATE_LOGIN_EVENT = "mess:auth:navigate-login";
 
 export type AuthBroadcastMessage =
-  | { type: "access-token"; token: string }
-  | { type: "logout" };
+  { type: "access-token"; token: string } | { type: "logout" };
 
 const channel =
   typeof BroadcastChannel === "undefined"
@@ -10,7 +9,10 @@ const channel =
     : new BroadcastChannel("mess-auth");
 
 export const broadcastAccessToken = (token: string): void => {
-  channel?.postMessage({ type: "access-token", token } satisfies AuthBroadcastMessage);
+  channel?.postMessage({
+    type: "access-token",
+    token,
+  } satisfies AuthBroadcastMessage);
 };
 
 export const broadcastLogout = (): void => {

@@ -26,6 +26,10 @@ export const allAccess = access({
 });
 
 export const adminAndManagerTenantAccess = access({
+  roles: [MemberRole.ADMIN, MemberRole.MANAGER],
+  requireMealSession: false,
+});
+export const adminAndManagerSystemOwnerTenantAccess = access({
   roles: [MemberRole.ADMIN, MemberRole.MANAGER, MemberRole.SYSTEM_OWNER],
   requireMealSession: false,
 });
