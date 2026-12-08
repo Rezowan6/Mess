@@ -7,15 +7,31 @@ interface IDepositHistory {
   id: number;
   amount: number;
   paymentMethod: string;
+  depositDate?: string;
+  trxId?: string | null;
   createdAt: string;
 }
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  cash: "Cash",
+  bkash: "bKash",
+  nagad: "Nagad",
+  rocket: "Rocket",
+};
+
+const getPaymentMethodLabel = (method?: string | null): string => {
+  if (!method) return "-";
+  return PAYMENT_METHOD_LABELS[method.toLowerCase()] ?? method;
+};
 
 export const useDepositHistoryColumns = (): TableColumn<IDepositHistory>[] => {
   return [
     {
       key: "createdAt",
       title: "Date",
-      render: (deposit) => <DateCell date={deposit.createdAt} />,
+      render: (deposit) => (
+        <DateCell date={deposit.depositDate ?? deposit.createdAt} />
+      ),
     },
     {
       key: "amount",
@@ -28,10 +44,15 @@ export const useDepositHistoryColumns = (): TableColumn<IDepositHistory>[] => {
       render: (deposit) => (
         <>
           <Badge size="sm" variant="soft-secondary">
-            {deposit.paymentMethod}
+            {getPaymentMethodLabel(deposit.paymentMethod)}
           </Badge>
         </>
       ),
+    },
+    {
+      key: "trxId",
+      title: "Trx ID",
+      render: (deposit) => deposit.trxId || "-",
     },
   ];
 };

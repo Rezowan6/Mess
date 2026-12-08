@@ -6,10 +6,16 @@ export const DepositPaymentMethod = {
   BKASH: "bkash",
   NAGAD: "nagad",
   ROCKET: "rocket",
-  BANK: "bank",
 } as const;
 
 export const DEPOSIT_PAYMENT_METHOD = Object.values(DepositPaymentMethod);
+
+// Payment methods that require a transaction ID
+export const DEPOSIT_PAYMENT_METHODS_REQUIRING_TRX = [
+  DepositPaymentMethod.BKASH,
+  DepositPaymentMethod.NAGAD,
+  DepositPaymentMethod.ROCKET,
+] as const;
 
 export type DepositPaymentMethodType =
   (typeof DepositPaymentMethod)[keyof typeof DepositPaymentMethod];
@@ -20,6 +26,7 @@ export interface ICreateDepositPayload extends ISessionScope {
   amount: number;
   paymentMethod: DepositPaymentMethodType;
   depositDate: Date;
+  trxId?: string | null;
   note?: string;
 }
 
@@ -41,7 +48,7 @@ export interface IDepositSummaryPayload extends ISessionScope {
 
 // Derived from create payload, no need to repeat fields
 export interface IUpdateDepositPayload extends Partial<
-  Pick<ICreateDepositPayload, "amount" | "paymentMethod">
+  Pick<ICreateDepositPayload, "amount" | "paymentMethod" | "depositDate" | "trxId">
 > {
   note?: string | null; // null allowed to clear the note
 }

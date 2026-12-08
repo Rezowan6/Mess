@@ -7,6 +7,8 @@ interface IDepositHistory {
   id: number;
   amount: number;
   paymentMethod: string;
+  depositDate?: string;
+  trxId?: string | null;
   createdAt: string;
 }
 

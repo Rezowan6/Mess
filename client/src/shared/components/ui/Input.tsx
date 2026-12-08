@@ -32,6 +32,7 @@ interface InputProps extends Omit<
   loadingText?: string;
   size?: InputSize;
   placeholderTexts?: string[];
+  showRequiredIndicator?: boolean;
 }
 
 const sizeClasses: Record<InputSize, string> = {
@@ -66,6 +67,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       defaultValue,
       onFocus,
       onBlur,
+      showRequiredIndicator = false,
       ...props
     },
     ref,
@@ -195,7 +197,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <label htmlFor={id} className="block px-1">
             <span className="text-sm font-medium text-theme-text">
               {label}
-              {required && (
+              {showRequiredIndicator && (
                 <span className="ml-1 text-theme-danger" aria-hidden="true">
                   *
                 </span>

@@ -14,6 +14,8 @@ import { Notification } from "../notification/notification.interface.js";
 import { notificationService } from "../notification/notification.service.js";
 import { getActiveMember } from "../tenantMembership/tenantMembership.helper.js";
 import {
+  DEPOSIT_PAYMENT_METHODS_REQUIRING_TRX,
+  DepositPaymentMethod,
   ICreateDepositPayload,
   IDeleteDepositPayload,
   IDepositSummaryPayload,
@@ -26,6 +28,17 @@ import { depositRepository } from "./deposit.repository.js";
 class DepositService {
   async createDeposit(data: ICreateDepositPayload) {
     const { tenantId, memberId, depositDate, mealSessionId, createdBy } = data;
+
+    const isMobileBanking = (
+      DEPOSIT_PAYMENT_METHODS_REQUIRING_TRX as readonly string[]
+    ).includes(data.paymentMethod);
+
+    if (isMobileBanking && !data.trxId?.trim()) {
+      throw new ApiError(
+        400,
+        "Transaction ID is required for this payment method.",
+      );
+    }
 
     await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
 
@@ -51,6 +64,11 @@ class DepositService {
 
     const result = await depositRepository.create({
       ...data,
+      // Cash never stores a trxId
+      trxId:
+        data.paymentMethod === DepositPaymentMethod.CASH
+          ? null
+          : data.trxId?.trim() ?? null,
     });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
@@ -179,13 +197,39 @@ class DepositService {
       );
     }
 
+    // Resolve the effective payment method + trxId so the combination stays valid
+    const nextPaymentMethod = payload.paymentMethod ?? deposit.paymentMethod;
+    const nextTrxId =
+      payload.trxId !== undefined ? payload.trxId : deposit.trxId;
+
+    const requiresTrx = (
+      DEPOSIT_PAYMENT_METHODS_REQUIRING_TRX as readonly string[]
+    ).includes(nextPaymentMethod);
+
+    if (requiresTrx && !nextTrxId?.toString().trim()) {
+      throw new ApiError(
+        400,
+        "Transaction ID is required for this payment method.",
+      );
+    }
+
+    // Cash never stores a trxId
+    const effectivePayload: IUpdateDepositPayload = {
+      ...payload,
+      ...(nextPaymentMethod === DepositPaymentMethod.CASH
+        ? { trxId: null }
+        : requiresTrx
+          ? { trxId: String(nextTrxId).trim() }
+          : {}),
+    };
+
     // Keep the old amount for the notification message
     const oldAmount = Number(deposit.amount);
 
     // tenantId and mealSessionId in the where clause keep the update inside this tenant
     await depositRepository.update(
       { id: depositId, tenantId, mealSessionId },
-      payload,
+      effectivePayload,
     );
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {

@@ -28,6 +28,7 @@ export class Deposit extends Model<
   declare amount: number;
   declare paymentMethod: DepositPaymentMethodType;
   declare depositDate: Date;
+  declare trxId: CreationOptional<string | null>;
   declare note: CreationOptional<string | null>;
 
   declare readonly createdAt: CreationOptional<Date>;
@@ -72,6 +73,10 @@ Deposit.init(
       type: DataTypes.DATE,
       allowNull: false,
       defaultValue: DataTypes.NOW,
+    },
+    trxId: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
     },
     note: {
       type: DataTypes.TEXT,

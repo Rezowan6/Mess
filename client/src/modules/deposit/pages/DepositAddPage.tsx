@@ -79,10 +79,12 @@ export const DepositAddPage = () => {
         try {
           setLoading(true);
 
+          // Quick add: cash only, no trxId and no client date.
+          // Backend defaults depositDate to the current day (BD timezone).
           await quickDepositMutation.mutateAsync({
             memberId: member.user.id,
             amount,
-            paymentMethod: "Cash",
+            paymentMethod: "cash",
             note: "",
           });
         } finally {

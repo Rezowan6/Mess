@@ -137,6 +137,7 @@ class DepositRepository extends BaseRepository<Deposit> {
           "amount",
           "paymentMethod",
           "depositDate",
+          "trxId",
           "note",
           "createdAt",
         ],
@@ -153,7 +154,7 @@ class DepositRepository extends BaseRepository<Deposit> {
           },
         ],
 
-        order: [["depositDate", "DESC"]],
+        order: [["memberId", "ASC"]],
       },
       query,
     );

@@ -82,3 +82,7 @@ export const getDateBeforeDays = (
 
   return appTime(fromDate).subtract(days, "day").toDate();
 };
+
+export const getAppDateOrDefault = (date?: string | Date | null): Date => {
+  return date ? getAppDate(date) : getAppDate();
+};

@@ -1,17 +1,18 @@
 import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
 import asyncHandler from "@/middlewares/asyncHandler.js";
 import { IPaginationQuery } from "@/types/pagination.interface.js";
-import { getAppDate } from "@/utils/date.util.js";
+import { getAppDate, getAppDateOrDefault } from "@/utils/date.util.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { Request, Response } from "express";
 import { depositService } from "./deposit.service.js";
 import { getPaginationQuery } from "@/utils/pagination.util.js";
+import { getIdParam } from "@/helpers/getIdParam.helper.js";
 
 class DepositController {
   create = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId, userId, mealSessionId } = getTenantContext(req);
 
-    const depositDate = getAppDate();
+    const depositDate = getAppDateOrDefault(req.body?.depositDate);
 
     const deposit = await depositService.createDeposit({
       ...req.body,
@@ -92,7 +93,7 @@ class DepositController {
     const deposit = await depositService.getDepositById({
       tenantId,
       mealSessionId,
-      depositId: Number(req.params.id),
+      depositId: getIdParam(req),
     });
 
     return sendResponse(res, {
@@ -108,7 +109,7 @@ class DepositController {
     const deposits = await depositService.getMemberDeposits({
       tenantId,
       mealSessionId,
-      memberId: Number(req.params.memberId),
+      memberId: getIdParam(req, "memberId"),
     });
 
     return sendResponse(res, {
@@ -121,12 +122,19 @@ class DepositController {
   update = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId, mealSessionId, userId } = getTenantContext(req);
 
+    const { depositDate, ...rest } = req.body ?? {};
+
     const deposit = await depositService.updateDeposit({
       tenantId,
       mealSessionId,
       userId,
-      depositId: Number(req.params.id),
-      payload: req.body,
+      depositId: getIdParam(req),
+      payload: {
+        ...rest,
+        ...(depositDate !== undefined
+          ? { depositDate: getAppDate(depositDate) }
+          : {}),
+      },
     });
 
     return sendResponse(res, {
@@ -143,7 +151,7 @@ class DepositController {
       tenantId,
       mealSessionId,
       userId,
-      depositId: Number(req.params.id),
+      depositId: getIdParam(req),
     });
 
     return sendResponse(res, {

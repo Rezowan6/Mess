@@ -1,5 +1,7 @@
 import type { IPaginationMeta } from "@/shared/types/pagination.types";
 
+export type DepositPaymentMethod = "cash" | "bkash" | "nagad" | "rocket";
+
 export interface IDeposit {
   id: number;
 
@@ -22,9 +24,11 @@ export interface IDeposit {
 
   totalDeposit: number;
 
-  paymentMethod: string;
+  paymentMethod: DepositPaymentMethod;
 
   depositDate: string;
+
+  trxId?: string | null;
 
   note?: string | null;
 
@@ -38,21 +42,28 @@ export interface ICreateDepositDto {
 
   amount: number;
 
-  paymentMethod: string;
+  paymentMethod: DepositPaymentMethod;
 
+  /** YYYY-MM-DD. Optional: backend defaults to current date when omitted. */
   depositDate?: string;
+
+  /** Required for bkash/nagad/rocket, omitted/null for cash. */
+  trxId?: string | null;
 
   note?: string;
 }
 
 export interface IUpdateDepositDto {
-  memberId: number;
+  amount?: number;
 
-  amount: number;
+  paymentMethod?: DepositPaymentMethod;
 
-  paymentMethod: string;
+  /** YYYY-MM-DD. Optional: keeps existing depositDate when omitted. */
+  depositDate?: string;
 
-  note?: string;
+  trxId?: string | null;
+
+  note?: string | null;
 }
 
 export interface IDepositQuery {
@@ -64,7 +75,7 @@ export interface IDepositQuery {
 
   memberId?: number;
 
-  paymentMethod?: string;
+  paymentMethod?: DepositPaymentMethod | string;
 
   mealSessionId?: number;
 }
