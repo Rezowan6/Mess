@@ -45,9 +45,11 @@ import {
   expireSubscriptionsJob,
   stopExpireSubscriptionsJob,
 } from "./subscription/expireSubscriptions.job.js";
+import { env } from "@/configs/env.js";
 import {
   startNotificationOutboxFanoutWorker,
   startNotificationOutboxPersistenceWorker,
+  startNotificationOutboxRealtimeWorker,
   startNotificationOutboxPushWorker,
   stopNotificationOutboxWorkers,
 } from "./notification/notificationOutbox.worker.js";
@@ -64,6 +66,9 @@ export const startAllJobs = (): void => {
   startMealNotificationPushWorker();
   startNotificationOutboxFanoutWorker();
   startNotificationOutboxPersistenceWorker();
+  if (env.PROCESS_ROLE === "all") {
+    startNotificationOutboxRealtimeWorker();
+  }
   startNotificationOutboxPushWorker();
 
   deleteUnverifiedUsersJob();

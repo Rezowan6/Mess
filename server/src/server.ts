@@ -34,7 +34,9 @@ const startServer = async (): Promise<void> => {
       await initSocket(httpServer);
       await startMealRequestRealtimeRelay();
       startMealNotificationRealtimeWorker();
-      startNotificationOutboxRealtimeWorker();
+      if (env.PROCESS_ROLE === "api") {
+        startNotificationOutboxRealtimeWorker();
+      }
     }
 
     if (env.PROCESS_ROLE !== "api") {
