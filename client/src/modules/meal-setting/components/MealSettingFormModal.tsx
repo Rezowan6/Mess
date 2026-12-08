@@ -134,6 +134,7 @@ export const MealSettingFormModal = ({ isOpen, onClose, setting }: Props) => {
           label={field.label}
           type={field.type}
           placeholder={field.placeholder}
+          showRequiredIndicator={field.showRequiredIndicator}
           error={errors[field.name]?.message}
           {...register(field.name, {
             ...(field.type === "number" && {
