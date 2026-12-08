@@ -8,7 +8,7 @@ import { useUpdateExpense } from "../hooks/useUpdateExpense";
 
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
-import { Input } from "@/shared/components/ui/Input";
+import { FormInput } from "@/shared/forms/FormInput";
 
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
@@ -40,6 +40,8 @@ export const AddExpenseModal = ({ isOpen, onClose, expense }: Props) => {
     register,
     handleSubmit,
     reset,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseSchema),
@@ -50,6 +52,7 @@ export const AddExpenseModal = ({ isOpen, onClose, expense }: Props) => {
       category: "",
       description: "",
     },
+    mode: "onChange",
   });
 
   useEffect(() => {
@@ -113,16 +116,19 @@ export const AddExpenseModal = ({ isOpen, onClose, expense }: Props) => {
       }
     >
       {expenseFields.map((field) => (
-        <Input
+        <FormInput<ExpenseFormValues>
           key={field.name}
+          name={field.name}
+          control={control}
+          getFieldState={getFieldState}
           label={field.label}
           type={field.type}
           placeholder={field.placeholder}
           placeholderTexts={field.placeholderTexts}
-          showRequiredIndicator={field.showRequiredIndicator}
           leftIcon={field.leftIcon}
+          showRequiredIndicator={field.showRequiredIndicator}
           error={errors[field.name]?.message}
-          {...register(field.name, {
+          registration={register(field.name, {
             valueAsNumber: field.valueAsNumber,
           })}
         />

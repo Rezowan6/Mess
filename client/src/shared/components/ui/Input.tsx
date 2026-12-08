@@ -14,7 +14,7 @@ import { TypingText } from "./TypingText";
 
 type InputSize = "sm" | "md" | "lg";
 
-interface InputProps extends Omit<
+export interface InputProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
   "size"
 > {
