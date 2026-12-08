@@ -101,8 +101,8 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     PERMISSIONS.PAYMENT_METHOD_VIEW,
 
     // ? bills (view-only — server: all tenant members can read)
-    PERMISSIONS.CURRENT_BILL_VIEW,
-    PERMISSIONS.KHALA_BILL_VIEW,
+    // PERMISSIONS.CURRENT_BILL_VIEW,
+    // PERMISSIONS.KHALA_BILL_VIEW,
 
     // ? audit log
     PERMISSIONS.AUDIT_LOG_VIEW,
