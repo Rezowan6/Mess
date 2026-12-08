@@ -122,6 +122,7 @@ export const MonthlyChargeFormModal = ({
       <Input
         label="Charge Name"
         placeholder="Enter charge name"
+        showRequiredIndicator
         error={errors.name?.message}
         {...register("name")}
       />
@@ -131,6 +132,7 @@ export const MonthlyChargeFormModal = ({
         min="0"
         max="99999999.99"
         step="0.01"
+        showRequiredIndicator
         leftIcon={<span className="text-sm font-semibold">৳</span>}
         placeholder="Enter monthly amount"
         error={errors.amount?.message}
