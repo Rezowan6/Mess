@@ -91,7 +91,12 @@ export const AddEggModal = ({ isOpen, onClose, egg }: Props) => {
           isEdit ? PERMISSIONS.EXPENSE_UPDATE : PERMISSIONS.EXPENSE_CREATE
         }
       >
-        <MemberSelector<EggFormValues> name="memberId" label="Select Member" />
+        {!isEdit && (
+          <MemberSelector<EggFormValues>
+            name="memberId"
+            label="Select Member"
+          />
+        )}
 
         <div className="flex items-center justify-between rounded-theme-md border border-theme-border px-4 py-4">
           <div>
