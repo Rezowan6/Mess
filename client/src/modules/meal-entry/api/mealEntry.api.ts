@@ -32,11 +32,13 @@ export const mealEntryApi = {
 
   membersMealSummary: async (
     params?: IMealEntryQuery,
+    signal?: AbortSignal,
   ): Promise<IMealEntryListResponse> => {
     const { data } = await API.get<IMealEntryListResponse>(
       API_ENDPOINTS.MEAL_ENTRY.MEMBERS_MEAL_SUMMARY,
       {
         params,
+        signal,
       },
     );
 

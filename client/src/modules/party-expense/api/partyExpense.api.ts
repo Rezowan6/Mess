@@ -10,10 +10,11 @@ import type {
 export const partyExpenseApi = {
   getAll: async (
     params: IPartyExpenseParams,
+    signal?: AbortSignal,
   ): Promise<ApiResponse<IPartyExpense[]>> => {
     const { data } = await API.get<ApiResponse<IPartyExpense[]>>(
       API_ENDPOINTS.PARTY_EXPENSE.LIST,
-      { params },
+      { params, signal },
     );
 
     return data;

@@ -2,7 +2,6 @@ import { useState } from "react";
 
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
 import { PageActionMenu } from "@/shared/components/navigation/PageActionMenu";
-import { useDebounce } from "@/shared/hooks/useDebounce";
 
 import { MealPlanningSummaryCards } from "../components/MealPlanningSummaryCards";
 import { MealPlanningTable } from "../components/MealPlanningTable";
@@ -23,22 +22,24 @@ export const MealPlanningPage = () => {
 
   const [search, setSearch] = useState("");
 
-  const debouncedSearch = useDebounce(search, 300);
-
-  const { data, isPending, isError, refetch, isFetching } = useMealPlanning({
+  const {
+    data,
+    isPending,
+    isError,
+    refetch,
+    isFetchingInBackground,
+  } = useMealPlanning({
     meal,
     limit: 50,
-
     ...(cursor !== undefined ? { cursor } : {}),
-
-    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+    ...(search.trim() ? { search: search.trim() } : {}),
   });
 
   const planning = data?.data;
 
-  const isUpdating = isFetching || search !== debouncedSearch;
+  const isUpdating = isFetchingInBackground;
 
-  const menuItems = pageActionMenu(refetch, isFetching);
+  const menuItems = pageActionMenu(refetch, isFetchingInBackground);
 
   const resetPage = () => {
     setCursor(undefined);

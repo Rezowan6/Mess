@@ -14,10 +14,11 @@ export const eggApi = {
 
   getSummary: async (
     params: IPaginationParams,
+    signal?: AbortSignal,
   ): Promise<ApiResponse<IEgg[]>> => {
     const { data } = await API.get<ApiResponse<IEgg[]>>(
       API_ENDPOINTS.EGG.GET_SUMMARY,
-      { params },
+      { params, signal },
     );
 
     return data;

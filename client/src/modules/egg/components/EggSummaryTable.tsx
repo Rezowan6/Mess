@@ -1,4 +1,5 @@
 import { DataTableSection } from "@/shared/components/ui/DataTableSection";
+import { filterBySearch } from "@/shared/utils/search.utils";
 
 import { EGG_MESSAGES } from "../configs/egg.message";
 import { useEggSummaryColumns } from "../configs/egg.summary.columns";
@@ -13,7 +14,7 @@ export const EggSummaryTable = () => {
     eggs,
     meta,
     isPending,
-    isFetching,
+    isFetchingInBackground,
     isError,
     refetch,
     search,
@@ -25,8 +26,12 @@ export const EggSummaryTable = () => {
   } = useEggSummaryTable();
 
   const columns = useEggSummaryColumns();
+  const visibleEggs = filterBySearch(eggs, search, (egg) => [
+    egg.member.name,
+    egg.member.email,
+  ]);
 
-  const totalEgg = eggs.reduce(
+  const totalEgg = visibleEggs.reduce(
     (sum, item) => sum + Number(item.quantity ?? 0),
     0,
   );
@@ -35,16 +40,17 @@ export const EggSummaryTable = () => {
     <>
       <DataTableSection
         columns={columns}
-        data={eggs}
-        meta={meta}
+        data={visibleEggs}
+        meta={isFetchingInBackground ? undefined : meta}
         isPending={isPending}
-        isFetching={isFetching}
+        isFetching={isFetchingInBackground}
         isError={isError}
         refetch={refetch}
         skeleton={<EggTableSkeleton />}
         message={EGG_MESSAGES}
         search={search}
         onSearch={handleSearch}
+        searchDebounce={false}
         onPageChange={handlePage}
         placeholderTexts={SEARCH_PLACEHOLDERS}
         summary={{

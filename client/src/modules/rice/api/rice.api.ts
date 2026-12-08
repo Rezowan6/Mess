@@ -10,9 +10,13 @@ import type {
 } from "../types/rice.types";
 
 export const riceApi = {
-  getAll: async (params?: IPaginationParams): Promise<IRiceListResponse> => {
+  getAll: async (
+    params?: IPaginationParams,
+    signal?: AbortSignal,
+  ): Promise<IRiceListResponse> => {
     const { data } = await API.get<IRiceListResponse>(API_ENDPOINTS.RICE.LIST, {
       params,
+      signal,
     });
 
     return data;

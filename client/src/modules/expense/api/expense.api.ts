@@ -9,11 +9,15 @@ import type {
 } from "../types/expense.types";
 
 export const expenseApi = {
-  getAll: async (params?: IExpenseQuery): Promise<IExpenseListResponse> => {
+  getAll: async (
+    params?: IExpenseQuery,
+    signal?: AbortSignal,
+  ): Promise<IExpenseListResponse> => {
     const { data } = await API.get<IExpenseListResponse>(
       API_ENDPOINTS.EXPENSE.GET_ALL,
       {
         params,
+        signal,
       },
     );
 

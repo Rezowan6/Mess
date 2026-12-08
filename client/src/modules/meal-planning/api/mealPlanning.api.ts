@@ -6,9 +6,13 @@ import type {
 } from "../types/mealPlanning.types";
 
 export const mealPlanningApi = {
-  getDailyMealPlanning: async (query: IMealPlanningQuery) => {
+  getDailyMealPlanning: async (
+    query: IMealPlanningQuery,
+    signal?: AbortSignal,
+  ) => {
     const res = await API.get(API_ENDPOINTS.MEAL_PLANNING.DAILY, {
       params: query,
+      signal,
     });
 
     return res.data;

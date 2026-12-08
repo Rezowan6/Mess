@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/shared/constants/queryKeys";
 import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
+import { useDebouncedSearch } from "@/shared/hooks/useDebouncedSearch";
 
 import { userManagementApi } from "../api/userManagement.api";
 
@@ -10,6 +11,7 @@ import type { ITenantMember } from "../types/userManagement.types";
 import type { ApiResponse } from "@/shared/types/api.types";
 
 const MIN_REMOTE_SEARCH_LENGTH = 2;
+const EMPTY_MEMBERS: ITenantMember[] = [];
 
 const normalize = (value: string) => value.trim().toLowerCase();
 
@@ -44,14 +46,20 @@ export const useTenantMembers = (search = "") => {
   const queryClient = useQueryClient();
 
   const normalizedSearch = normalize(search);
+  const {
+    search: remoteSearch,
+    normalizedSearch: currentSearch,
+    isDebouncing,
+  } =
+    useDebouncedSearch(normalizedSearch);
 
   const allMembersKey = useMemo(
     () => queryKeys.tenants.allMembers(tenantId),
     [tenantId],
   );
   const memberSearchKey = useMemo(
-    () => queryKeys.tenants.memberSearch(tenantId, normalizedSearch),
-    [tenantId, normalizedSearch],
+    () => queryKeys.tenants.memberSearch(tenantId, currentSearch),
+    [tenantId, currentSearch],
   );
 
   // 1. Complete tenant member dataset
@@ -67,17 +75,18 @@ export const useTenantMembers = (search = "") => {
   const remoteSearchQuery = useQuery({
     queryKey: memberSearchKey,
     queryFn: ({ signal }) =>
-      userManagementApi.getAllMembers(normalizedSearch, signal),
+      userManagementApi.getAllMembers(remoteSearch, signal),
 
     enabled:
       Boolean(tenantId) &&
-      normalizedSearch.length >= MIN_REMOTE_SEARCH_LENGTH,
+      !isDebouncing &&
+      remoteSearch.length >= MIN_REMOTE_SEARCH_LENGTH,
     staleTime: 1000 * 30,
     gcTime: 1000 * 60 * 5,
     retry: false,
   });
 
-  const cachedMembers = membersQuery.data?.data ?? [];
+  const cachedMembers = membersQuery.data?.data ?? EMPTY_MEMBERS;
 
   const remoteResponse = remoteSearchQuery.data;
   const remoteMembers = useMemo(
@@ -155,32 +164,33 @@ export const useTenantMembers = (search = "") => {
     });
   }, [cachedMembers, remoteMembers, normalizedSearch]);
 
+  const membersIsError = membersQuery.isError;
+  const refetchMembers = membersQuery.refetch;
+  const remoteSearchIsError = remoteSearchQuery.isError;
+  const refetchRemoteSearch = remoteSearchQuery.refetch;
   const refetch = useCallback(() => {
-    if (membersQuery.isError) {
-      void membersQuery.refetch();
+    if (membersIsError) {
+      void refetchMembers();
     }
 
-    if (remoteSearchQuery.isError) {
-      void remoteSearchQuery.refetch();
+    if (remoteSearchIsError) {
+      void refetchRemoteSearch();
     }
-  }, [
-    membersQuery.isError,
-    membersQuery.refetch,
-    remoteSearchQuery.isError,
-    remoteSearchQuery.refetch,
-  ]);
+  }, [membersIsError, refetchMembers, remoteSearchIsError, refetchRemoteSearch]);
 
   return {
     members,
 
-    // Initial background data state only.
-    // Do not use this to block the search UI.
-    isInitialLoading: membersQuery.isPending && members.length === 0,
+    isInitialLoading:
+      membersQuery.isPending && cachedMembers.length === 0 && members.length === 0,
 
     isError: membersQuery.isError || remoteSearchQuery.isError,
     refetch,
+    isFetching: membersQuery.isFetching || remoteSearchQuery.isFetching,
     isFetchingInBackground:
+      isDebouncing ||
       remoteSearchQuery.isFetching ||
       (membersQuery.isFetching && !membersQuery.isPending),
+    hasCachedData: cachedMembers.length > 0 || remoteMembers.length > 0,
   };
 };

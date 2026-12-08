@@ -4,8 +4,8 @@ import type { IPaginationParams } from "@/shared/types/pagination.types";
 import type { IKhalaBillCreateDto, IKhalaBillListResponse, IKhalaBillResponse, IKhalaBillUpdateDto } from "../types/khalaBill.types";
 
 export const khalaBillApi = {
-  getAll: async (params: IPaginationParams): Promise<IKhalaBillListResponse> => {
-    const { data } = await API.get<IKhalaBillListResponse>(API_ENDPOINTS.KHALA_BILL.GET_ALL, { params });
+  getAll: async (params: IPaginationParams, signal?: AbortSignal): Promise<IKhalaBillListResponse> => {
+    const { data } = await API.get<IKhalaBillListResponse>(API_ENDPOINTS.KHALA_BILL.GET_ALL, { params, signal });
     return data;
   },
   getById: async (userId: number): Promise<IKhalaBillListResponse> => {

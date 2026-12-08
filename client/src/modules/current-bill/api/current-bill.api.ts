@@ -10,10 +10,11 @@ import type {
 export const currentBillApi = {
   getAll: async (
     params: IPaginationParams,
+    signal?: AbortSignal,
   ): Promise<ICurrentBillListResponse> => {
     const { data } = await API.get<ICurrentBillListResponse>(
       API_ENDPOINTS.CURRENT_BILL.GET_ALL,
-      { params },
+      { params, signal },
     );
 
     return data;

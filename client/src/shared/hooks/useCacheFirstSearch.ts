@@ -2,12 +2,13 @@ import { useEffect, useMemo } from "react";
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 
 import type { IPaginationMeta } from "@/shared/types/pagination.types";
+import { useDebouncedSearch } from "./useDebouncedSearch";
 
 interface UseCacheFirstSearchOptions<TItem, TResponse> {
   cacheKey: QueryKey;
-  searchKey: QueryKey;
+  searchKey: (search: string) => QueryKey;
 
-  queryFn: (signal: AbortSignal) => Promise<TResponse>;
+  queryFn: (signal: AbortSignal, search: string) => Promise<TResponse>;
   enabled: boolean;
 
   search: string;
@@ -50,6 +51,8 @@ export const useCacheFirstSearch = <TItem, TResponse>({
   const queryClient = useQueryClient();
 
   const normalizedSearch = normalize(search);
+  const { search: remoteSearch, normalizedSearch: currentSearch, isDebouncing } =
+    useDebouncedSearch(normalizedSearch);
 
   // 1. Observe the shared accumulated cache.
   const cacheQuery = useQuery<TItem[]>({
@@ -61,13 +64,14 @@ export const useCacheFirstSearch = <TItem, TResponse>({
 
   // 2. Fetch matching data from the server in the background.
   const remoteQuery = useQuery<TResponse>({
-    queryKey: searchKey,
+    queryKey: searchKey(currentSearch),
 
-    queryFn: ({ signal }) => queryFn(signal),
+    queryFn: ({ signal }) => queryFn(signal, remoteSearch),
 
     enabled:
       enabled &&
-      (!normalizedSearch || normalizedSearch.length >= minSearchLength),
+      !isDebouncing &&
+      (!remoteSearch || remoteSearch.length >= minSearchLength),
 
     staleTime,
     gcTime,
@@ -146,21 +150,45 @@ export const useCacheFirstSearch = <TItem, TResponse>({
   }, [cacheQuery.data, remoteItems, getItemId, mergeItem]);
 
   // 5. Instant local filtering.
+  const hasCurrentRemoteData =
+    Boolean(remoteQuery.data) && !remoteQuery.isError && !isDebouncing;
   const filteredItems = useMemo(() => {
     if (!normalizedSearch) {
-      return mergedItems;
+      return hasCurrentRemoteData ? remoteItems : mergedItems;
     }
 
-    return mergedItems.filter((item) => matches(item, normalizedSearch));
-  }, [mergedItems, normalizedSearch, matches]);
+    const sourceItems = hasCurrentRemoteData ? remoteItems : mergedItems;
+    return sourceItems.filter((item) => matches(item, normalizedSearch));
+  }, [
+    hasCurrentRemoteData,
+    mergedItems,
+    remoteItems,
+    normalizedSearch,
+    matches,
+  ]);
 
-  // 6. Local pagination over accumulated results.
+  // Use server pagination once its matching response is available; paginate
+  // the accumulated cache only while a new search is waiting for its response.
   const visibleItems = useMemo(
-    () => filteredItems.slice((page - 1) * limit, page * limit),
-    [filteredItems, page, limit],
+    () =>
+      hasCurrentRemoteData
+        ? filteredItems
+        : filteredItems.slice((page - 1) * limit, page * limit),
+    [filteredItems, hasCurrentRemoteData, page, limit],
   );
 
-  const meta = remoteQuery.data ? getMeta?.(remoteQuery.data) : undefined;
+  const serverMeta =
+    hasCurrentRemoteData && remoteQuery.data
+      ? getMeta?.(remoteQuery.data)
+      : undefined;
+  const meta: IPaginationMeta = serverMeta
+    ? { ...serverMeta, page }
+    : {
+        page,
+        limit,
+        total: filteredItems.length,
+        totalPages: Math.ceil(filteredItems.length / limit),
+      };
 
   return {
     data: {
@@ -168,13 +196,19 @@ export const useCacheFirstSearch = <TItem, TResponse>({
       meta,
     },
 
-    isPending: remoteQuery.isPending && filteredItems.length === 0,
+    isPending:
+      remoteQuery.isPending &&
+      cacheQuery.data.length === 0 &&
+      !isDebouncing,
     isError: remoteQuery.isError && filteredItems.length === 0,
-
-    // Background fetching must not trigger table loading UI.
-    isFetching: false,
-
-    isFetchingInBackground: remoteQuery.isFetching,
+    isInitialLoading:
+      remoteQuery.isPending && cacheQuery.data.length === 0 && !isDebouncing,
+    isFetching: remoteQuery.isFetching,
+    isFetchingInBackground:
+      isDebouncing ||
+      (remoteQuery.isFetching &&
+        (cacheQuery.data.length > 0 || filteredItems.length > 0)),
+    hasCachedData: cacheQuery.data.length > 0 || filteredItems.length > 0,
 
     refetch: remoteQuery.refetch,
   };

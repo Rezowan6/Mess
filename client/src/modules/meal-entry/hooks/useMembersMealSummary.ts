@@ -5,6 +5,8 @@ import { mealEntryApi } from "../api/mealEntry.api";
 import { queryKeys } from "@/shared/constants/queryKeys";
 
 import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
+import { useDebouncedSearch } from "@/shared/hooks/useDebouncedSearch";
+import { withSearchQueryState } from "@/shared/hooks/withSearchQueryState";
 import type {
   IMealEntryListResponse,
   IMealEntryQuery,
@@ -12,17 +14,23 @@ import type {
 
 export const useMembersMealSummary = (params?: IMealEntryQuery) => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
+  const { search, normalizedSearch, isDebouncing } = useDebouncedSearch(
+    params?.search ?? "",
+  );
+  const normalizedParams = { ...params, search: normalizedSearch };
+  const requestParams = { ...params, search };
   const baseKey = queryKeys.mealEntries.membersMealSummary(
     tenantId,
     mealSessionId,
   );
 
-  return useQuery<IMealEntryListResponse>({
-    queryKey: [...baseKey, params],
+  const query = useQuery<IMealEntryListResponse>({
+    queryKey: [...baseKey, normalizedParams],
 
-    queryFn: async () => await mealEntryApi.membersMealSummary(params),
+    queryFn: ({ signal }) =>
+      mealEntryApi.membersMealSummary(requestParams, signal),
 
-    enabled: Boolean(tenantId && mealSessionId),
+    enabled: Boolean(tenantId && mealSessionId) && !isDebouncing,
 
     placeholderData: (previous, previousQuery) => {
       const previousBaseKey = previousQuery?.queryKey.slice(0, -1);
@@ -34,4 +42,6 @@ export const useMembersMealSummary = (params?: IMealEntryQuery) => {
 
     staleTime: 1000 * 60 * 5,
   });
+
+  return withSearchQueryState(query, isDebouncing);
 };

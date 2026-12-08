@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { queryKeys } from "@/shared/constants/queryKeys";
 import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext";
+import { useDebouncedSearch } from "@/shared/hooks/useDebouncedSearch";
+import { withSearchQueryState } from "@/shared/hooks/withSearchQueryState";
 
 import { mealPlanningApi } from "../api/mealPlanning.api";
 
@@ -12,20 +14,29 @@ import type {
 
 export const useMealPlanning = (query: IMealPlanningQuery) => {
   const { tenantId, mealSessionId } = useCurrentTenantContext();
+  const { search, normalizedSearch, isDebouncing } = useDebouncedSearch(
+    query.search ?? "",
+  );
+  const normalizedQuery = {
+    ...query,
+    search: normalizedSearch || undefined,
+  };
+  const requestQuery = { ...query, search: search || undefined };
   const baseKey = queryKeys.mealPlannings.all({ tenantId, mealSessionId });
   const queryKey = queryKeys.mealPlannings.daily({
     tenantId,
     mealSessionId,
-    ...query,
+    ...normalizedQuery,
   });
-  const placeholderBaseKey = [...baseKey, "daily", query.meal];
+  const placeholderBaseKey = [...baseKey, "daily", normalizedQuery.meal];
 
-  return useQuery<IMealPlanningResponse>({
+  const result = useQuery<IMealPlanningResponse>({
     queryKey,
 
-    queryFn: () => mealPlanningApi.getDailyMealPlanning(query),
+    queryFn: ({ signal }) =>
+      mealPlanningApi.getDailyMealPlanning(requestQuery, signal),
 
-    enabled: Boolean(tenantId && mealSessionId),
+    enabled: Boolean(tenantId && mealSessionId) && !isDebouncing,
 
     placeholderData: (previous, previousQuery) => {
       const previousBaseKey = previousQuery?.queryKey.slice(
@@ -46,4 +57,6 @@ export const useMealPlanning = (query: IMealPlanningQuery) => {
 
     refetchOnWindowFocus: true,
   });
+
+  return withSearchQueryState(result, isDebouncing);
 };

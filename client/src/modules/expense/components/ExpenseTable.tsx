@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { DataTableSection } from "@/shared/components/ui/DataTableSection";
 import { useTableSearchParams } from "@/shared/hooks/useTableSearchParams";
+import { filterBySearch } from "@/shared/utils/search.utils";
 
 import { useExpenseColumns } from "../configs/expense.columns";
 import { EXPENSE_MESSAGES } from "../configs/expense.messages";
@@ -19,29 +20,39 @@ export const ExpenseTable = () => {
 
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
-  const { data, isPending, isFetching, isError, refetch } = useExpenses({
-    page,
-    limit: PAGE_LIMIT,
-    search,
-  });
+  const {
+    data,
+    isPending,
+    isFetchingInBackground,
+    isError,
+    refetch,
+  } = useExpenses({ page, limit: PAGE_LIMIT, search });
 
   const handleEdit = (expense: IExpense) => {
     setSelectedExpense(expense);
     setIsEditOpen(true);
   };
 
-  const totalExpense =
-    data?.data?.reduce((sum, item) => sum + Number(item.amount), 0) ?? 0;
+  const visibleExpenses = filterBySearch(data?.data ?? [], search, (expense) => [
+    expense.signature,
+    expense.category,
+    expense.description,
+    expense.expenseDate,
+  ]);
+  const totalExpense = visibleExpenses.reduce(
+    (sum, item) => sum + Number(item.amount),
+    0,
+  );
 
   const columns = useExpenseColumns(handleEdit);
 
   return (
     <DataTableSection
       columns={columns}
-      data={data?.data ?? []}
-      meta={data?.meta}
+      data={visibleExpenses}
+      meta={isFetchingInBackground ? undefined : data?.meta}
       isPending={isPending}
-      isFetching={isFetching}
+      isFetching={isFetchingInBackground}
       isError={isError}
       refetch={refetch}
       skeleton={<ExpenseTableSkeleton />}
@@ -49,6 +60,7 @@ export const ExpenseTable = () => {
       search={search}
       placeholderTexts={SEARCH_PLACEHOLDERS}
       onSearch={handleSearch}
+      searchDebounce={false}
       onPageChange={handlePage}
       summary={{
         label: "Total Expense",

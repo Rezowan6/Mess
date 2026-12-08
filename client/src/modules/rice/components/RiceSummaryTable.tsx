@@ -8,6 +8,7 @@ import { AddRicePaymentModal } from "@/modules/rice-payment/components/AddRicePa
 import { PayAllRiceDueModal } from "@/modules/rice-payment/components/PayAllRiceDueModal";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { useRBAC } from "@/shared/hooks/useRBAC";
+import { filterBySearch } from "@/shared/utils/search.utils";
 import { Wallet } from "lucide-react";
 
 import { RICE_MESSAGES } from "../configs/rice.message";
@@ -33,7 +34,7 @@ export const RiceSummaryTable = () => {
     meta,
     page,
     isPending,
-    isFetching,
+    isFetchingInBackground,
     isError,
     refetch,
     search,
@@ -60,6 +61,13 @@ export const RiceSummaryTable = () => {
   });
 
   const hasDue = dueSummary.dueCount > 0;
+  const visibleRice = filterBySearch(rice, search, (item) => [
+    item.supplierName,
+    item.supplierPhone,
+    item.paymentStatus,
+    item.purchaseType,
+    item.purchaseDate,
+  ]);
 
   // Pay All only when:
   // 1. User has permission
@@ -74,6 +82,7 @@ export const RiceSummaryTable = () => {
         value={search}
         onChange={handleSearch}
         placeholderTexts={SEARCH_PLACEHOLDERS}
+        debounce={false}
       />
 
       <div className="flex flex-wrap items-stretch gap-3">
@@ -123,25 +132,25 @@ export const RiceSummaryTable = () => {
       {/* Table + Pagination */}
       <div
         className="min-h-[30em]"
-        aria-busy={isFetching && !isPending}
+        aria-busy={isFetchingInBackground && !isPending}
       >
-        {isPending && rice.length === 0 ? (
+        {isPending && visibleRice.length === 0 ? (
           <RiceTableSkeleton />
         ) : (
           <Table
             columns={columns}
-            data={rice}
+            data={visibleRice}
             error={isError}
-            updating={isFetching && !isPending}
+            updating={isFetchingInBackground && !isPending}
             message={RICE_MESSAGES}
             refetch={refetch}
           />
         )}
       </div>
       <div className="flex min-h-12 items-center justify-center">
-        {meta && meta.totalPages > 1 && (
+        {meta && meta.totalPages > 1 && !isFetchingInBackground && (
           <Pagination
-          page={page}
+            page={page}
             totalPages={meta.totalPages}
             onChange={handlePage}
           />

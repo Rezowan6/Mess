@@ -1,4 +1,5 @@
 import { DataTableSection } from "@/shared/components/ui/DataTableSection";
+import { filterBySearch } from "@/shared/utils/search.utils";
 
 import { usePartyExpenseColumns } from "../../configs/partyExpense.columns";
 import { PARTY_EXPENSE_MESSAGES } from "../../configs/partyExpense.messages";
@@ -12,7 +13,7 @@ export const PartyExpenseTable = () => {
   const {
     partyExpenses,
     isPending,
-    isFetching,
+    isFetchingInBackground,
     isError,
     refetch,
     search,
@@ -24,23 +25,33 @@ export const PartyExpenseTable = () => {
   } = usePartyExpenseTable();
 
   const columns = usePartyExpenseColumns(handleEdit);
+  const visibleExpenses = filterBySearch(
+    partyExpenses,
+    search,
+    (expense) => [
+      expense.description,
+      expense.date,
+      ...expense.members.map((member) => member.member.name),
+    ],
+  );
 
   // future server side pagination, for now we are fetching all the data and calculating total expense
   const totalPartyExpense =
-    partyExpenses.reduce((sum, item) => sum + Number(item.amount), 0) ?? 0;
+    visibleExpenses.reduce((sum, item) => sum + Number(item.amount), 0);
 
   return (
     <DataTableSection
       columns={columns}
-      data={partyExpenses}
+      data={visibleExpenses}
       isPending={isPending}
-      isFetching={isFetching}
+      isFetching={isFetchingInBackground}
       isError={isError}
       refetch={refetch}
       skeleton={<PartyExpenseTableSkeleton />}
       message={PARTY_EXPENSE_MESSAGES}
       search={search}
       onSearch={handleSearch}
+      searchDebounce={false}
       placeholderTexts={SEARCH_PLACEHOLDERS}
       summary={{
         label: "Total Expense",

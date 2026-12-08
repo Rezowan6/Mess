@@ -12,11 +12,13 @@ const SEARCH_PLACEHOLDERS = ["member name", "email"];
 export const DepositTable = () => {
   const { page, search, handleSearch, handlePage } = useTableSearchParams();
 
-  const { data, isPending, isError, refetch } = useMemberDepositSummary({
-    page,
-    limit: PAGE_LIMIT,
-    search,
-  });
+  const {
+    data,
+    isPending,
+    isFetchingInBackground,
+    isError,
+    refetch,
+  } = useMemberDepositSummary({ page, limit: PAGE_LIMIT, search });
 
   const columns = useDepositMemberSummaryColumns();
 
@@ -33,6 +35,7 @@ export const DepositTable = () => {
       data={visibleRows}
       meta={data?.meta}
       isPending={isPending}
+      isFetching={isFetchingInBackground}
       isError={isError}
       refetch={refetch}
       skeleton={<DepositTableSkeleton />}

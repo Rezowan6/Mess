@@ -55,7 +55,10 @@ export const MealPlanningTable = ({
 }: Props) => {
   const columns = getMealPlanningColumns(activeMeal);
 
-  const members = planning?.members ?? [];
+  const normalizedSearch = search.trim().toLowerCase();
+  const members = (planning?.members ?? []).filter((member) =>
+    member.memberName.toLowerCase().includes(normalizedSearch),
+  );
 
   const planningDate = planning?.date;
 

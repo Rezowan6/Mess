@@ -54,17 +54,19 @@ export const useMemberDepositSummary = (params?: IDepositQuery) => {
 
   const cacheKey = queryKeys.deposits.memberSummary(tenantId, mealSessionId);
 
-  const searchKey = queryKeys.deposits.memberSummarySearch(
-    tenantId,
-    mealSessionId,
-    requestParams,
-  );
-
   return useCacheFirstSearch<IDeposit, IDepositListResponse>({
     cacheKey,
-    searchKey,
+    searchKey: (remoteSearch) =>
+      queryKeys.deposits.memberSummarySearch(tenantId, mealSessionId, {
+        ...requestParams,
+        search: remoteSearch || undefined,
+      }),
 
-    queryFn: (signal) => depositApi.memberDepositSummary(requestParams, signal),
+    queryFn: (signal, remoteSearch) =>
+      depositApi.memberDepositSummary(
+        { ...requestParams, search: remoteSearch || undefined },
+        signal,
+      ),
 
     enabled: Boolean(tenantId && mealSessionId),
 
