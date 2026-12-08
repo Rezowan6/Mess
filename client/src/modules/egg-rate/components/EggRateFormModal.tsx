@@ -122,6 +122,7 @@ export const EggRateFormModal = ({
         step="0.01"
         min="0.01"
         placeholder="Enter egg rate"
+        showRequiredIndicator
         error={errors.rate?.message}
         {...register("rate", {
           valueAsNumber: true,
