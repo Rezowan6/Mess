@@ -33,6 +33,7 @@ interface InputProps extends Omit<
   size?: InputSize;
   placeholderTexts?: string[];
   showRequiredIndicator?: boolean;
+  isValid?: boolean;
 }
 
 const sizeClasses: Record<InputSize, string> = {
@@ -68,6 +69,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       onFocus,
       onBlur,
       showRequiredIndicator = false,
+      isValid,
       ...props
     },
     ref,
@@ -116,7 +118,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           "transition-colors duration-200",
           error
             ? "border-theme-danger"
-            : "border-theme-input-border hover:border-theme-border-hover focus-within:border-theme-input-focus",
+            : isValid
+              ? "border-theme-success"
+              : "border-theme-input-border hover:border-theme-border-hover focus-within:border-theme-input-focus",
           isDisabled &&
             "cursor-not-allowed bg-theme-input-disabled opacity-60 hover:border-theme-input-border",
           sizeClasses[size],
@@ -197,8 +201,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <label htmlFor={id} className="block px-1">
             <span className="text-sm font-medium text-theme-text">
               {label}
-              {showRequiredIndicator && (
-                <span className="ml-1 text-theme-danger" aria-hidden="true">
+              {showRequiredIndicator && !isValid && (
+                <span
+                  className={clsx(
+                    "ml-1",
+                    error ? "text-theme-danger" : "text-theme-danger",
+                  )}
+                  aria-hidden="true"
+                >
                   *
                 </span>
               )}
