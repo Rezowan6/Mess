@@ -23,7 +23,7 @@ export const mealSessionMiddleware = async (
     throw new ApiError(400, "Valid Meal Session ID is required.");
   }
 
-  const tenantId = req.context.membership?.tenantId;
+  const tenantId = req.context?.membership?.tenantId;
 
   if (!tenantId) {
     throw new ApiError(400, "Tenant context missing.");

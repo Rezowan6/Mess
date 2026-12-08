@@ -1,4 +1,4 @@
-import { allAccess, systemOwnerAccess } from "@/helpers/permission.js";
+import { systemOwnerAccess, tenantMemberAccess } from "@/helpers/permission.js";
 import { Router } from "express";
 
 import { PlanController } from "./plan.controller.js";
@@ -11,9 +11,9 @@ router.post("/", ...systemOwnerAccess, controller.create);
 
 router.get("/", controller.getAll);
 
-router.get("/active", ...allAccess, controller.getActivePlans);
+router.get("/active", ...tenantMemberAccess, controller.getActivePlans);
 
-router.get("/:id", ...allAccess, controller.getById);
+router.get("/:id", ...tenantMemberAccess, controller.getById);
 
 router.patch("/:id", ...systemOwnerAccess, controller.update);
 

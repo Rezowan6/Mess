@@ -1,5 +1,7 @@
+import { HEADERS, MemberRole } from "@/constans/index.js";
 import { getTenantOnlyContext } from "@/helpers/getTenantOnlyContext.helper.js";
 import asyncHandler from "@/middlewares/asyncHandler.js";
+import { ApiError } from "@/utils/ApiError.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import type { Request, Response } from "express";
 import {
@@ -13,9 +15,21 @@ import {
 import { auditLogService } from "./auditLog.service.js";
 import type { IAuditLogQuery } from "./auditLog.interface.js";
 
+const getAuditTenantId = (req: Request) => {
+  if (req.user?.role === MemberRole.SYSTEM_OWNER) {
+    const tenantId = Number(req.get(HEADERS.TENANT_ID));
+    if (!Number.isSafeInteger(tenantId) || tenantId <= 0) {
+      throw new ApiError(400, "A valid tenant ID is required.");
+    }
+    return tenantId;
+  }
+
+  return getTenantOnlyContext(req).tenantId;
+};
+
 class AuditLogController {
   getAuditLogs = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantOnlyContext(req);
+    const tenantId = getAuditTenantId(req);
     const query = auditLogListQuerySchema.parse(req.query);
     const auditQuery: IAuditLogQuery = {
       tenantId,
@@ -40,7 +54,7 @@ class AuditLogController {
   });
 
   getAuditLogById = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantOnlyContext(req);
+    const tenantId = getAuditTenantId(req);
     const { id } = auditLogIdParamSchema.parse(req.params);
     const record = await auditLogService.getAuditLogById(id, { tenantId });
 
@@ -52,7 +66,7 @@ class AuditLogController {
   });
 
   getEntityAuditLogs = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantOnlyContext(req);
+    const tenantId = getAuditTenantId(req);
     const { entityType, entityId } = entityAuditParamSchema.parse(req.params);
     const pagination = entityAuditQuerySchema.parse(req.query);
     const result = await auditLogService.getEntityAuditLogs(
@@ -71,7 +85,7 @@ class AuditLogController {
   });
 
   getActorAuditLogs = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantOnlyContext(req);
+    const tenantId = getAuditTenantId(req);
     const { actorId } = actorAuditParamSchema.parse(req.params);
     const pagination = actorAuditQuerySchema.parse(req.query);
     const result = await auditLogService.getActorAuditLogs(

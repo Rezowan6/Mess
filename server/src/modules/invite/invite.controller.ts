@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 
-import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
+import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
 import asyncHandler from "@/middlewares/asyncHandler.js";
 import { getParamString } from "@/utils/index.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
@@ -8,7 +8,7 @@ import { inviteService } from "./invite.service.js";
 
 class InviteController {
   send = asyncHandler(async (req: Request, res: Response) => {
-    const context = getTenantContext(req);
+    const context = getTenantBaseContext(req);
 
     const data = await inviteService.send({
       email: req.body.email,
@@ -41,7 +41,7 @@ class InviteController {
   });
 
   cancel = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, userId } = getTenantContext(req);
+    const { tenantId, userId } = getTenantBaseContext(req);
     const id = req.body.inviteId;
 
     const data = await inviteService.cancel({

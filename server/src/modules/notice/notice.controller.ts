@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 
 import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
+import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
 import asyncHandler from "@/middlewares/asyncHandler.js";
 import { noticeService } from "./notice.service.js";
 
@@ -37,7 +38,7 @@ export class NoticeController {
   });
 
   getById = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const id = Number(req.params.id);
 
@@ -51,7 +52,7 @@ export class NoticeController {
   });
 
   update = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
     const id = Number(req.params.id);
 
     const result = await noticeService.update(id, tenantId, req.body);
@@ -64,7 +65,7 @@ export class NoticeController {
   });
 
   delete = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
     const id = Number(req.params.id);
 
     await noticeService.delete(id, tenantId);

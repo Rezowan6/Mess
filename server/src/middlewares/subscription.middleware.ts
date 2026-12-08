@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 
 import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
+import { MemberRole } from "@/constans/index.js";
 import { auth, contextMiddleware } from "@/middlewares/index.js";
 import { ApiError } from "@/utils/ApiError.js";
 
@@ -49,4 +50,20 @@ export const moduleSubscriptionAccess = (moduleKey: string) => [
   auth,
   contextMiddleware,
   moduleSubscriptionGuard(moduleKey),
+];
+
+export const moduleSubscriptionAccessWithSystemOwner = (moduleKey: string) => [
+  auth,
+  (req: Request, res: Response, next: NextFunction) => {
+    if (req.user?.role === MemberRole.SYSTEM_OWNER) {
+      return next();
+    }
+    return contextMiddleware(req, res, next);
+  },
+  (req: Request, res: Response, next: NextFunction) => {
+    if (req.user?.role === MemberRole.SYSTEM_OWNER) {
+      return next();
+    }
+    return moduleSubscriptionGuard(moduleKey)(req, res, next);
+  },
 ];

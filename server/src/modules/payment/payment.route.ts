@@ -1,7 +1,7 @@
 import { Router } from "express";
 
 import {
-  adminAndManagerAccess,
+  managementAccess,
   systemOwnerAccess,
 } from "@/helpers/permission.js";
 
@@ -16,13 +16,13 @@ const controller = new PaymentController();
  */
 
 // Create payment
-router.post("/", ...adminAndManagerAccess, controller.create);
+router.post("/", ...managementAccess, controller.create);
 
 // Verify payment
-router.post("/:id/verify", ...adminAndManagerAccess, controller.verify);
+router.post("/:id/verify", ...managementAccess, controller.verify);
 
 // Payment history
-router.get("/my-payments", ...adminAndManagerAccess, controller.getMyPayments);
+router.get("/my-payments", ...managementAccess, controller.getMyPayments);
 
 /**
  * System Owner Routes
@@ -41,11 +41,11 @@ router.get(
 );
 router.get(
   "/subscription/:subscriptionId",
-  ...adminAndManagerAccess,
+  ...managementAccess,
   controller.getBySubscription,
 );
 // Payment details
-router.get("/:id", ...adminAndManagerAccess, controller.getById);
+router.get("/:id", ...managementAccess, controller.getById);
 
 /**
  * Gateway Webhook

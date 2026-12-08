@@ -5,7 +5,7 @@ import { sendResponse } from "@/utils/sendResponse.utils.js";
 
 import { SubscriptionService } from "./subscription.service.js";
 
-import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
+import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
 import { getIdParam } from "@/helpers/getIdParam.helper.js";
 import { subscriptionAccessService } from "./subscriptionAccess.service.js";
 
@@ -17,7 +17,7 @@ export class SubscriptionController {
    * Tenant buy plan
    */
   create = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await service.create({
       tenantId,
@@ -38,7 +38,7 @@ export class SubscriptionController {
    * Get Single Subscription
    */
   getById = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await service.getById(Number(req.params.id), tenantId);
 
@@ -55,7 +55,7 @@ export class SubscriptionController {
    * Get Tenant Subscription History
    */
   getTenantSubscriptions = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await service.getTenantSubscriptions(tenantId);
 
@@ -69,7 +69,7 @@ export class SubscriptionController {
   });
 
   getAccessSnapshot = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result =
       await subscriptionAccessService.getModuleAccessSnapshot(tenantId);
@@ -85,7 +85,7 @@ export class SubscriptionController {
    * Current Active Subscription
    */
   getCurrent = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await service.getCurrentSubscription(tenantId);
 
@@ -103,8 +103,7 @@ export class SubscriptionController {
    * Payment success callback will call this
    */
   activate = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
-    const result = await service.activate(Number(req.params.id), tenantId);
+    const result = await service.activateAsSystemOwner(Number(req.params.id));
 
     sendResponse(res, {
       statusCode: 200,
@@ -116,7 +115,7 @@ export class SubscriptionController {
   });
 
   renew = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await service.createRenewal(tenantId, Number(req.params.id));
 
@@ -128,7 +127,7 @@ export class SubscriptionController {
   });
 
   changePlan = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await service.createPlanChange(
       tenantId,
@@ -147,7 +146,7 @@ export class SubscriptionController {
    * Cancel Subscription
    */
   cancel = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await service.cancel(
       getIdParam(req),

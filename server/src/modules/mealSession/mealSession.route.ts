@@ -1,18 +1,25 @@
 import {
-  allAccess,
-  managerAccess,
-  mealSessionAdminAndManagerAccess,
-  mealSessionAllAccess,
+  managementAccess,
+  managerTenantAccess,
+  tenantMemberAccess,
 } from "@/helpers/permission.js";
 import express from "express";
 import { mealSessionController } from "./mealSession.controller.js";
 
 const router = express.Router();
 
-router.post("/", ...mealSessionAdminAndManagerAccess, mealSessionController.create);
-router.get("/", ...allAccess, mealSessionController.getCurrentSession);
-router.get("/history", ...managerAccess, mealSessionController.getAll);
-router.get("/completed", ...mealSessionAllAccess, mealSessionController.getCompletedSessions);
-router.patch("/:id/close", ...managerAccess, mealSessionController.close);
+router.post("/", ...managementAccess, mealSessionController.create);
+router.get("/", ...tenantMemberAccess, mealSessionController.getCurrentSession);
+router.get("/history", ...managerTenantAccess, mealSessionController.getAll);
+router.get(
+  "/completed",
+  ...tenantMemberAccess,
+  mealSessionController.getCompletedSessions,
+);
+router.patch(
+  "/:id/close",
+  ...managerTenantAccess,
+  mealSessionController.close,
+);
 
 export default router;

@@ -2,8 +2,8 @@ import { Router } from "express";
 
 import {
   adminAndManagerAccess,
-  allAccess,
   systemOwnerAccess,
+  tenantMemberAccess,
 } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import {
@@ -19,20 +19,20 @@ const router = Router();
 
 // Tenant buy plan
 router.post("/", ...adminAndManagerAccess, controller.create);
-router.get("/access", ...allAccess, controller.getAccessSnapshot);
+router.get("/access", ...tenantMemberAccess, controller.getAccessSnapshot);
 
 // Get current active subscription
-router.get("/current", ...allAccess, controller.getCurrent);
+router.get("/current", ...tenantMemberAccess, controller.getCurrent);
 
 // Tenant subscription history
 router.get(
   "/my-subscriptions",
-  ...allAccess,
+  ...tenantMemberAccess,
   controller.getTenantSubscriptions,
 );
 
 // Get single subscription
-router.get("/:id", ...allAccess, controller.getById);
+router.get("/:id", ...tenantMemberAccess, controller.getById);
 
 // Activate subscription
 // Payment gateway callback/webhook will use this

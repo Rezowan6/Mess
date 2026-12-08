@@ -9,7 +9,10 @@ import { env } from "./configs/env.js";
 
 // internal import
 import { globalErrorHandler } from "./middlewares/globalErrorHandler.js";
-import { moduleSubscriptionAccess } from "@/middlewares/subscription.middleware.js";
+import {
+  moduleSubscriptionAccess,
+  moduleSubscriptionAccessWithSystemOwner,
+} from "@/middlewares/subscription.middleware.js";
 // router:
 import {
   auditLogRouter,
@@ -185,7 +188,7 @@ app.use(
 app.use("/api/v1/payment-methods", paymentMethodRouter);
 app.use(
   "/api/v1/audit-logs",
-  ...moduleSubscriptionAccess("auditLog"),
+  ...moduleSubscriptionAccessWithSystemOwner("auditLog"),
   auditLogRouter,
 );
 app.use(

@@ -1,4 +1,7 @@
-import { allAccess } from "@/helpers/permission.js";
+import {
+  allAccess,
+  tenantMemberAccess,
+} from "@/helpers/permission.js";
 import { uploadAvatar } from "@/middlewares/uploadAvatar.middleware.js";
 import express from "express";
 import { userController } from "../user/user.controller.js";
@@ -10,7 +13,7 @@ router.get("/", ...allAccess, myProfileController.getMyProfile);
 
 router.patch(
   "/avatar",
-  ...allAccess,
+  ...tenantMemberAccess,
   uploadAvatar.single("avatar"),
   userController.updateAvatar,
 );

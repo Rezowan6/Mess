@@ -1,4 +1,8 @@
-import { adminAndManagerAccess, allAccess, managerAccess } from "@/helpers/permission.js";
+import {
+  allAccess,
+  managerAccess,
+  mealSessionManagementAccess,
+} from "@/helpers/permission.js";
 import express from "express";
 import { mealEntryController } from "./mealEntry.controller.js";
 
@@ -8,11 +12,19 @@ router.get("/", ...allAccess, mealEntryController.getAllMembersMeal);
 
 router.get("/my", ...allAccess, mealEntryController.my);
 
-router.get("/today-meals", ...adminAndManagerAccess, mealEntryController.todayMealEntries);
+router.get(
+  "/today-meals",
+  ...mealSessionManagementAccess,
+  mealEntryController.todayMealEntries,
+);
 
 router.get("/member-summary", ...allAccess, mealEntryController.memberSummary);
 
-router.get("/members-meal-summary", ...adminAndManagerAccess, mealEntryController.getMemberMealSummary);
+router.get(
+  "/members-meal-summary",
+  ...mealSessionManagementAccess,
+  mealEntryController.getMemberMealSummary,
+);
 
 router.post("/", ...managerAccess, mealEntryController.create);
 

@@ -1,4 +1,10 @@
-import { adminAndManagerAccess, allAccess, managerAccess } from "@/helpers/permission.js";
+import {
+  allAccess,
+  managementAccess,
+  managerTenantAccess,
+  mealSessionManagementAccess,
+  tenantMemberAccess,
+} from "@/helpers/permission.js";
 import express from "express";
 import { NoticeController } from "./notice.controller.js";
 
@@ -6,14 +12,14 @@ const router = express.Router();
 
 const controller = new NoticeController();
 
-router.post("/", ...adminAndManagerAccess, controller.create);
+router.post("/", ...mealSessionManagementAccess, controller.create);
 
 router.get("/", ...allAccess, controller.getAll);
 
-router.get("/:id", ...allAccess, controller.getById);
+router.get("/:id", ...tenantMemberAccess, controller.getById);
 
-router.patch("/:id", ...managerAccess, controller.update);
+router.patch("/:id", ...managerTenantAccess, controller.update);
 
-router.delete("/:id", ...adminAndManagerAccess, controller.delete);
+router.delete("/:id", ...managementAccess, controller.delete);
 
 export default router;

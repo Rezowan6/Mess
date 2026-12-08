@@ -1,8 +1,11 @@
-import { MemberRole } from "@/constans/index.js";
+import { HEADERS, MemberRole } from "@/constans/index.js";
 import { access, MemberRoleType } from "@/middlewares/access.middleware.js";
 import { auth } from "@/middlewares/auth.middleware.js";
 import { closedMealSession } from "@/middlewares/closedMealSession.middleware.js";
+import { contextMiddleware, role } from "@/middlewares/index.js";
 import { systemOwner } from "@/middlewares/systemOwner.middleware.js";
+import type { NextFunction, Request, Response } from "express";
+import { ApiError } from "@/utils/ApiError.js";
 
 /*
  * ============================================================================
@@ -64,6 +67,17 @@ export const managementAccess = access({
   requireMealSession: false,
 });
 
+/** Tenant-level role checks for operations that do not use a meal session. */
+export const adminTenantAccess = access({
+  roles: [MemberRole.ADMIN],
+  requireMealSession: false,
+});
+
+export const managerTenantAccess = access({
+  roles: [MemberRole.MANAGER],
+  requireMealSession: false,
+});
+
 /** Meal-session scoped policies (require X-Meal-Session-ID). */
 export const mealSessionMemberAccess = access({
   roles: [...tenantMemberRoles],
@@ -109,11 +123,11 @@ export const billManagementAccess = access({
  * --------------------------------------------------------------------------
  * Read: all tenant members. Manage: manager only. Summaries: management.
  */
-export const depositReadAccess = tenantMemberAccess;
+export const depositReadAccess = mealSessionMemberAccess;
 export const depositManagementAccess = access({
   roles: [MemberRole.MANAGER],
-  requireMealSession: false,
 });
+export const depositSummaryAccess = mealSessionManagementAccess;
 
 /* --------------------------------------------------------------------------
  * Payment method policies
@@ -130,17 +144,20 @@ export const paymentMethodManagementAccess = access({
 /* --------------------------------------------------------------------------
  * Settlement-specific (closed meal session required)
  * ----------------------------------------------------------------------- */
-export const settlementManagerAccess = [...managementAccess, closedMealSession];
+export const settlementManagerAccess = [
+  ...mealSessionManagementAccess,
+  closedMealSession,
+];
 export const settlementMemberAccess = [
-  ...tenantMemberAccess,
+  ...mealSessionMemberAccess,
   closedMealSession,
 ];
 export const settlementAdminAccess = [
-  ...access({ roles: [MemberRole.ADMIN], requireMealSession: false }),
+  ...access({ roles: [MemberRole.ADMIN] }),
   closedMealSession,
 ];
 export const settlementManagementAccess = [
-  ...managementAccess,
+  ...mealSessionManagementAccess,
   closedMealSession,
 ];
 
@@ -166,10 +183,35 @@ export const allAccess = mealSessionMemberAccess;
 
 export const adminAndManagerTenantAccess = managementAccess;
 
-export const adminAndManagerSystemOwnerTenantAccess = access({
-  roles: [MemberRole.ADMIN, MemberRole.MANAGER, MemberRole.SYSTEM_OWNER],
-  requireMealSession: false,
-});
+const auditTenantContext = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  if (req.user?.role === MemberRole.SYSTEM_OWNER) {
+    const tenantId = Number(req.get(HEADERS.TENANT_ID));
+    if (!Number.isSafeInteger(tenantId) || tenantId <= 0) {
+      throw new ApiError(400, "A valid tenant ID is required.");
+    }
+    return next();
+  }
+
+  return contextMiddleware(req, res, next);
+};
+
+const auditRoleAccess = (req: Request, res: Response, next: NextFunction) => {
+  if (req.user?.role === MemberRole.SYSTEM_OWNER) {
+    return next();
+  }
+
+  return role(MemberRole.ADMIN, MemberRole.MANAGER)(req, res, next);
+};
+
+export const adminAndManagerSystemOwnerTenantAccess = [
+  auth,
+  auditTenantContext,
+  auditRoleAccess,
+];
 
 export const allTenantAccess = tenantMemberAccess;
 

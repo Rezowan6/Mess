@@ -1,9 +1,8 @@
 import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
-import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
 import asyncHandler from "@/middlewares/asyncHandler.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
 import { mealSessionService } from "./mealSession.service.js";
 
 class MealSessionController {
@@ -20,7 +19,7 @@ class MealSessionController {
   });
 
   getCurrentSession = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const session = await mealSessionService.getCurrentSession(tenantId);
 
@@ -32,7 +31,7 @@ class MealSessionController {
   });
 
   getAll = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const session = await mealSessionService.getAll(tenantId);
 
@@ -56,7 +55,7 @@ class MealSessionController {
   });
 
   close = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, userId } = getTenantContext(req);
+    const { tenantId, userId } = getTenantBaseContext(req);
 
     const sessionId = Number(req.params.id);
 

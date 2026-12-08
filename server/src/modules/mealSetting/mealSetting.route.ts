@@ -1,14 +1,17 @@
 import express from "express";
 
-import { adminAndManagerAccess, allAccess } from "@/helpers/permission.js";
+import {
+  managementAccess,
+  tenantMemberAccess,
+} from "@/helpers/permission.js";
 import { mealSettingController } from "./mealSetting.controller.js";
 
 const router = express.Router();
 
-router.post("/", ...adminAndManagerAccess, mealSettingController.create);
+router.post("/", ...managementAccess, mealSettingController.create);
 
-router.get("/", ...allAccess, mealSettingController.getMySetting);
+router.get("/", ...tenantMemberAccess, mealSettingController.getMySetting);
 
-router.patch("/", ...adminAndManagerAccess, mealSettingController.update);
+router.patch("/", ...managementAccess, mealSettingController.update);
 
 export default router;

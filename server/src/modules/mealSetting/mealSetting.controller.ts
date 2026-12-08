@@ -1,11 +1,11 @@
-import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
+import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
 import asyncHandler from "@/middlewares/asyncHandler.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import { mealSettingService } from "./mealSetting.service.js";
 
 export class MealSettingController {
   create = asyncHandler(async (req, res) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await mealSettingService.create({
       tenantId,
@@ -20,7 +20,7 @@ export class MealSettingController {
   });
 
   getMySetting = asyncHandler(async (req, res) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await mealSettingService.getMySetting(tenantId);
 
@@ -32,7 +32,7 @@ export class MealSettingController {
   });
 
   update = asyncHandler(async (req, res) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await mealSettingService.update(tenantId, req.body);
 

@@ -40,7 +40,7 @@ export interface IUpdateRolePayload {
   id: number;
   role: MemberShipRole;
   tenantId: number;
-  mealSessionId: number;
+  mealSessionId: number | null;
   userId: number;
   currentMembershipId: number;
   currentRole: string;

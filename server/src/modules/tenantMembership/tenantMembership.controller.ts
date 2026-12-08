@@ -1,4 +1,4 @@
-import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
+import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
 import { asyncHandler } from "@/middlewares/index.js";
 import { getPaginationQuery } from "@/utils/pagination.util.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
@@ -7,7 +7,7 @@ import { membershipService } from "./tenantMembership.service.js";
 
 export class TenantMembershipController {
   getMembers = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const query = getPaginationQuery(req);
 
@@ -22,7 +22,7 @@ export class TenantMembershipController {
   });
 
   getAllMembers = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const search =
       typeof req.query.search === "string"
@@ -42,10 +42,9 @@ export class TenantMembershipController {
     const {
       tenantId,
       membershipId,
-      mealSessionId,
       role: currentRole,
       userId,
-    } = getTenantContext(req);
+    } = getTenantBaseContext(req);
 
     const id = Number(req.params.id);
     const { role } = req.body;
@@ -54,7 +53,7 @@ export class TenantMembershipController {
       tenantId,
       currentMembershipId: membershipId,
       currentRole,
-      mealSessionId,
+      mealSessionId: null,
       userId,
       id,
       role,
@@ -68,7 +67,7 @@ export class TenantMembershipController {
   });
 
   deleteMember = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, membershipId, role } = getTenantContext(req);
+    const { tenantId, membershipId, role } = getTenantBaseContext(req);
     const targetMembershipId = Number(req.params.id);
 
     await membershipService.deleteMember({

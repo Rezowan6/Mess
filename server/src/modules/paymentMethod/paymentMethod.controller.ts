@@ -1,5 +1,5 @@
 import { getIdParam } from "@/helpers/getIdParam.helper.js";
-import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
+import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
 import asyncHandler from "@/middlewares/asyncHandler.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 import type { Request, Response } from "express";
@@ -7,7 +7,7 @@ import { paymentMethodService } from "./paymentMethod.service.js";
 
 class PaymentMethodController {
   create = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, userId } = getTenantContext(req);
+    const { tenantId, userId } = getTenantBaseContext(req);
 
     const paymentMethod = await paymentMethodService.createPaymentMethod({
       ...req.body,
@@ -23,7 +23,7 @@ class PaymentMethodController {
   });
 
   getAll = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, userId } = getTenantContext(req);
+    const { tenantId, userId } = getTenantBaseContext(req);
 
     const paymentMethods = await paymentMethodService.getPaymentMethods(
       tenantId,
@@ -38,7 +38,7 @@ class PaymentMethodController {
   });
 
   update = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, userId } = getTenantContext(req);
+    const { tenantId, userId } = getTenantBaseContext(req);
     const id = getIdParam(req);
 
     const paymentMethod = await paymentMethodService.updatePaymentMethod(
@@ -56,7 +56,7 @@ class PaymentMethodController {
   });
 
   delete = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId, userId } = getTenantContext(req);
+    const { tenantId, userId } = getTenantBaseContext(req);
     const id = getIdParam(req);
 
     await paymentMethodService.deletePaymentMethod(id, tenantId, userId);

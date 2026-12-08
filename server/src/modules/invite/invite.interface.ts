@@ -1,4 +1,4 @@
-import { IGetTenantContentRes } from "@/types/requestContext.js";
+import type { IGetTenantContentRes } from "@/types/requestContext.js";
 
 export const InviteStatus = {
   PENDING: "pending",
@@ -14,7 +14,7 @@ export type InviteStatusType = (typeof InviteStatus)[keyof typeof InviteStatus];
 
 export interface ISendInvitePayload {
   email: string;
-  context: IGetTenantContentRes;
+  context: Pick<IGetTenantContentRes, "tenantId" | "userId">;
 }
 
 export interface ISendInviteEmailPayload {

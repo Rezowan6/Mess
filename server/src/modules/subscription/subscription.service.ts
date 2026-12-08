@@ -111,6 +111,16 @@ export class SubscriptionService {
     return this.getById(subscription.id, tenantId);
   }
 
+  async activateAsSystemOwner(subscriptionId: number): Promise<Subscription> {
+    const subscription = await subscriptionRepository.findById(subscriptionId);
+
+    if (!subscription) {
+      throw new ApiError(404, "Subscription not found.");
+    }
+
+    return this.activate(subscription.id, subscription.tenantId);
+  }
+
   async createRenewal(
     tenantId: number,
     subscriptionId: number,

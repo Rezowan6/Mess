@@ -1,9 +1,9 @@
 import express from "express";
 
 import {
-  adminAndManagerAccess,
   depositManagementAccess,
   depositReadAccess,
+  depositSummaryAccess,
 } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import { depositController } from "./deposit.controller.js";
@@ -28,11 +28,11 @@ router.post(
 
 router.get(
   "/member-summary",
-  ...adminAndManagerAccess,
+  ...depositSummaryAccess,
   depositController.getMemberDepositSummary,
 );
 
-router.get("/summary", ...adminAndManagerAccess, depositController.summary);
+router.get("/summary", ...depositSummaryAccess, depositController.summary);
 
 router.get(
   "/member/:memberId",

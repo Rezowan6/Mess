@@ -7,7 +7,7 @@ export type MemberShipRole = MemberRoleType;
 
 export const role = (...roles: MemberShipRole[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
-    if (!req.context.membership) {
+    if (!req.context?.membership) {
       throw new ApiError(401, "Membership not found.");
     }
 

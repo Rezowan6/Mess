@@ -3,7 +3,7 @@ import { Request, Response } from "express";
 import asyncHandler from "@/middlewares/asyncHandler.js";
 import { sendResponse } from "@/utils/sendResponse.utils.js";
 
-import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
+import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
 
 import { ApiError } from "@/utils/ApiError.js";
 import { PaymentService } from "./payment.service.js";
@@ -13,7 +13,7 @@ const service = new PaymentService();
 
 export class PaymentController {
   create = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const idempotencyKey = req.get("Idempotency-Key")?.trim();
 
@@ -56,7 +56,7 @@ export class PaymentController {
   });
 
   verify = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
     const paymentId = Number(req.params.id);
 
     if (!Number.isInteger(paymentId) || paymentId <= 0) {
@@ -73,7 +73,7 @@ export class PaymentController {
   });
 
   getMyPayments = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await service.getMyPayments(tenantId);
 
@@ -85,7 +85,7 @@ export class PaymentController {
   });
 
   getById = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
     const result = await service.getById(Number(req.params.id), tenantId);
 
     sendResponse(res, {
@@ -96,7 +96,7 @@ export class PaymentController {
   });
 
   getBySubscription = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantContext(req);
+    const { tenantId } = getTenantBaseContext(req);
 
     const result = await service.getPaymentsBySubscription(
       Number(req.params.subscriptionId),

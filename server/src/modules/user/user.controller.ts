@@ -1,4 +1,4 @@
-import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
+import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
 import asyncHandler from "@/middlewares/asyncHandler.js";
 import { ApiError } from "@/utils/ApiError.js";
 import { deleteImage, uploadImage } from "@/utils/cloudinary.util.js";
@@ -9,7 +9,7 @@ import { userService } from "./user.service.js";
 
 class UserController {
   updateAvatar = asyncHandler(async (req: Request, res: Response) => {
-    const { userId, tenantId } = getTenantContext(req);
+    const { userId, tenantId } = getTenantBaseContext(req);
 
     if (!req.file) {
       throw new ApiError(400, "Avatar image is required");
