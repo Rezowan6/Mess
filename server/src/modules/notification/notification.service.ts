@@ -142,6 +142,7 @@ class NotificationService {
         transaction: transaction ?? null,
       });
     } catch (error) {
+      if (transaction) throw error;
       logger.error(
         { error, tenantId, mealSessionId, notificationType: type },
         "Failed to enqueue tenant notification fan-out",

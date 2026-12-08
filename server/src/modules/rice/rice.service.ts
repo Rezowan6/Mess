@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import sequelize from "@/configs/db.js";
 import {
   RealtimeAction,
@@ -84,6 +85,7 @@ class RiceService {
     );
 
     const transaction = await sequelize.transaction();
+    let committed = false;
 
     try {
       const rice = await riceRepository.createRice(
@@ -125,7 +127,19 @@ class RiceService {
         transaction,
       });
 
+      await notificationService.notifyActiveMembers({
+        eventKey: `rice:${rice.id}:created`,
+        tenantId,
+        mealSessionId,
+        createdBy: rice.createdBy,
+        title: "Rice Added",
+        message: `${Number(quantity)} kg rice has been added. Total amount: ৳ ${totalAmount.toFixed(2)}.`,
+        type: Notification.RICE_ADDED,
+        transaction,
+      });
+
       await transaction.commit();
+      committed = true;
 
       socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
         resource: RealtimeResource.RICE,
@@ -143,18 +157,9 @@ class RiceService {
         });
       }
 
-      await notificationService.notifyActiveMembers({
-        tenantId,
-        mealSessionId,
-        createdBy: rice.createdBy,
-        title: "Rice Added",
-        message: `${Number(quantity)} kg rice has been added. Total amount: ৳ ${totalAmount.toFixed(2)}.`,
-        type: Notification.RICE_ADDED,
-      });
-
       return rice;
     } catch (error) {
-      await transaction.rollback();
+      if (!committed) await transaction.rollback();
       throw error;
     }
   }
@@ -331,6 +336,27 @@ class RiceService {
         id,
         transaction,
       });
+
+      const updatedRice = await riceRepository.getRiceById(
+        tenantId,
+        mealSessionId,
+        id,
+        transaction,
+      );
+      if (!updatedRice) {
+        throw new ApiError(404, "Rice purchase not found.");
+      }
+
+      await notificationService.notifyActiveMembers({
+        eventKey: `rice:${id}:updated:${updatedRice.updatedAt.toISOString()}`,
+        tenantId,
+        mealSessionId,
+        createdBy: rice.createdBy,
+        title: "Rice Updated",
+        message: `Rice purchase has been updated. New quantity: ${quantity} kg, total amount: ৳ ${totalAmount.toFixed(2)}.`,
+        type: Notification.RICE_UPDATED,
+        transaction,
+      });
     });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
@@ -338,15 +364,6 @@ class RiceService {
       action: RealtimeAction.UPDATED,
       tenantId,
       mealSessionId,
-    });
-
-    await notificationService.notifyActiveMembers({
-      tenantId,
-      mealSessionId,
-      createdBy: rice.createdBy,
-      title: "Rice Updated",
-      message: `Rice purchase has been updated. New quantity: ${quantity} kg, total amount: ৳ ${totalAmount.toFixed(2)}.`,
-      type: Notification.RICE_UPDATED,
     });
 
     return null;
@@ -367,35 +384,39 @@ class RiceService {
       id,
     );
 
-    const payments = await ricePaymentRepository.getAllRicePayments(
-      tenantId,
-      mealSessionId,
-      id,
-    );
-
-    if (payments.length > 0) {
-      throw new ApiError(
-        400,
-        "Rice purchase cannot be deleted because payment records exist.",
+    await sequelize.transaction(async (transaction) => {
+      const payments = await ricePaymentRepository.getAllRicePayments(
+        tenantId,
+        mealSessionId,
+        id,
+        transaction,
       );
-    }
 
-    await riceRepository.deleteRice(tenantId, mealSessionId, id);
+      if (payments.length > 0) {
+        throw new ApiError(
+          400,
+          "Rice purchase cannot be deleted because payment records exist.",
+        );
+      }
+
+      await riceRepository.deleteRice(tenantId, mealSessionId, id, transaction);
+      await notificationService.notifyActiveMembers({
+        eventKey: `rice:${id}:deleted`,
+        tenantId,
+        mealSessionId,
+        createdBy: rice.createdBy,
+        title: "Rice Deleted",
+        message: "A rice purchase record has been deleted.",
+        type: Notification.RICE_DELETED,
+        transaction,
+      });
+    });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
       resource: RealtimeResource.RICE,
       action: RealtimeAction.DELETED,
       tenantId,
       mealSessionId,
-    });
-
-    await notificationService.notifyActiveMembers({
-      tenantId,
-      mealSessionId,
-      createdBy: rice.createdBy,
-      title: "Rice Deleted",
-      message: "A rice purchase record has been deleted.",
-      type: Notification.RICE_DELETED,
     });
 
     return null;
@@ -514,8 +535,9 @@ class RiceService {
         throw new ApiError(400, "There is no outstanding rice due to settle.");
       }
 
+      const paymentIds: number[] = [];
       for (const due of dues) {
-        await ricePaymentRepository.createRicePayment(
+        const payment = await ricePaymentRepository.createRicePayment(
           {
             tenantId,
             mealSessionId,
@@ -528,6 +550,7 @@ class RiceService {
           },
           transaction,
         );
+        paymentIds.push(payment.id);
 
         const paymentStatus = await this.recalculatePaymentStatus({
           tenantId,
@@ -545,11 +568,27 @@ class RiceService {
         }
       }
 
+      const paymentIdsHash = createHash("sha256")
+        .update(paymentIds.sort((a, b) => a - b).join(","))
+        .digest("hex");
+      const totalSettledAmount = this.roundMoney(
+        dues.reduce((sum, item) => sum + item.amount, 0),
+      );
+
+      await notificationService.notifyActiveMembers({
+        eventKey: `rice:settlement:${paymentIdsHash}`,
+        tenantId,
+        mealSessionId,
+        createdBy,
+        title: "Rice Due Settled",
+        message: `${dues.length} rice purchase(s) have been settled. Total paid: ৳ ${totalSettledAmount.toFixed(2)}.`,
+        type: Notification.RICE_DUE_SETTLED,
+        transaction,
+      });
+
       return {
         settledCount: dues.length,
-        totalSettledAmount: this.roundMoney(
-          dues.reduce((sum, item) => sum + item.amount, 0),
-        ),
+        totalSettledAmount,
         paymentMethod,
         paymentDate: settledAt,
         riceIds: dues.map((item) => item.riceId),
@@ -569,15 +608,6 @@ class RiceService {
       action: RealtimeAction.UPDATED,
       tenantId,
       mealSessionId,
-    });
-
-    await notificationService.notifyActiveMembers({
-      tenantId,
-      mealSessionId,
-      createdBy,
-      title: "Rice Due Settled",
-      message: `${result.settledCount} rice purchase(s) have been settled. Total paid: ৳ ${result.totalSettledAmount.toFixed(2)}.`,
-      type: Notification.RICE_DUE_SETTLED,
     });
 
     return result;

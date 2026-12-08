@@ -15,10 +15,7 @@ import {
   startMealNotificationRealtimeWorker,
   stopMealNotificationRealtimeWorker,
 } from "./jobs/mealRequest/mealNotificationOutbox.worker.js";
-import {
-  startNotificationOutboxRealtimeWorker,
-  stopNotificationOutboxWorkers,
-} from "./jobs/notification/notificationOutbox.worker.js";
+import { startNotificationOutboxRealtimeWorker } from "./jobs/notification/notificationOutbox.worker.js";
 
 const PORT = env.PORT || 4000;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -89,7 +86,6 @@ const shutdown = async (signal: string): Promise<void> => {
       stopAllJobs(),
       stopMealRequestRealtimeRelay(),
       stopMealNotificationRealtimeWorker(),
-      stopNotificationOutboxWorkers(),
     ]);
 
     await closeSocket();

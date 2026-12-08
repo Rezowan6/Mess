@@ -22,12 +22,16 @@ class RicePaymentRepository extends BaseRepository<RicePayment> {
     mealSessionId: number,
     riceId: number,
     id: number,
+    transaction?: Transaction | null,
   ): Promise<RicePayment | null> {
-    return this.findOne({
-      id,
-      tenantId,
-      mealSessionId,
-      riceId,
+    return this.findOneWithOptions({
+      where: {
+        id,
+        tenantId,
+        mealSessionId,
+        riceId,
+      },
+      ...(transaction ? { transaction } : {}),
     });
   }
 
@@ -35,6 +39,7 @@ class RicePaymentRepository extends BaseRepository<RicePayment> {
     tenantId: number,
     mealSessionId: number,
     riceId: number,
+    transaction?: Transaction | null,
   ): Promise<RicePayment[]> {
     return this.findAll({
       where: {
@@ -43,6 +48,7 @@ class RicePaymentRepository extends BaseRepository<RicePayment> {
         riceId,
       },
       order: [["createdAt", "DESC"]],
+      ...(transaction ? { transaction } : {}),
     });
   }
 

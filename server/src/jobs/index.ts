@@ -49,7 +49,11 @@ import {
   startNotificationOutboxFanoutWorker,
   startNotificationOutboxPersistenceWorker,
   startNotificationOutboxPushWorker,
+  stopNotificationOutboxWorkers,
 } from "./notification/notificationOutbox.worker.js";
+import {
+  closeNotificationPushRateLimiter,
+} from "../modules/notification/notificationPushRateLimiter.js";
 
 export const startAllJobs = (): void => {
   startMealRequestJob();
@@ -82,6 +86,7 @@ export const stopAllJobs = async (): Promise<void> => {
     stopMealRequestGenerationWorker(),
     stopMealNotificationPersistenceWorker(),
     stopMealNotificationPushWorker(),
+    stopNotificationOutboxWorkers(),
     stopDeleteUnverifiedUsersJob(),
     stopDeleteExpiredRefreshTokensJob(),
     stopDeleteExpiredCurrentBillsJob(),
@@ -91,4 +96,5 @@ export const stopAllJobs = async (): Promise<void> => {
 
     stopExpireSubscriptionsJob(),
   ]);
+  await closeNotificationPushRateLimiter();
 };

@@ -4,7 +4,7 @@ import { getRangeTime } from "@/helpers/getRangeTime.helper.js";
 import { Expenses } from "@/models/index.js";
 import { IPaginationQuery } from "@/types/pagination.interface.js";
 import { getSearchQuery } from "@/utils/string.util.js";
-import { Op, col, fn } from "sequelize";
+import { Op, col, fn, Transaction } from "sequelize";
 
 class ExpensesRepository extends BaseRepository<Expenses> {
   constructor() {
@@ -15,10 +15,12 @@ class ExpensesRepository extends BaseRepository<Expenses> {
     tenantId,
     expenseDate,
     mealSessionId,
+    transaction,
   }: {
     tenantId: number;
     expenseDate: Date;
     mealSessionId: number;
+    transaction?: Transaction | null;
   }) {
     const { start, end } = getRangeTime(expenseDate);
 
@@ -28,6 +30,7 @@ class ExpensesRepository extends BaseRepository<Expenses> {
         mealSessionId,
         expenseDate: { [Op.between]: [start, end] },
       },
+      ...(transaction ? { transaction } : {}),
     });
   }
 
@@ -60,7 +63,12 @@ class ExpensesRepository extends BaseRepository<Expenses> {
     );
   }
 
-  async getById(id: number, tenantId: number, mealSessionId: number) {
+  async getById(
+    id: number,
+    tenantId: number,
+    mealSessionId: number,
+    transaction?: Transaction | null,
+  ) {
     return this.findOneWithOptions({
       where: {
         id,
@@ -78,6 +86,7 @@ class ExpensesRepository extends BaseRepository<Expenses> {
           attributes: ["id", "month", "year", "status"],
         },
       ],
+      ...(transaction ? { transaction } : {}),
     });
   }
 

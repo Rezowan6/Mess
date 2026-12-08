@@ -11,7 +11,7 @@
     "migrate:undo": "sequelize-cli db:migrate:undo --config src/database/config/config.cjs --migrations-path src/database/migrations",
     "migrate:undo:all": "sequelize-cli db:migrate:undo:all --config src/database/config/config.cjs --migrations-path src/database/migrations",
     "seed": "node dist/database/seeder.js",
-    "test": "node --import tsx --test tests/settlement.policy.test.ts tests/mealRequestApprovalJob.progress.test.ts tests/mealEntry.generator.test.ts tests/mealRequestGenerationJob.logic.test.ts tests/mealRequest.scheduler.test.ts tests/mealRequestNotification.logic.test.ts tests/mealPlanning.repository.test.ts tests/settlement.policy.test.ts tests/settlementAttempt.service.test.ts tests/settlementConfirmation.service.test.ts tests/settlementDispute.service.test.ts tests/settlementSummary.service.test.ts tests/settlementConcurrency.test.ts tests/settlementTransaction.test.ts tests/settlementRealtime.payload.test.ts",
+    "test": "node --import tsx --test tests/notification.service.test.ts tests/settlement.policy.test.ts tests/mealRequestApprovalJob.progress.test.ts tests/mealEntry.generator.test.ts tests/mealRequestGenerationJob.logic.test.ts tests/mealRequest.scheduler.test.ts tests/mealRequestNotification.logic.test.ts tests/mealPlanning.repository.test.ts tests/settlement.policy.test.ts tests/settlementAttempt.service.test.ts tests/settlementConfirmation.service.test.ts tests/settlementDispute.service.test.ts tests/settlementSummary.service.test.ts tests/settlementConcurrency.test.ts tests/settlementTransaction.test.ts tests/settlementRealtime.payload.test.ts",
     "test:integration": "node --import tsx --test tests/integration/settlement.mysql.integration.test.ts"
   },
   "keywords": [],

@@ -57,6 +57,7 @@ class RicePaymentService {
     });
 
     const transaction = await sequelize.transaction();
+    let committed = false;
 
     try {
       const payment = await ricePaymentRepository.createRicePayment(
@@ -80,7 +81,19 @@ class RicePaymentService {
         transaction,
       });
 
+      await notificationService.notifyActiveMembers({
+        eventKey: `rice-payment:${payment.id}:created`,
+        tenantId,
+        mealSessionId,
+        createdBy,
+        title: "Rice Payment Added",
+        message: `A rice payment of ৳ ${Number(amount).toFixed(2)} has been added.`,
+        type: Notification.RICE_PAYMENT_ADDED,
+        transaction,
+      });
+
       await transaction.commit();
+      committed = true;
 
       socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
         resource: RealtimeResource.RICE_PAYMENT,
@@ -96,18 +109,9 @@ class RicePaymentService {
         mealSessionId,
       });
 
-      await notificationService.notifyActiveMembers({
-        tenantId,
-        mealSessionId,
-        createdBy,
-        title: "Rice Payment Added",
-        message: `A rice payment of ৳ ${Number(amount).toFixed(2)} has been added.`,
-        type: Notification.RICE_PAYMENT_ADDED,
-      });
-
       return payment;
     } catch (error) {
-      await transaction.rollback();
+      if (!committed) await transaction.rollback();
       throw error;
     }
   }
@@ -244,6 +248,28 @@ class RicePaymentService {
         id: riceId,
         transaction,
       });
+
+      const updatedPayment = await ricePaymentRepository.getRicePaymentById(
+        tenantId,
+        mealSessionId,
+        riceId,
+        id,
+        transaction,
+      );
+      if (!updatedPayment) {
+        throw new ApiError(404, "Rice payment not found.");
+      }
+
+      await notificationService.notifyActiveMembers({
+        eventKey: `rice-payment:${id}:updated:${updatedPayment.updatedAt.toISOString()}`,
+        tenantId,
+        mealSessionId,
+        createdBy,
+        title: "Rice Payment Updated",
+        message: `Rice payment amount has been updated from ৳ ${Number(payment.amount).toFixed(2)} to ৳ ${amount.toFixed(2)}.`,
+        type: Notification.RICE_PAYMENT_UPDATED,
+        transaction,
+      });
     });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
@@ -258,15 +284,6 @@ class RicePaymentService {
       action: RealtimeAction.UPDATED,
       tenantId,
       mealSessionId,
-    });
-
-    await notificationService.notifyActiveMembers({
-      tenantId,
-      mealSessionId,
-      createdBy,
-      title: "Rice Payment Updated",
-      message: `Rice payment amount has been updated from ৳ ${Number(payment.amount).toFixed(2)} to ৳ ${amount.toFixed(2)}.`,
-      type: Notification.RICE_PAYMENT_UPDATED,
     });
 
     return null;
@@ -307,6 +324,17 @@ class RicePaymentService {
         id: riceId,
         transaction,
       });
+
+      await notificationService.notifyActiveMembers({
+        eventKey: `rice-payment:${id}:deleted`,
+        tenantId,
+        mealSessionId,
+        createdBy,
+        title: "Rice Payment Deleted",
+        message: `A rice payment of ৳ ${Number(payment.amount).toFixed(2)} has been deleted.`,
+        type: Notification.RICE_PAYMENT_DELETED,
+        transaction,
+      });
     });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
@@ -321,15 +349,6 @@ class RicePaymentService {
       action: RealtimeAction.UPDATED,
       tenantId,
       mealSessionId,
-    });
-
-    await notificationService.notifyActiveMembers({
-      tenantId,
-      mealSessionId,
-      createdBy,
-      title: "Rice Payment Deleted",
-      message: `A rice payment of ৳ ${Number(payment.amount).toFixed(2)} has been deleted.`,
-      type: Notification.RICE_PAYMENT_DELETED,
     });
 
     return null;

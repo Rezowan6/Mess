@@ -41,16 +41,18 @@ reconnect, covering missed emissions while disconnected.
   `MEAL_NOTIFICATION_MAX_ATTEMPTS`, `MEAL_NOTIFICATION_LOCK_SECONDS`, and
   `MEAL_NOTIFICATION_POLL_INTERVAL_MS` control bounded work, retries, locks,
   and polling. Polling is rounded up to whole seconds by the cron scheduler;
-  push rate is enforced per worker process, so deployments with multiple worker
-  processes multiply the aggregate provider rate.
+  when `SOCKET_REDIS_URL` is configured, push rate is coordinated across
+  processes through Redis; without Redis, the limit is process-local and
+  multiple worker processes multiply the aggregate provider rate.
 - Push failures retry independently and never roll back meal approval or the
   persisted notification. Expired subscriptions are removed by the existing
   push service. Push payloads include the persisted notification ID so the
   service worker can reuse a stable notification tag on retries.
 - Configure `SOCKET_REDIS_URL` on every API instance when horizontally
   scaling Socket.IO. Without it, Socket.IO uses its in-memory adapter and
-  broadcasts only reach clients connected to that instance. Redis is not
-  needed for a single API instance.
+  broadcasts only reach clients connected to that instance. The same Redis
+  URL enables a shared push-rate limiter and should be configured on every
+  worker instance too. Redis is not needed for a single-instance deployment.
 - Workers use `SKIP LOCKED`; startup rejects database versions older than
   MySQL 8.0 or MariaDB 10.6. Verify the production database version and Redis
   availability before enabling multiple API/worker replicas.

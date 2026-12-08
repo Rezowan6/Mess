@@ -13,28 +13,51 @@ import { CreateExpensesDto, UpdateExpenseDto } from "./expenses.interface.js";
 import { expensesRepository } from "./expenses.repository.js";
 import { notificationService } from "../notification/notification.service.js";
 import { Notification } from "../notification/notification.interface.js";
+import sequelize from "@/configs/db.js";
 
 class ExpensesService {
   async create(data: CreateExpensesDto) {
     const { tenantId, expenseDate, mealSessionId, createdBy } = data;
 
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
-    const count = await expensesRepository.todayExpensesCount({
-      tenantId,
-      expenseDate,
-      mealSessionId,
-    });
-
-    if (count >= 3) {
-      throw new ApiError(
-        409,
-        `Maximum ${count} expenses can be created for this day.`,
+    const result = await sequelize.transaction(async (transaction) => {
+      await mealSessionRepository.ensureSessionOpen(
+        tenantId,
+        mealSessionId,
+        transaction,
+        { lock: true },
       );
-    }
 
-    const result = await expensesRepository.create({
-      ...data,
+      const count = await expensesRepository.todayExpensesCount({
+        tenantId,
+        expenseDate,
+        mealSessionId,
+        transaction,
+      });
+
+      if (count >= 3) {
+        throw new ApiError(
+          409,
+          `Maximum ${count} expenses can be created for this day.`,
+        );
+      }
+
+      const expense = await expensesRepository.createWithOptions(
+        { ...data },
+        { transaction },
+      );
+
+      await notificationService.notifyActiveMembers({
+        eventKey: `expense:${expense.id}:created`,
+        tenantId,
+        mealSessionId,
+        createdBy,
+        title: "Expense Added",
+        message: `A new expense of ৳ ${Number(data.amount).toFixed(2)} has been added.`,
+        type: Notification.EXPENSE_ADDED,
+        transaction,
+      });
+
+      return expense;
     });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
@@ -42,15 +65,6 @@ class ExpensesService {
       action: RealtimeAction.CREATED,
       tenantId,
       mealSessionId,
-    });
-
-    await notificationService.notifyActiveMembers({
-      tenantId,
-      mealSessionId,
-      createdBy,
-      title: "Expense Added",
-      message: `A new expense of ৳ ${Number(data.amount).toFixed(2)} has been added.`,
-      type: Notification.EXPENSE_ADDED,
     });
 
     return result;
@@ -112,44 +126,67 @@ class ExpensesService {
     mealSessionId: number;
     data: UpdateExpenseDto;
   }) {
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-
-    const expense = await expensesRepository.getById(
-      id,
-      tenantId,
-      mealSessionId,
-    );
-
-    if (!expense) {
-      throw new ApiError(404, "Expense not found.");
-    }
-
-    if (data.amount !== undefined && data.amount <= 0) {
-      throw new ApiError(400, "Amount must be greater than zero.");
-    }
-
-    if (!isWithinHours(expense.createdAt, 24)) {
-      throw new ApiError(
-        409,
-        "This expense can only be updated within 24 hours of creation.",
+    await sequelize.transaction(async (transaction) => {
+      await mealSessionRepository.ensureSessionOpen(
+        tenantId,
+        mealSessionId,
+        transaction,
+        { lock: true },
       );
-    }
-    await expensesRepository.update({ id, tenantId, mealSessionId }, data);
+
+      const expense = await expensesRepository.getById(
+        id,
+        tenantId,
+        mealSessionId,
+        transaction,
+      );
+
+      if (!expense) {
+        throw new ApiError(404, "Expense not found.");
+      }
+
+      if (data.amount !== undefined && data.amount <= 0) {
+        throw new ApiError(400, "Amount must be greater than zero.");
+      }
+
+      if (!isWithinHours(expense.createdAt, 24)) {
+        throw new ApiError(
+          409,
+          "This expense can only be updated within 24 hours of creation.",
+        );
+      }
+      await expensesRepository.update(
+        { id, tenantId, mealSessionId },
+        data,
+        { transaction },
+      );
+      const updatedExpense = await expensesRepository.getById(
+        id,
+        tenantId,
+        mealSessionId,
+        transaction,
+      );
+      if (!updatedExpense) {
+        throw new ApiError(404, "Expense not found.");
+      }
+
+      await notificationService.notifyActiveMembers({
+        eventKey: `expense:${id}:updated:${updatedExpense.updatedAt.toISOString()}`,
+        tenantId,
+        mealSessionId,
+        createdBy,
+        title: "Expense Updated",
+        message: `Your expense amount has been updated from ৳ ${Number(expense.amount).toFixed(2)} to ৳ ${Number(data.amount ?? expense.amount).toFixed(2)}.`,
+        type: Notification.EXPENSE_UPDATED,
+        transaction,
+      });
+    });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
       resource: RealtimeResource.EXPENSE,
       action: RealtimeAction.UPDATED,
       tenantId,
       mealSessionId,
-    });
-
-    await notificationService.notifyActiveMembers({
-      tenantId,
-      mealSessionId,
-      createdBy,
-      title: "Expense Updated",
-      message: `Your expense amount has been updated from ৳ ${Number(expense.amount).toFixed(2)} to ৳ ${Number(data.amount ?? expense.amount).toFixed(2)}.`,
-      type: Notification.EXPENSE_UPDATED,
     });
 
     return null;
@@ -166,40 +203,52 @@ class ExpensesService {
     createdBy: number;
     mealSessionId: number;
   }) {
-    await mealSessionRepository.ensureSessionOpen(tenantId, mealSessionId);
-    const expense = await expensesRepository.getById(
-      id,
-      tenantId,
-      mealSessionId,
-    );
-
-    if (!expense) {
-      throw new ApiError(404, "Expense not found.");
-    }
-
-    if (!isWithinHours(expense.createdAt, 24)) {
-      throw new ApiError(
-        409,
-        "This expense can no longer be deleted because the 24-hour deletion period has expired.",
+    await sequelize.transaction(async (transaction) => {
+      await mealSessionRepository.ensureSessionOpen(
+        tenantId,
+        mealSessionId,
+        transaction,
+        { lock: true },
       );
-    }
+      const expense = await expensesRepository.getById(
+        id,
+        tenantId,
+        mealSessionId,
+        transaction,
+      );
 
-    await expensesRepository.delete({ id, tenantId, mealSessionId });
+      if (!expense) {
+        throw new ApiError(404, "Expense not found.");
+      }
+
+      if (!isWithinHours(expense.createdAt, 24)) {
+        throw new ApiError(
+          409,
+          "This expense can no longer be deleted because the 24-hour deletion period has expired.",
+        );
+      }
+
+      await expensesRepository.delete(
+        { id, tenantId, mealSessionId },
+        { transaction },
+      );
+      await notificationService.notifyActiveMembers({
+        eventKey: `expense:${id}:deleted`,
+        tenantId,
+        mealSessionId,
+        createdBy,
+        title: "Expense Deleted",
+        message: `An expense of ৳ ${Number(expense.amount).toFixed(2)} has been deleted.`,
+        type: Notification.EXPENSE_DELETED,
+        transaction,
+      });
+    });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
       resource: RealtimeResource.EXPENSE,
       action: RealtimeAction.DELETED,
       tenantId,
       mealSessionId,
-    });
-
-    await notificationService.notifyActiveMembers({
-      tenantId,
-      mealSessionId,
-      createdBy,
-      title: "Expense Deleted",
-      message: `An expense of ৳ ${Number(expense.amount).toFixed(2)} has been deleted.`,
-      type: Notification.EXPENSE_DELETED,
     });
 
     return null;

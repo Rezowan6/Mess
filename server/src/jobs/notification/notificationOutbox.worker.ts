@@ -812,46 +812,106 @@ const processPersistenceBatch = async (): Promise<void> => {
   }
 };
 
+type ChannelLeaseGuard = {
+  assertOwned: () => Promise<void>;
+  markCompleted: (eventId: number) => void;
+  stop: () => Promise<void>;
+};
+
 const renewChannelLease = (
   stage: "realtime" | "push",
   events: NotificationOutbox[],
   workerId: string,
-): (() => Promise<void>) => {
-  const ids = events.map((event) => event.id);
+): ChannelLeaseGuard => {
+  const activeIds = new Set(events.map((event) => event.id));
   let renewal: Promise<void> | null = null;
+  let leaseError: Error | null = null;
+
+  const verifyOwnership = async (): Promise<void> => {
+    const ids = [...activeIds];
+    if (ids.length === 0) return;
+
+    const now = new Date();
+    const ownedCount = await NotificationOutbox.count({
+      where:
+        stage === "realtime"
+          ? {
+              id: { [Op.in]: ids },
+              realtimeStatus: Status.PROCESSING,
+              realtimeLockedBy: workerId,
+              realtimeLeaseExpiresAt: { [Op.gt]: now },
+            }
+          : {
+              id: { [Op.in]: ids },
+              pushStatus: Status.PROCESSING,
+              pushLockedBy: workerId,
+              pushLeaseExpiresAt: { [Op.gt]: now },
+            },
+    });
+
+    if (ownedCount !== ids.length) {
+      throw new Error(`Notification ${stage} lease was lost.`);
+    }
+  };
+
+  const assertOwned = async (): Promise<void> => {
+    if (renewal) await renewal;
+    if (leaseError) throw leaseError;
+
+    try {
+      await verifyOwnership();
+    } catch (error) {
+      leaseError =
+        error instanceof Error
+          ? error
+          : new Error(`Notification ${stage} lease ownership check failed.`);
+      throw leaseError;
+    }
+  };
+
+  const renew = async (): Promise<void> => {
+    const ids = [...activeIds];
+    if (ids.length === 0) return;
+
+    const now = new Date();
+    if (stage === "realtime") {
+      await NotificationOutbox.update(
+        { realtimeLeaseExpiresAt: new Date(now.getTime() + lockMs) },
+        {
+          where: {
+            id: { [Op.in]: ids },
+            realtimeStatus: Status.PROCESSING,
+            realtimeLockedBy: workerId,
+            realtimeLeaseExpiresAt: { [Op.gt]: now },
+          },
+        },
+      );
+    } else {
+      await NotificationOutbox.update(
+        { pushLeaseExpiresAt: new Date(now.getTime() + lockMs) },
+        {
+          where: {
+            id: { [Op.in]: ids },
+            pushStatus: Status.PROCESSING,
+            pushLockedBy: workerId,
+            pushLeaseExpiresAt: { [Op.gt]: now },
+          },
+        },
+      );
+    }
+
+    await verifyOwnership();
+  };
+
   const timer = setInterval(
     () => {
-      if (renewal) return;
-      const now = new Date();
-      const operation =
-        stage === "realtime"
-          ? NotificationOutbox.update(
-              { realtimeLeaseExpiresAt: new Date(now.getTime() + lockMs) },
-              {
-                where: {
-                  id: { [Op.in]: ids },
-                  realtimeStatus: Status.PROCESSING,
-                  realtimeLockedBy: workerId,
-                },
-              },
-            )
-          : NotificationOutbox.update(
-              { pushLeaseExpiresAt: new Date(now.getTime() + lockMs) },
-              {
-                where: {
-                  id: { [Op.in]: ids },
-                  pushStatus: Status.PROCESSING,
-                  pushLockedBy: workerId,
-                },
-              },
-            );
-      renewal = operation
-        .then(([updated]) => {
-          if (updated !== ids.length) {
-            throw new Error(`Notification ${stage} lease was lost.`);
-          }
-        })
+      if (renewal || leaseError) return;
+      renewal = renew()
         .catch((error: unknown) => {
+          leaseError =
+            error instanceof Error
+              ? error
+              : new Error(`Notification ${stage} lease renewal failed.`);
           logger.error(
             { error, workerId, stage },
             "Notification lease renewal failed",
@@ -864,9 +924,13 @@ const renewChannelLease = (
     Math.max(1_000, Math.floor(lockMs / 3)),
   );
 
-  return async () => {
-    clearInterval(timer);
-    if (renewal) await renewal;
+  return {
+    assertOwned,
+    markCompleted: (eventId) => activeIds.delete(eventId),
+    stop: async () => {
+      clearInterval(timer);
+      if (renewal) await renewal;
+    },
   };
 };
 
@@ -874,9 +938,11 @@ const markChannelCompleted = async (
   event: NotificationOutbox,
   stage: "realtime" | "push",
   workerId: string,
+  leaseGuard: ChannelLeaseGuard,
   skipped = false,
   skipReason = "Notification is no longer available.",
 ): Promise<void> => {
+  await leaseGuard.assertOwned();
   const now = new Date();
   const status = skipped ? Status.SKIPPED : Status.COMPLETED;
   const [updated] =
@@ -895,6 +961,7 @@ const markChannelCompleted = async (
               id: event.id,
               realtimeStatus: Status.PROCESSING,
               realtimeLockedBy: workerId,
+              realtimeLeaseExpiresAt: { [Op.gt]: now },
             },
           },
         )
@@ -912,12 +979,14 @@ const markChannelCompleted = async (
               id: event.id,
               pushStatus: Status.PROCESSING,
               pushLockedBy: workerId,
+              pushLeaseExpiresAt: { [Op.gt]: now },
             },
           },
         );
   if (updated !== 1) {
     throw new Error(`Notification ${stage} lease was lost for ${event.id}.`);
   }
+  leaseGuard.markCompleted(event.id);
 };
 
 const findAvailableNotifications = async (
@@ -949,17 +1018,30 @@ const processRealtimeBatch = async (): Promise<void> => {
     metrics.recordWorkerHeartbeat(workerId);
     events = await claimBatch("realtime", workerId);
     if (events.length === 0) return;
-    const stopRenewal = renewChannelLease("realtime", events, workerId);
+    const leaseGuard = renewChannelLease("realtime", events, workerId);
     try {
       const notifications = await findAvailableNotifications(events);
       for (const event of events) {
+        await leaseGuard.assertOwned();
         if (event.notificationId == null) {
-          await markChannelCompleted(event, "realtime", workerId, true);
+          await markChannelCompleted(
+            event,
+            "realtime",
+            workerId,
+            leaseGuard,
+            true,
+          );
           continue;
         }
         const notification = notifications.get(event.notificationId);
         if (!notification || notification.deletedAt) {
-          await markChannelCompleted(event, "realtime", workerId, true);
+          await markChannelCompleted(
+            event,
+            "realtime",
+            workerId,
+            leaseGuard,
+            true,
+          );
           continue;
         }
         if (
@@ -980,12 +1062,14 @@ const processRealtimeBatch = async (): Promise<void> => {
             event,
             "realtime",
             workerId,
+            leaseGuard,
             true,
             "Notification recipient did not match the outbox event.",
           );
           continue;
         }
 
+        await leaseGuard.assertOwned();
         socketService.emitToTenantUser(
           event.tenantId,
           event.userId!,
@@ -1008,7 +1092,7 @@ const processRealtimeBatch = async (): Promise<void> => {
             },
           );
         }
-        await markChannelCompleted(event, "realtime", workerId);
+        await markChannelCompleted(event, "realtime", workerId, leaseGuard);
       }
       metrics.recordBatchThroughput(
         "realtime",
@@ -1021,7 +1105,7 @@ const processRealtimeBatch = async (): Promise<void> => {
       );
       recordJobCompleted("notification", { workerId, operation: "realtime" });
     } finally {
-      await stopRenewal();
+      await leaseGuard.stop();
     }
   } catch (error) {
     recordJobFailed("notification", { workerId, operation: "realtime" });
@@ -1043,17 +1127,18 @@ const processPushBatch = async (): Promise<void> => {
     metrics.recordWorkerHeartbeat(workerId);
     events = await claimBatch("push", workerId);
     if (events.length === 0) return;
-    const stopRenewal = renewChannelLease("push", events, workerId);
+    const leaseGuard = renewChannelLease("push", events, workerId);
     let delivered = 0;
     try {
       const notifications = await findAvailableNotifications(events);
       for (const event of events) {
+        await leaseGuard.assertOwned();
         const notification =
           event.notificationId == null
             ? undefined
             : notifications.get(event.notificationId);
         if (!notification || notification.deletedAt) {
-          await markChannelCompleted(event, "push", workerId, true);
+          await markChannelCompleted(event, "push", workerId, leaseGuard, true);
           continue;
         }
         if (
@@ -1074,6 +1159,7 @@ const processPushBatch = async (): Promise<void> => {
             event,
             "push",
             workerId,
+            leaseGuard,
             true,
             "Notification recipient did not match the outbox event.",
           );
@@ -1081,6 +1167,7 @@ const processPushBatch = async (): Promise<void> => {
         }
 
         await waitForNotificationPushSlot();
+        await leaseGuard.assertOwned();
         const result = await pushService.sendToUser(event.userId!, {
           title: event.title,
           body: event.message,
@@ -1093,7 +1180,7 @@ const processPushBatch = async (): Promise<void> => {
         if (shouldRetryNotificationPush(result)) {
           throw new Error("One or more push subscriptions rejected delivery.");
         }
-        await markChannelCompleted(event, "push", workerId);
+        await markChannelCompleted(event, "push", workerId, leaseGuard);
         delivered += 1;
       }
       metrics.recordBatchThroughput(
@@ -1103,7 +1190,7 @@ const processPushBatch = async (): Promise<void> => {
       );
       recordJobCompleted("notification", { workerId, operation: "push" });
     } finally {
-      await stopRenewal();
+      await leaseGuard.stop();
     }
   } catch (error) {
     recordJobFailed("notification", { workerId, operation: "push" });

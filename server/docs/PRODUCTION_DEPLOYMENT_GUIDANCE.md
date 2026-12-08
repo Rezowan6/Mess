@@ -164,6 +164,10 @@ SOCKET_REDIS_URL=redis://:password@host:6379/0
 - Realtime relay may emit duplicate invalidations
 - Not production-ready for horizontal scaling
 
+The same `SOCKET_REDIS_URL` coordinates the notification push rate limiter
+across worker processes. Configure it on every API and worker instance when
+running multiple replicas; without it, push limiting is process-local.
+
 **Redis sizing:**
 - Memory: ~1KB per connected socket + pub/sub overhead
 - 100k connections ≈ 100-200MB
