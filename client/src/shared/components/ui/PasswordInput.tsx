@@ -11,10 +11,22 @@ interface PasswordInputProps extends Omit<
   error?: string;
   helperText?: string;
   fullWidth?: boolean;
+  showRequiredIndicator?: boolean;
 }
 
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
-  ({ label, error, helperText, fullWidth, disabled, ...props }, ref) => {
+  (
+    {
+      label,
+      error,
+      helperText,
+      fullWidth,
+      showRequiredIndicator,
+      disabled,
+      ...props
+    },
+    ref,
+  ) => {
     const [showPassword, setShowPassword] = useState(false);
 
     return (
@@ -23,6 +35,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
         type={showPassword ? "text" : "password"}
         label={label}
         error={error}
+        showRequiredIndicator={showRequiredIndicator}
         helperText={helperText}
         fullWidth={fullWidth}
         disabled={disabled}

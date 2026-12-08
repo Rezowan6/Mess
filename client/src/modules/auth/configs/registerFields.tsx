@@ -5,6 +5,7 @@ interface RegisterField {
   label: string;
   type: "text" | "email" | "password";
   placeholder: string;
+  showRequiredIndicator?: boolean;
 }
 
 export const registerFields: RegisterField[] = [
@@ -13,17 +14,20 @@ export const registerFields: RegisterField[] = [
     label: "Full Name",
     type: "text",
     placeholder: "Enter your full name",
+    showRequiredIndicator: true,
   },
   {
     name: "email",
     label: "Email",
     type: "email",
     placeholder: "Enter your email",
+    showRequiredIndicator: true,
   },
   {
     name: "password",
     label: "Password",
     type: "password",
     placeholder: "Enter your password",
+    showRequiredIndicator: true,
   },
 ];

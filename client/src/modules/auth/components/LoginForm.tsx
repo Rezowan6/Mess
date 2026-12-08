@@ -41,6 +41,7 @@ export const LoginForm = () => {
       <Input
         label="Email"
         type="email"
+        showRequiredIndicator
         placeholder="Enter your email"
         error={errors.email?.message}
         {...register("email")}
@@ -49,14 +50,13 @@ export const LoginForm = () => {
       {/* Password */}
       <div>
         <label className="label">
-          <span className="text-sm font-medium text-theme-text">
-            Password
-          </span>
+          <span className="text-sm font-medium text-theme-text">Password</span>
         </label>
 
         <PasswordInput
           placeholder="Enter your password"
           error={errors.password?.message}
+          showRequiredIndicator
           {...register("password")}
         />
       </div>

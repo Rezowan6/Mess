@@ -66,6 +66,7 @@ export const RegisterForm = () => {
             label={field.label}
             type={field.type}
             placeholder={field.placeholder}
+            showRequiredIndicator={field.showRequiredIndicator}
             error={errors[field.name]?.message}
             {...register(field.name)}
           />
