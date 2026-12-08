@@ -6,6 +6,7 @@ import { getTenantContext } from "@/helpers/getTenantContext.helper.js";
 import { getTenantBaseContext } from "@/helpers/getTenantBaseContext.js";
 import asyncHandler from "@/middlewares/asyncHandler.js";
 import { noticeService } from "./notice.service.js";
+import { getIdParam } from "@/helpers/getIdParam.helper.js";
 
 export class NoticeController {
   create = asyncHandler(async (req: Request, res: Response) => {
@@ -40,7 +41,7 @@ export class NoticeController {
   getById = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId } = getTenantBaseContext(req);
 
-    const id = Number(req.params.id);
+    const id = getIdParam(req);
 
     const result = await noticeService.findById(id, tenantId);
 
@@ -52,10 +53,10 @@ export class NoticeController {
   });
 
   update = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantBaseContext(req);
-    const id = Number(req.params.id);
+    const { tenantId, userId } = getTenantBaseContext(req);
+    const id = getIdParam(req);
 
-    const result = await noticeService.update(id, tenantId, req.body);
+    const result = await noticeService.update(id, tenantId, userId, req.body);
 
     sendResponse(res, {
       statusCode: 200,
@@ -65,10 +66,10 @@ export class NoticeController {
   });
 
   delete = asyncHandler(async (req: Request, res: Response) => {
-    const { tenantId } = getTenantBaseContext(req);
-    const id = Number(req.params.id);
+    const { tenantId, userId } = getTenantBaseContext(req);
+    const id = getIdParam(req);
 
-    await noticeService.delete(id, tenantId);
+    await noticeService.delete(id, tenantId, userId);
 
     sendResponse(res, {
       statusCode: 200,

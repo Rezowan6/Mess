@@ -12,6 +12,7 @@ export const RealtimeResource = {
   NOTIFICATION: "notification",
 
   EXPENSE: "expense",
+  NOTICE: "notice",
   DEPOSIT: "deposit",
   RICE: "rice",
   RICE_PAYMENT: "rice-payment",

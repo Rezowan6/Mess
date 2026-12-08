@@ -123,7 +123,7 @@ class NotificationService {
   }: {
     eventKey?: string;
     tenantId: number;
-    mealSessionId: number;
+    mealSessionId: number | null;
     createdBy: number;
     title: string;
     message: string;

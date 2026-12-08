@@ -66,6 +66,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
       if (
         payload.resource !== "meal-session" &&
         payload.mealSessionId !== undefined &&
+        payload.mealSessionId !== null &&
         payload.mealSessionId !== mealSessionId
       ) {
         return;

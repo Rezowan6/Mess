@@ -22,6 +22,9 @@ export const Notification = {
   KHALA_BILL_UPDATED: "KHALA_BILL_UPDATED",
   KHALA_BILL_DELETED: "KHALA_BILL_DELETED",
   KHALA_BILL_RESTORED: "KHALA_BILL_RESTORED",
+  NOTICE_ADDED: "NOTICE_ADDED",
+  NOTICE_UPDATED: "NOTICE_UPDATED",
+  NOTICE_DELETED: "NOTICE_DELETED",
 } as const;
 
 export type NotificationType = (typeof Notification)[keyof typeof Notification];

@@ -21,6 +21,9 @@ const urlByType: Readonly<Record<string, string>> = {
   KHALA_BILL_UPDATED: "/khala-bills",
   KHALA_BILL_DELETED: "/khala-bills",
   KHALA_BILL_RESTORED: "/khala-bills",
+  NOTICE_ADDED: "/notices",
+  NOTICE_UPDATED: "/notices",
+  NOTICE_DELETED: "/notices",
   NOTICE: "/notices",
   SYSTEM: "/notifications",
 };

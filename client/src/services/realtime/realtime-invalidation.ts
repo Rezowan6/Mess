@@ -24,6 +24,7 @@ import { invalidatePaymentMethodQueries } from "@/modules/payment-method/query/p
 
 import { invalidateCurrentBillQueries } from "@/modules/current-bill/query/currentBill.invalidation";
 import { invalidateNotificationQueries } from "@/modules/notification/query/notification.invalidation";
+import { invalidateNoticeQueries } from "@/modules/notice/query/notice.invalidation";
 import { invalidateSettlementQueries } from "@/modules/settlement/query/settlement.invalidation";
 import {
   invalidateMembershipQueries,
@@ -35,7 +36,8 @@ export const invalidateRealtimeQueries = (
   queryClient: QueryClient,
   payload: IDataUpdatedPayload,
 ) => {
-  const { tenantId, mealSessionId, resource } = payload;
+  const { tenantId, resource } = payload;
+  const mealSessionId = payload.mealSessionId ?? undefined;
 
   switch (resource) {
     case "deposit": {
@@ -48,6 +50,11 @@ export const invalidateRealtimeQueries = (
 
     case "expense": {
       invalidateExpenseQueries(queryClient, { tenantId, mealSessionId });
+      break;
+    }
+
+    case "notice": {
+      invalidateNoticeQueries(queryClient, { tenantId, mealSessionId });
       break;
     }
 

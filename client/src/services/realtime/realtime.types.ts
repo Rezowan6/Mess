@@ -7,6 +7,7 @@ export type RealtimeResource =
   | "meal-preference"
   | "meal-request"
   | "expense"
+  | "notice"
   | "deposit"
   | "egg"
   | "rice"
@@ -26,5 +27,5 @@ export interface IDataUpdatedPayload {
   resource: RealtimeResource;
   action: "created" | "updated" | "deleted" | "restored";
   tenantId: number;
-  mealSessionId: number;
+  mealSessionId: number | null;
 }

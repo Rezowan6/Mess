@@ -5,10 +5,14 @@ import type { InvalidationContext } from "@/shared/types/invalidation.types";
 
 export const invalidateNoticeQueries = (
   queryClient: QueryClient,
-  { tenantId, mealSessionId }: InvalidationContext,
+  { tenantId, mealSessionId }: InvalidationContext & {
+    mealSessionId?: number | null;
+  },
 ) => {
   queryClient.invalidateQueries({
-    queryKey: queryKeys.notices.all({ tenantId, mealSessionId }),
+    queryKey:
+      mealSessionId == null
+        ? ["notices", tenantId]
+        : queryKeys.notices.all({ tenantId, mealSessionId }),
   });
-
 };
