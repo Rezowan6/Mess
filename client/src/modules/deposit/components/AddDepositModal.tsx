@@ -56,16 +56,27 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
 
   const methods = useForm<DepositFormValues>({
     resolver: zodResolver(depositSchema),
-
     defaultValues: getEmptyValues(),
+    mode: "onChange",
   });
   const {
     register,
     handleSubmit,
     reset,
     control,
-    formState: { errors },
+    formState: { errors, dirtyFields, touchedFields, isSubmitted },
   } = methods;
+
+  const isFieldValid = (name: keyof DepositFormValues) =>
+    Boolean(
+      (dirtyFields[name] || touchedFields[name] || isSubmitted) &&
+      !errors[name],
+    );
+
+  const trxIdValue = useWatch({
+    control,
+    name: "trxId",
+  });
 
   useEffect(() => {
     if (deposit) {
@@ -181,6 +192,7 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
                     type="text"
                     placeholder="Enter transaction ID"
                     showRequiredIndicator
+                    isValid={isFieldValid("trxId") && !!trxIdValue?.trim()}
                     error={errors.trxId?.message}
                     {...register("trxId")}
                   />
@@ -201,6 +213,11 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
               type={field.type}
               placeholder={field.placeholder}
               showRequiredIndicator={field.showRequiredIndicator}
+              isValid={
+                field.showRequiredIndicator
+                  ? isFieldValid(field.name)
+                  : undefined
+              }
               leftIcon={field.leftIcon}
               error={errors[field.name]?.message}
               {...register(field.name, {
