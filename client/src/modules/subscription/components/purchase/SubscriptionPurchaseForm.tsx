@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/Button";
-import { Select } from "@/shared/components/ui/Select";
+import { FormSelect } from "@/shared/forms/FormSelect";
 
 import { usePlans } from "@/modules/plan/hooks/usePlans";
 import { useCreateSubscription } from "../../hooks/useCreateSubscription";
@@ -25,6 +25,8 @@ export const SubscriptionPurchaseForm = ({ onSuccess, onCancel }: Props) => {
   const {
     register,
     handleSubmit,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<SubscriptionFormValues>({
     resolver: zodResolver(subscriptionSchema),
@@ -43,7 +45,10 @@ export const SubscriptionPurchaseForm = ({ onSuccess, onCancel }: Props) => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      <Select
+      <FormSelect<SubscriptionFormValues>
+        name="planId"
+        control={control}
+        getFieldState={getFieldState}
         label="Select Plan"
         options={plans.map((plan) => ({
           label: `${plan.name} - ৳${plan.monthlyPrice}`,
@@ -51,7 +56,7 @@ export const SubscriptionPurchaseForm = ({ onSuccess, onCancel }: Props) => {
         }))}
         error={errors.planId?.message}
         disabled={isPending}
-        {...register("planId", {
+        registration={register("planId", {
           setValueAs: (value) => Number(value),
         })}
       />

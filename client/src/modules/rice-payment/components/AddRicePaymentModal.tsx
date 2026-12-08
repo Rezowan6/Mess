@@ -3,7 +3,6 @@ import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 
 import { Modal } from "@/shared/components/ui/Modal";
-import { Select } from "@/shared/components/ui/Select";
 
 import { useCreateRicePayment } from "../hooks/useCreateRicePayment";
 import {
@@ -14,6 +13,7 @@ import {
 import type { IRice } from "@/modules/rice/types/rice.types";
 import { Button } from "@/shared/components/ui/Button";
 import { FormInput } from "@/shared/forms/FormInput";
+import { FormSelect } from "@/shared/forms/FormSelect";
 import { RICE_PAYMENT_METHOD_OPTIONS } from "@/shared/constants/paymentMethod";
 import { getLocalDate } from "@/shared/utils/date.utils";
 import { formatTaka } from "@/shared/utils/format.utils";
@@ -154,7 +154,10 @@ export const AddRicePaymentModal = ({
           })}
         />
 
-        <Select
+        <FormSelect<RicePaymentFormValues>
+          name="paymentMethod"
+          control={control}
+          getFieldState={getFieldState}
           required
           label="Payment Method"
           options={[...RICE_PAYMENT_METHOD_OPTIONS]}

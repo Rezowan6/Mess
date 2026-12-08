@@ -38,6 +38,7 @@ interface SelectProps extends Omit<
   permission?: Permission;
   tooltip?: string;
   isLoading?: boolean;
+  isValid?: boolean;
   loadingText?: string;
   /** sm is for tables and toolbars */
   size?: SelectSize;
@@ -116,6 +117,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       permission,
       tooltip,
       isLoading = false,
+      isValid,
       loadingText = "Loading...",
       size = "md",
       className,
@@ -322,9 +324,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             "flex w-full min-w-0 items-center rounded-theme-md border bg-theme-input transition-all duration-200",
             error
               ? "border-theme-danger"
-              : isOpen
-                ? "border-theme-input-focus"
-                : "border-theme-input-border",
+              : isValid
+                ? "border-theme-success"
+                : isOpen
+                  ? "border-theme-input-focus"
+                  : "border-theme-input-border",
             disabled && "cursor-not-allowed opacity-60",
           )}
         >
@@ -464,9 +468,18 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       <div className={clsx("space-y-1", fullWidth && "w-full")}>
         {label && (
           <label id={labelId} htmlFor={triggerId} className="block px-1">
-            <span className="text-sm font-medium text-theme-text">
+            <span
+              className={clsx(
+                "text-sm font-medium",
+                error
+                  ? "text-theme-danger"
+                  : isValid
+                    ? "text-theme-success"
+                    : "text-theme-text",
+              )}
+            >
               {label}
-              {required && (
+              {required && !isValid && (
                 <span className="ml-1 text-theme-danger" aria-hidden="true">
                   *
                 </span>

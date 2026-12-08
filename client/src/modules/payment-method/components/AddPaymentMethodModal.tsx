@@ -3,13 +3,13 @@ import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { Input } from "@/shared/components/ui/Input";
-import { Select } from "@/shared/components/ui/Select";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
 import { Checkbox } from "@/shared/components/ui/Checkbox";
 import { FormInput } from "@/shared/forms/FormInput";
+import { FormSelect } from "@/shared/forms/FormSelect";
 import { useCreatePaymentMethod } from "../hooks/useCreatePaymentMethod";
 import { useUpdatePaymentMethod } from "../hooks/useUpdatePaymentMethod";
 import {
@@ -127,7 +127,10 @@ export const AddPaymentMethodModal = ({
         name="provider"
         control={control}
         render={({ field }) => (
-          <Select
+          <FormSelect<PaymentMethodFormValues>
+            name="provider"
+            control={control}
+            getFieldState={getFieldState}
             label="Provider"
             options={PAYMENT_PROVIDER_OPTIONS}
             placeholder="Select provider"

@@ -3,7 +3,6 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Select } from "@/shared/components/ui/Select";
 
 import { useCreateRice } from "../hooks/useCreateRice";
 import { useUpdateRice } from "../hooks/useUpdateRice";
@@ -17,6 +16,7 @@ import { riceSchema, type RiceFormValues } from "../schemas/rice.schema";
 
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { FormInput } from "@/shared/forms/FormInput";
+import { FormSelect } from "@/shared/forms/FormSelect";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import {
   formatDateForInput,
@@ -198,7 +198,10 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
             registration={register("purchaseDate")}
           />
 
-          <Select
+          <FormSelect<RiceFormValues>
+            name="purchaseType"
+            control={control}
+            getFieldState={getFieldState}
             required
             label="Purchase Type"
             disabled={
@@ -233,7 +236,10 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
 
           {!isEdit && purchaseType === "PAID" && (
             <>
-              <Select
+              <FormSelect<RiceFormValues>
+                name="initialPaymentMethod"
+                control={control}
+                getFieldState={getFieldState}
                 required
                 label="Payment Method"
                 options={[

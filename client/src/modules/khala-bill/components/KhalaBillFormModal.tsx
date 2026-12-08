@@ -7,13 +7,13 @@ import {
   type DefaultValues,
 } from "react-hook-form";
 import { MemberSelector } from "@/shared/components/ui/MemberSelector";
-import { Select } from "@/shared/components/ui/Select";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import {
   BILL_PAYMENT_METHOD_OPTIONS as KHALA_BILL_PAYMENT_METHOD_OPTIONS,
   normalizeBillPaymentMethod as normalizePaymentMethod,
 } from "@/shared/constants/paymentMethod";
 import { FormInput } from "@/shared/forms/FormInput";
+import { FormSelect } from "@/shared/forms/FormSelect";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import {
@@ -182,7 +182,10 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
               name="month"
               control={control}
               render={({ field }) => (
-                <Select
+                <FormSelect<KhalaBillFormValues>
+                  name="month"
+                  control={control}
+                  getFieldState={getFieldState}
                   required
                   label="Month"
                   value={String(field.value ?? "")}
@@ -198,7 +201,10 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
               name="year"
               control={control}
               render={({ field }) => (
-                <Select
+                <FormSelect<KhalaBillFormValues>
+                  name="year"
+                  control={control}
+                  getFieldState={getFieldState}
                   required
                   label="Year"
                   value={String(field.value ?? "")}
@@ -231,7 +237,10 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
             name="status"
             control={control}
             render={({ field }) => (
-              <Select
+              <FormSelect<KhalaBillFormValues>
+                name="status"
+                control={control}
+                getFieldState={getFieldState}
                 required
                 label="Payment Status"
                 value={field.value ?? khalaBill?.status ?? "pending"}
@@ -247,7 +256,10 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
               name="paymentMethod"
               control={control}
               render={({ field }) => (
-                <Select
+                <FormSelect<KhalaBillFormValues>
+                  name="paymentMethod"
+                  control={control}
+                  getFieldState={getFieldState}
                   required
                   label="Payment Method"
                   value={field.value}
@@ -261,7 +273,10 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
               name="status"
               control={control}
               render={({ field }) => (
-                <Select
+                <FormSelect<KhalaBillFormValues>
+                  name="status"
+                  control={control}
+                  getFieldState={getFieldState}
                   required
                   label="Payment Status"
                   value={field.value}

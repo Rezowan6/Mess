@@ -8,13 +8,13 @@ import {
 } from "react-hook-form";
 
 import { MemberSelector } from "@/shared/components/ui/MemberSelector";
-import { Select } from "@/shared/components/ui/Select";
 import {
   BILL_PAYMENT_METHOD_OPTIONS as CURRENT_BILL_PAYMENT_METHOD_OPTIONS,
   normalizeBillPaymentMethod as normalizePaymentMethod,
 } from "@/shared/constants/paymentMethod";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { FormInput } from "@/shared/forms/FormInput";
+import { FormSelect } from "@/shared/forms/FormSelect";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import {
@@ -204,7 +204,10 @@ export const CurrentBillFormModal = ({
               name="month"
               control={control}
               render={({ field }) => (
-                <Select
+                <FormSelect<CurrentBillFormValues>
+                  name="month"
+                  control={control}
+                  getFieldState={getFieldState}
                   required
                   label="Month"
                   value={String(field.value ?? "")}
@@ -221,7 +224,10 @@ export const CurrentBillFormModal = ({
               name="year"
               control={control}
               render={({ field }) => (
-                <Select
+                <FormSelect<CurrentBillFormValues>
+                  name="year"
+                  control={control}
+                  getFieldState={getFieldState}
                   required
                   label="Year"
                   value={String(field.value ?? "")}
@@ -256,7 +262,10 @@ export const CurrentBillFormModal = ({
           name="status"
           control={control}
           render={({ field }) => (
-            <Select
+            <FormSelect<CurrentBillFormValues>
+              name="status"
+              control={control}
+              getFieldState={getFieldState}
               required
               label="Payment Status"
               value={field.value}
@@ -273,7 +282,10 @@ export const CurrentBillFormModal = ({
               name="paymentMethod"
               control={control}
               render={({ field }) => (
-                <Select
+                <FormSelect<CurrentBillFormValues>
+                  name="paymentMethod"
+                  control={control}
+                  getFieldState={getFieldState}
                   required
                   label="Payment Method"
                   value={field.value}

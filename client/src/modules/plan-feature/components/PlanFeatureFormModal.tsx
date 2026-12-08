@@ -3,10 +3,10 @@ import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
-import { Select } from "@/shared/components/ui/Select";
 
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { FormInput } from "@/shared/forms/FormInput";
+import { FormSelect } from "@/shared/forms/FormSelect";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
 import { useCreatePlanFeature } from "../hooks/useCreatePlanFeature";
@@ -166,7 +166,10 @@ export const PlanFeatureFormModal = ({
         name="planId"
         control={control}
         render={({ field }) => (
-          <Select
+          <FormSelect<PlanFeatureFormValues>
+            name="planId"
+            control={control}
+            getFieldState={getFieldState}
             label="Subscription Plan"
             placeholder="Select a plan"
             options={planOptions}
@@ -183,7 +186,10 @@ export const PlanFeatureFormModal = ({
         name="featureId"
         control={control}
         render={({ field }) => (
-          <Select
+          <FormSelect<PlanFeatureFormValues>
+            name="featureId"
+            control={control}
+            getFieldState={getFieldState}
             label="Feature"
             placeholder="Select an active feature"
             options={featureOptions}

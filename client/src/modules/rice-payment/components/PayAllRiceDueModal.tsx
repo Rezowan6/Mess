@@ -4,13 +4,13 @@ import { useForm, type DefaultValues } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Modal } from "@/shared/components/ui/Modal";
-import { Select } from "@/shared/components/ui/Select";
 import {
   getPaymentMethodLabel,
   RICE_PAYMENT_METHOD_OPTIONS,
 } from "@/shared/constants/paymentMethod";
 import { RecordDeleteMessage } from "@/shared/data-display/RecordDeleteMessage";
 import { FormInput } from "@/shared/forms/FormInput";
+import { FormSelect } from "@/shared/forms/FormSelect";
 import { useConfirmStore } from "@/shared/store/confirm.store";
 import { getLocalDate } from "@/shared/utils/date.utils";
 import { formatTaka } from "@/shared/utils/format.utils";
@@ -144,7 +144,10 @@ export const PayAllRiceDueModal = ({
           purchase.
         </div>
 
-        <Select
+        <FormSelect<BulkSettleRiceDueFormValues>
+          name="paymentMethod"
+          control={control}
+          getFieldState={getFieldState}
           label="Payment Method"
           options={[...RICE_PAYMENT_METHOD_OPTIONS]}
           placeholder="Select payment method"

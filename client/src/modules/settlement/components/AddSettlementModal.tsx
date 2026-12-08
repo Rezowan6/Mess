@@ -8,9 +8,9 @@ import {
 } from "react-hook-form";
 
 import { Input } from "@/shared/components/ui/Input";
-import { Select } from "@/shared/components/ui/Select";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { FormInput } from "@/shared/forms/FormInput";
+import { FormSelect } from "@/shared/forms/FormSelect";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { useAuthStore } from "@/modules/auth/store/auth.store";
@@ -288,7 +288,10 @@ export const SettlementFormModal = ({
             name="paymentMethod"
             control={control}
             render={({ field }) => (
-              <Select
+              <FormSelect<SettlementFormValues>
+                name="paymentMethod"
+                control={control}
+                getFieldState={getFieldState}
                 label="Payment Method"
                 options={[...SETTLEMENT_PAYMENT_METHOD_OPTIONS]}
                 value={field.value}

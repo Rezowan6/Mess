@@ -5,11 +5,11 @@ import { useForm } from "react-hook-form";
 import { useInviteMember } from "../hooks/useInviteMember";
 import { inviteSchema, type InviteFormValues } from "../schemas/invite.schema";
 
-import { Select } from "@/shared/components/ui/Select";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { ROLES } from "@/shared/constants/roles";
 import { ROLE_OPTIONS } from "@/shared/constants/selectOptions";
 import { FormInput } from "@/shared/forms/FormInput";
+import { FormSelect } from "@/shared/forms/FormSelect";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 
 interface InviteMemberModalProps {
@@ -68,11 +68,14 @@ export const InviteMemberModal = ({
         registration={register("email")}
       />
 
-      <Select
+      <FormSelect<InviteFormValues>
+        name="role"
+        control={control}
+        getFieldState={getFieldState}
         label="Role"
         options={ROLE_OPTIONS}
         error={errors.role?.message}
-        {...register("role")}
+        registration={register("role")}
       />
     </RecordFormModal>
   );

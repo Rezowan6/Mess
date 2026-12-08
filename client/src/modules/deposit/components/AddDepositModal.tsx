@@ -18,9 +18,9 @@ import {
 
 import { ActionLink } from "@/shared/components/ui/ActionLink";
 import { MemberSelector } from "@/shared/components/ui/MemberSelector";
-import { Select } from "@/shared/components/ui/Select";
 import { ROUTES } from "@/shared/constants/routes";
 import { FormInput } from "@/shared/forms/FormInput";
+import { FormSelect } from "@/shared/forms/FormSelect";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { getLocalDate } from "@/shared/utils/date.utils";
 import { depositFields } from "../configs/depositFields";
@@ -156,7 +156,10 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
                   name="paymentMethod"
                   control={control}
                   render={({ field: paymentMethodField }) => (
-                    <Select
+                    <FormSelect<DepositFormValues>
+                      name="paymentMethod"
+                      control={control}
+                      getFieldState={getFieldState}
                       required
                       label="Payment Method"
                       placeholder="Select payment method"
