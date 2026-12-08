@@ -6,12 +6,13 @@ import { authApi } from "../api/auth.api";
 export const useLogout = () => {
   return useMutation({
     mutationFn: async () => {
-      const logoutRequest = authApi.logout();
-      const cleanupRequest = cleanupPushSubscriptionForLogout().catch(
-        () => undefined,
-      );
-      const [, response] = await Promise.all([cleanupRequest, logoutRequest]);
+      // Server-side deregistration must run before auth logout so that
+      // the previous member's association is cleared while a valid token
+      // is still available. Browser subscription/permission are preserved
+      // by cleanupPushSubscriptionForLogout.
+      await cleanupPushSubscriptionForLogout().catch(() => undefined);
 
+      const response = await authApi.logout();
       return response;
     },
 

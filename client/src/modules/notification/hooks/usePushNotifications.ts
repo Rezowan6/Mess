@@ -151,15 +151,15 @@ export const cleanupPushSubscriptionForLogout = async (): Promise<void> => {
     try {
       await pushSubscriptionApi.unsubscribe(subscription.endpoint);
     } catch {
-      // Continue with browser cleanup even if server deregistration fails.
+      // Logout must not be blocked by server deregistration failure.
+      // Browser subscription and permission are intentionally preserved.
     }
   }
 
-  try {
-    await subscription.unsubscribe();
-  } catch {
-    // Logout must not be blocked by browser cleanup failure.
-  }
+  // Intentionally do NOT call subscription.unsubscribe().
+  // Browser push permission and PushSubscription belong to the browser/origin,
+  // not to a specific member. They must survive logout so the next member
+  // can reuse them without a fresh permission prompt.
 };
 
 /**
@@ -233,15 +233,21 @@ const subscribeToPush = async (): Promise<void> => {
     throw new Error("Notifications are blocked in browser settings.");
   }
 
-  const permission = await Notification.requestPermission();
+  let permission: NotificationPermission = Notification.permission;
 
-  if (permission !== "granted") {
-    throw new Error(
-      permission === "denied"
-        ? "Notifications are blocked in browser settings."
-        : "Notification permission was not granted.",
-    );
+  if (permission === "default") {
+    permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      throw new Error(
+        permission === "denied"
+          ? "Notifications are blocked in browser settings."
+          : "Notification permission was not granted.",
+      );
+    }
   }
+
+  // permission is "granted" here — proceed to subscribe without another prompt.
 
   const applicationServerKey = decodeVapidKey(publicKey);
   const registration = await getRegistration(ENABLE_TIMEOUT_MS);

@@ -36,15 +36,13 @@ class PushSubscriptionService {
     });
 
     if (existing) {
-      // Never silently transfer a device endpoint between user accounts.
-      if (existing.userId !== userId) {
-        throw new ApiError(
-          409,
-          "This device subscription is already registered to another account.",
-        );
-      }
-
+      // Transfer ownership to the currently authenticated user.
+      // The same endpoint cannot be active for two members simultaneously.
+      // A browser endpoint is device-specific, so transferring it to the
+      // new authenticated user correctly revokes the previous member's access
+      // on this device only — their other device subscriptions remain intact.
       await existing.update({
+        userId,
         endpoint,
         p256dh: keys.p256dh,
         auth: keys.auth,
@@ -89,15 +87,10 @@ class PushSubscriptionService {
           where: { endpointHash },
         });
 
-        if (concurrentSubscription?.userId !== userId) {
-          throw new ApiError(
-            409,
-            "This device subscription is already registered to another account.",
-          );
-        }
-
         if (concurrentSubscription) {
+          // Transfer ownership to the currently authenticated user.
           await concurrentSubscription.update({
+            userId,
             p256dh: keys.p256dh,
             auth: keys.auth,
             expirationTime:
