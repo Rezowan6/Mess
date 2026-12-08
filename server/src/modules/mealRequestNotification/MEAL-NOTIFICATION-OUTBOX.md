@@ -9,6 +9,12 @@ Persistence, Socket.IO invalidation, and push delivery are separate stages.
 A socket emission only signals that data may have changed; it does not prove a
 client received it. The notification table remains the source of truth.
 
+This outbox remains specialized for meal-request events because it also emits
+meal-request domain invalidations. Other notification types use the shared
+`notification_outbox`, which performs bounded tenant-member fan-out and tracks
+persistence, realtime, and push delivery independently. Current-bill bulk
+events are handed off from their existing outbox to the shared pipeline.
+
 ## Realtime client contract
 
 The server emits `data-updated` to the authorized meal-session room, once per

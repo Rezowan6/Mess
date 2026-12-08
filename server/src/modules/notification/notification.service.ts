@@ -1,52 +1,14 @@
+import { randomUUID } from "node:crypto";
 import { ApiError } from "@/utils/ApiError.js";
 
-import { SocketEvent } from "@/socket/socket-event.js";
-import { socketService } from "@/socket/socket.service.js";
 import { logger } from "@/utils/logger.js";
-import { pushService } from "../pushSubscription/push.service.js";
-import {
+import type {
   ICreateNotification,
   INotificationContext,
   INotificationPaginationContext,
 } from "./notification.interface.js";
 import { notificationRepository } from "./notification.repository.js";
-import { membershipRepository } from "../tenantMembership/tenantMembership.repository.js";
-
-type PushDispatchInput = Pick<
-  ICreateNotification,
-  "tenantId" | "userId" | "mealSessionId" | "title" | "message" | "type"
->;
-
-/**
- * Keep these paths aligned with the actual client router. Unknown notification
- * types intentionally fall back to the notification inbox.
- */
-const urlByType: Readonly<Record<string, string>> = {
-  MEMBER_JOINED: "/users",
-  ROLE_UPDATED: "/users",
-  MEAL_REQUEST: "/meal-request",
-  MEAL_REJECTED: "/meal-request",
-  MEAL_REQUEST_CREATED: "/meal-request",
-  MEAL_REQUEST_APPROVED: "/meal-request",
-  EXPENSE_CREATED: "/expenses",
-  PAYMENT_SUCCESS: "/payments",
-  DEPOSIT_ADDED: "/deposits",
-  DEPOSIT_UPDATED: "/deposits",
-  DEPOSIT_DELETED: "/deposits",
-  SETTLEMENT_CREATED: "/settlements",
-  SETTLEMENT_UPDATED: "/settlements",
-  SETTLEMENT_DELETED: "/settlements",
-  CURRENT_BILL_ADDED: "/current-bills",
-  CURRENT_BILL_UPDATED: "/current-bills",
-  CURRENT_BILL_DELETED: "/current-bills",
-  CURRENT_BILL_RESTORED: "/current-bills",
-  KHALA_BILL_ADDED: "/khala-bills",
-  KHALA_BILL_UPDATED: "/khala-bills",
-  KHALA_BILL_DELETED: "/khala-bills",
-  KHALA_BILL_RESTORED: "/khala-bills",
-  NOTICE: "/notices",
-  SYSTEM: "/notifications",
-};
+import { notificationOutboxRepository } from "./notificationOutbox.repository.js";
 
 class NotificationService {
   /**
@@ -54,97 +16,19 @@ class NotificationService {
    * Expense, Payment, Invite, Meal Request ইত্যাদি module থেকে call হবে
    */
 
-  private async dispatchPush({
-    tenantId,
-    userId,
-    mealSessionId,
-    title,
-    message,
-    type,
-  }: PushDispatchInput): Promise<void> {
-    try {
-      await pushService.sendToUser(userId, {
-        title,
-        body: message,
-        type,
-        url: urlByType[type] ?? "/notifications",
-        tenantId,
-        mealSessionId,
-      });
-    } catch (error) {
-      logger.error(
-        {
-          error,
-          tenantId,
-          userId,
-          notificationType: type,
-        },
-        "Push notification dispatch failed",
-      );
-    }
-  }
-
-  async create({
-    tenantId,
-    userId,
-    createdBy,
-    mealSessionId,
-    title,
-    message,
-    type,
-  }: ICreateNotification) {
-    // Persist the notification before dispatching external events.
-    const notification = await notificationRepository.create({
-      tenantId,
-      userId,
-      createdBy,
-      mealSessionId,
-      title,
-      message,
-      type,
-    });
-
-    this.dispatchPersisted(notification);
-
-    return notification;
-  }
-
-  dispatchPersisted(notification: {
-    tenantId: number;
-    userId: number;
-    mealSessionId: number | null;
-    title: string;
-    message: string;
-    type: string;
-  }): void {
-    // Keep Socket.IO delivery isolated from push delivery.
-    try {
-      socketService.emitToTenantUser(
-        notification.tenantId,
-        notification.userId,
-        SocketEvent.NOTIFICATION,
-        notification,
-      );
-    } catch (error) {
-      logger.error(
-        {
-          error,
-          tenantId: notification.tenantId,
-          userId: notification.userId,
-          notificationType: notification.type,
-        },
-        "Failed to emit real-time notification",
-      );
-    }
-
-    // Best-effort push: do not block the returned notification.
-    void this.dispatchPush({
-      tenantId: notification.tenantId,
-      userId: notification.userId,
-      mealSessionId: notification.mealSessionId,
-      title: notification.title,
-      message: notification.message,
-      type: notification.type,
+  async create(input: ICreateNotification): Promise<void> {
+    await notificationOutboxRepository.enqueueUser({
+      eventKey: input.eventKey ?? `notification:${randomUUID()}`,
+      tenantId: input.tenantId,
+      userId: input.userId,
+      createdBy: input.createdBy,
+      mealSessionId: input.mealSessionId,
+      title: input.title,
+      message: input.message,
+      notificationType: input.type,
+      dataUpdatedResource: input.dataUpdatedResource ?? null,
+      dataUpdatedAction: input.dataUpdatedAction ?? null,
+      transaction: input.transaction ?? null,
     });
   }
 
@@ -228,44 +112,41 @@ class NotificationService {
   }
 
   public async notifyActiveMembers({
+    eventKey,
     tenantId,
     mealSessionId,
     createdBy,
     title,
     message,
     type,
+    transaction,
   }: {
+    eventKey?: string;
     tenantId: number;
     mealSessionId: number;
     createdBy: number;
     title: string;
     message: string;
     type: string;
+    transaction?: ICreateNotification["transaction"];
   }) {
-    const members = await membershipRepository.findActiveMembers(tenantId);
-
-    const uniqueUserIds = [...new Set(members.map((member) => member.userId))];
-
-    await Promise.all(
-      uniqueUserIds.map(async (userId) => {
-        try {
-          await notificationService.create({
-            tenantId,
-            userId,
-            createdBy,
-            mealSessionId,
-            title,
-            message,
-            type,
-          });
-        } catch (error) {
-          logger.error(
-            { error, tenantId, userId },
-            "Rice notification creation failed",
-          );
-        }
-      }),
-    );
+    try {
+      await notificationOutboxRepository.enqueueActiveTenantMembers({
+        eventKey: eventKey ?? `notification-fanout:${randomUUID()}`,
+        tenantId,
+        mealSessionId,
+        createdBy,
+        title,
+        message,
+        notificationType: type,
+        transaction: transaction ?? null,
+      });
+    } catch (error) {
+      logger.error(
+        { error, tenantId, mealSessionId, notificationType: type },
+        "Failed to enqueue tenant notification fan-out",
+      );
+    }
   }
 }
 

@@ -15,6 +15,10 @@ import {
   startMealNotificationRealtimeWorker,
   stopMealNotificationRealtimeWorker,
 } from "./jobs/mealRequest/mealNotificationOutbox.worker.js";
+import {
+  startNotificationOutboxRealtimeWorker,
+  stopNotificationOutboxWorkers,
+} from "./jobs/notification/notificationOutbox.worker.js";
 
 const PORT = env.PORT || 4000;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -26,15 +30,14 @@ let isShuttingDown = false;
 const startServer = async (): Promise<void> => {
   try {
     await sequelize.authenticate();
-    if (env.PROCESS_ROLE !== "api") {
-      await assertMealNotificationDatabaseVersion();
-    }
+    await assertMealNotificationDatabaseVersion();
     setupAssociations();
 
     if (env.PROCESS_ROLE !== "worker") {
       await initSocket(httpServer);
       await startMealRequestRealtimeRelay();
       startMealNotificationRealtimeWorker();
+      startNotificationOutboxRealtimeWorker();
     }
 
     if (env.PROCESS_ROLE !== "api") {
@@ -86,6 +89,7 @@ const shutdown = async (signal: string): Promise<void> => {
       stopAllJobs(),
       stopMealRequestRealtimeRelay(),
       stopMealNotificationRealtimeWorker(),
+      stopNotificationOutboxWorkers(),
     ]);
 
     await closeSocket();

@@ -19,6 +19,7 @@ import { MealSession } from "@/modules/mealSession/mealSession.model.js";
 import { MealSetting } from "@/modules/mealSetting/mealSetting.model.js";
 import { Notice } from "@/modules/notice/notice.model.js";
 import { Notification } from "@/modules/notification/notification.model.js";
+import { NotificationOutbox } from "@/modules/notification/notificationOutbox.model.js";
 import { Payment } from "@/modules/payment/payment.model.js";
 import { PaymentMethod } from "@/modules/paymentMethod/paymentMethod.model.js";
 import { Plan } from "@/modules/plan/plan.model.js";
@@ -59,6 +60,7 @@ export {
   MealSetting,
   Notice,
   Notification,
+  NotificationOutbox,
   PartyExpense,
   PartyExpenseMember,
   Payment,

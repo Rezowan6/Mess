@@ -1,3 +1,8 @@
+import type { Transaction } from "sequelize";
+import type {
+  RealtimeActionType,
+  RealtimeResourceType,
+} from "@/socket/realtime.constant.js";
 import { IPaginationQuery } from "@/types/pagination.interface.js";
 
 export const Notification = {
@@ -72,11 +77,15 @@ export interface INotificationPaginationContext extends INotificationContext {
 }
 
 export interface ICreateNotification extends INotificationContext {
+  eventKey?: string;
   createdBy: number;
 
   title: string;
   message: string;
   type: string;
+  dataUpdatedResource?: RealtimeResourceType;
+  dataUpdatedAction?: RealtimeActionType;
+  transaction?: Transaction;
 }
 
 export interface IUnreadNotificationSummary {

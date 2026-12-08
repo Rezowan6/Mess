@@ -11,6 +11,7 @@ import {
   MealRequestNotificationOutboxStatus as OutboxStatus,
 } from "@/modules/mealRequestNotification/mealRequestNotification.constants.js";
 import { Notification as NotificationModel } from "@/modules/notification/notification.model.js";
+import { waitForNotificationPushSlot } from "@/modules/notification/notificationPushRateLimiter.js";
 import { pushService } from "@/modules/pushSubscription/push.service.js";
 import { SocketEvent } from "@/socket/socket-event.js";
 import { socketService } from "@/socket/socket.service.js";
@@ -26,6 +27,7 @@ import {
   getMealNotificationRetryDelayMs,
   shouldRetryMealNotificationPush,
 } from "@/modules/mealRequestNotification/mealRequestNotification.logic.js";
+import { supportsNotificationOutboxDatabase } from "@/modules/notification/notificationOutbox.logic.js";
 import { membershipRepository } from "@/modules/tenantMembership/tenantMembership.repository.js";
 import { emitMealApprovalDomainInvalidations } from "@/modules/mealRequestNotification/mealRequestNotification.logic.js";
 
@@ -40,7 +42,6 @@ let realtimeTask: ReturnType<typeof cron.schedule> | null = null;
 let persistenceCycle: Promise<void> | null = null;
 let pushCycle: Promise<void> | null = null;
 let realtimeCycle: Promise<void> | null = null;
-let lastPushStartedAt = 0;
 
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
@@ -102,21 +103,13 @@ export const assertMealNotificationDatabaseVersion =
       raw: true,
     });
     const version = (rows as Array<{ version?: string }>)[0]?.version;
-    const parsed = version?.match(/(\d+)\.(\d+)\.(\d+)/);
-    if (!version || !parsed) {
+    if (!version) {
       throw new Error("Unable to determine the database version.");
     }
 
-    const major = Number(parsed[1]);
-    const minor = Number(parsed[2]);
-    const isMariaDb = version.toLowerCase().includes("mariadb");
-    const supportsSkipLocked = isMariaDb
-      ? major > 10 || (major === 10 && minor >= 6)
-      : major >= 8;
-
-    if (!supportsSkipLocked) {
+    if (!supportsNotificationOutboxDatabase(version)) {
       throw new Error(
-        `Meal notification workers require MySQL 8.0+ or MariaDB 10.6+ for SKIP LOCKED; found ${version}.`,
+        `Notification outbox workers require MySQL 8.0+ or MariaDB 10.6+ for SKIP LOCKED; found ${version}.`,
       );
     }
   };
@@ -622,15 +615,6 @@ const processRealtimeBatch = async (): Promise<void> => {
   }
 };
 
-const waitForPushSlot = async (): Promise<void> => {
-  const intervalMs = 1_000 / env.MEAL_NOTIFICATION_PUSH_RATE_PER_SECOND;
-  const waitMs = Math.max(0, lastPushStartedAt + intervalMs - Date.now());
-  if (waitMs > 0) {
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
-  }
-  lastPushStartedAt = Date.now();
-};
-
 const processPushBatch = async (): Promise<void> => {
   const workerId = `${workerPrefix}:push:${randomUUID()}`;
   const m = createScopedMetrics({
@@ -647,7 +631,7 @@ const processPushBatch = async (): Promise<void> => {
   try {
     m.recordWorkerHeartbeat(workerId);
     for (const event of events) {
-      await waitForPushSlot();
+      await waitForNotificationPushSlot();
       const result = await pushService.sendToUser(event.userId, {
         title: event.title,
         body: event.message,

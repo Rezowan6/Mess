@@ -1,4 +1,5 @@
 import { appTime } from "@/configs/time.js";
+import { getNotificationRetryDelayMs } from "@/modules/notification/notificationOutbox.logic.js";
 import {
   MealRequestNotificationEventType as EventType,
   MealRequestNotificationEventType,
@@ -66,11 +67,7 @@ export const buildMealRequestNotificationEvent = ({
 export const getMealNotificationRetryDelayMs = (
   attempt: number,
   random: () => number = Math.random,
-): number => {
-  const maximumDelayMs = 15 * 60 * 1_000;
-  const delay = Math.min(1_000 * 2 ** Math.max(0, attempt - 1), maximumDelayMs);
-  return Math.floor(delay * (0.5 + random()));
-};
+): number => getNotificationRetryDelayMs(attempt, random);
 
 export const groupMealNotificationInvalidations = (
   events: Array<{ tenantId: number; mealSessionId: number }>,

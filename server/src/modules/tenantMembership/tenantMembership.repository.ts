@@ -32,6 +32,48 @@ export class TenantMembershipRepository extends BaseRepository<TenantMembership>
     });
   }
 
+  async findActiveMembersAfterId(
+    tenantId: number,
+    afterMembershipId: number | null,
+    limit: number,
+    transaction: Transaction,
+  ) {
+    return TenantMembership.findAll({
+      where: {
+        tenantId,
+        status: MemberStatus.ACTIVE,
+        ...(afterMembershipId !== null && {
+          id: { [Op.gt]: afterMembershipId },
+        }),
+      },
+      attributes: ["id", "userId"],
+      order: [["id", "ASC"]],
+      limit,
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+  }
+
+  async findActiveMembershipsForRecipients(
+    recipients: Array<{ tenantId: number; userId: number }>,
+    transaction: Transaction,
+  ) {
+    if (recipients.length === 0) return [];
+
+    return TenantMembership.findAll({
+      where: {
+        status: MemberStatus.ACTIVE,
+        [Op.or]: recipients.map(({ tenantId, userId }) => ({
+          tenantId,
+          userId,
+        })),
+      },
+      attributes: ["tenantId", "userId"],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+  }
+
   async findByActiveUser(
     { tenantId, userId }: FindByTenantAndUserPayload,
     transaction: Transaction | null = null,

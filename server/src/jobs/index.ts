@@ -37,11 +37,19 @@ import {
   stopDeleteExpiredRefreshTokensJob,
 } from "./refreshToken/deleteExpiredRefreshTokens.job.js";
 import { startCurrentBillBulkWorker } from "./currentBill/currentBillBulk.worker.js";
-import { startCurrentBillBulkNotificationWorker } from "./currentBill/currentBillBulkNotification.worker.js";
+import {
+  startCurrentBillBulkNotificationWorker,
+  stopCurrentBillBulkNotificationWorker,
+} from "./currentBill/currentBillBulkNotification.worker.js";
 import {
   expireSubscriptionsJob,
   stopExpireSubscriptionsJob,
 } from "./subscription/expireSubscriptions.job.js";
+import {
+  startNotificationOutboxFanoutWorker,
+  startNotificationOutboxPersistenceWorker,
+  startNotificationOutboxPushWorker,
+} from "./notification/notificationOutbox.worker.js";
 
 export const startAllJobs = (): void => {
   startMealRequestJob();
@@ -50,6 +58,9 @@ export const startAllJobs = (): void => {
   startMealRequestGenerationWorker();
   startMealNotificationPersistenceWorker();
   startMealNotificationPushWorker();
+  startNotificationOutboxFanoutWorker();
+  startNotificationOutboxPersistenceWorker();
+  startNotificationOutboxPushWorker();
 
   deleteUnverifiedUsersJob();
   deleteExpiredRefreshTokensJob();
@@ -76,6 +87,7 @@ export const stopAllJobs = async (): Promise<void> => {
     stopDeleteExpiredCurrentBillsJob(),
     stopDeleteExpiredKhalaBillsJob(),
     stopDeleteExpiredPushSubscriptionsJob(),
+    stopCurrentBillBulkNotificationWorker(),
 
     stopExpireSubscriptionsJob(),
   ]);

@@ -179,6 +179,10 @@ The system uses **MySQL tables as queues** (not RabbitMQ/Kafka):
 - `meal_request_generation_jobs` + items
 - `meal_request_approval_jobs` + items
 - `meal_request_notification_outbox` (3-channel)
+- `notification_outbox` (bounded tenant fan-out and separate persistence,
+  realtime, and push stages)
+- `current_bill_bulk_outbox` (legacy bulk events are transactionally handed
+  off to `notification_outbox`)
 
 **Advantages:**
 - ACID guarantees with job data
@@ -260,6 +264,11 @@ export const stopMealRequestApprovalWorker = async (): Promise<void> => {
 
 - **MealRequest indexes**: Add new indexes CONCURRENTLY (MySQL 8.0+ supports `ALGORITHM=INPLACE`)
 - **Notification outbox**: Never drop — contains retry state
+- **Generic notification outbox**: Apply
+  `20261208210400-create-notification-outbox.js` before deploying the workers.
+  API processes handle realtime delivery; worker processes handle fan-out,
+  persistence, and push. Both require MySQL 8.0+ or MariaDB 10.6+ for
+  `SKIP LOCKED`.
 - **Job tables**: Add `completedAt` index before large-scale cleanup
 - **Scheduler lock**: Single row — no migration needed
 
