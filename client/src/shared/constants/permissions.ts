@@ -1,3 +1,19 @@
+/*
+ * ============================================================================
+ * CLIENT PERMISSION REGISTRY (UI-ONLY)
+ * ============================================================================
+ * Naming convention: `<resource>.<operation>` — resource in snake_case,
+ * operation in lowercase (view | create | update | delete | manage).
+ *
+ * These identifiers are for UI visibility only. The server
+ * (`server/src/helpers/permission.ts`) is the single source of truth for
+ * actual authorization — every API call is re-enforced server-side.
+ *
+ * NOTE: identifier values are NOT sent to the server; renaming them is
+ * a client-only refactor and requires no migration, as long as every
+ * usage imports from this registry (no raw string literals).
+ * ============================================================================
+ */
 export const PERMISSIONS = {
   // tenant
   TENANT_CREATE: "tenant.create",
@@ -61,11 +77,11 @@ export const PERMISSIONS = {
   MEAL_SETTING_DELETE: "meal_setting.delete",
 
   // meal planning
-  MEAL_PLANNING_VIEW: "mealPlanning.view",
-  MEAL_PLANNING_CREATE: "mealPlanning.create",
-  MEAL_PLANNING_UPDATE: "mealPlanning.update",
-  MEAL_PLANNING_DELETE: "mealPlanning.delete",
-  MEAL_PLANNING_MANAGE: "mealPlanning.manage",
+  MEAL_PLANNING_VIEW: "meal_planning.view",
+  MEAL_PLANNING_CREATE: "meal_planning.create",
+  MEAL_PLANNING_UPDATE: "meal_planning.update",
+  MEAL_PLANNING_DELETE: "meal_planning.delete",
+  MEAL_PLANNING_MANAGE: "meal_planning.manage",
 
   // Expense
   EXPENSE_VIEW: "expense.view",
@@ -99,9 +115,9 @@ export const PERMISSIONS = {
   SYSTEM_MANAGE: "system.manage",
 
   // payment method
-  PAYMENT_METHOD_CREATE: "paymentMethod.create",
-  PAYMENT_METHOD_UPDATE: "paymentMethod.update",
-  PAYMENT_METHOD_VIEW: "paymentMethod.view",
+  PAYMENT_METHOD_CREATE: "payment_method.create",
+  PAYMENT_METHOD_UPDATE: "payment_method.update",
+  PAYMENT_METHOD_VIEW: "payment_method.view",
 
   // Audit Log
   AUDIT_LOG_VIEW: "audit_log.view",
@@ -112,10 +128,10 @@ export const PERMISSIONS = {
   SETTLEMENT_UPDATE: "settlement.update",
 
   // current bill
-  CURRENT_BILL_VIEW: "current-bill.view",
-  CURRENT_BILL_CREATE: "current-bill.create",
-  CURRENT_BILL_UPDATE: "current-bill.update",
-  CURRENT_BILL_DELETE: "current-bill.delete",
+  CURRENT_BILL_VIEW: "current_bill.view",
+  CURRENT_BILL_CREATE: "current_bill.create",
+  CURRENT_BILL_UPDATE: "current_bill.update",
+  CURRENT_BILL_DELETE: "current_bill.delete",
 
   // Khala Bill
   KHALA_BILL_VIEW: "khala_bill.view",
