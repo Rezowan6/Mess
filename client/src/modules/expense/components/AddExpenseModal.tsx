@@ -119,6 +119,7 @@ export const AddExpenseModal = ({ isOpen, onClose, expense }: Props) => {
           type={field.type}
           placeholder={field.placeholder}
           placeholderTexts={field.placeholderTexts}
+          showRequiredIndicator={field.showRequiredIndicator}
           leftIcon={field.leftIcon}
           error={errors[field.name]?.message}
           {...register(field.name, {

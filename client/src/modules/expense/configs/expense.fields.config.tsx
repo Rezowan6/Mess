@@ -12,6 +12,7 @@ export interface ExpenseField {
   placeholderTexts?: string[];
   leftIcon?: ReactNode;
   valueAsNumber?: boolean;
+  showRequiredIndicator?: boolean;
 }
 
 // Shown while members are loading, or when the mess has no members yet
@@ -30,6 +31,7 @@ const BASE_FIELDS: ExpenseField[] = [
     placeholderTexts: ["2000", "3000", "4000"],
     leftIcon: <DollarSign size={18} />,
     valueAsNumber: true,
+    showRequiredIndicator: true,
   },
   {
     name: "signature",
@@ -37,6 +39,7 @@ const BASE_FIELDS: ExpenseField[] = [
     type: "text",
     placeholder: "Enter expense signature",
     placeholderTexts: FALLBACK_SIGNATURE_TEXTS,
+    showRequiredIndicator: true,
   },
   {
     name: "category",
