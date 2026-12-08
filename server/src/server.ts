@@ -4,7 +4,11 @@ import { logger } from "@/utils/logger.js";
 import "dotenv/config";
 import http from "node:http";
 import app from "./app.js";
-import { startAllJobs, stopAllJobs } from "./jobs/index.js";
+import {
+  startAllJobs,
+  startNotificationOutboxMemberWorkers,
+  stopAllJobs,
+} from "./jobs/index.js";
 import { closeSocket, initSocket } from "./socket/socket.js";
 import {
   startMealRequestRealtimeRelay,
@@ -35,6 +39,7 @@ const startServer = async (): Promise<void> => {
       await startMealRequestRealtimeRelay();
       startMealNotificationRealtimeWorker();
       if (env.PROCESS_ROLE === "api") {
+        startNotificationOutboxMemberWorkers();
         startNotificationOutboxRealtimeWorker();
       }
     }
@@ -57,7 +62,10 @@ const startServer = async (): Promise<void> => {
     logger.error({ error }, "Server startup failed");
 
     await closeSocket().catch((closeError: unknown) => {
-      logger.error({ error: closeError }, "Failed to close Socket.IO resources");
+      logger.error(
+        { error: closeError },
+        "Failed to close Socket.IO resources",
+      );
     });
     await sequelize.close().catch((closeError: unknown) => {
       logger.error(

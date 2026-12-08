@@ -60,6 +60,17 @@ class MealSessionService {
           transaction,
         });
 
+        await notificationService.notifyActiveMembers({
+          eventKey: `meal-session:${session.id}:opened`,
+          tenantId,
+          mealSessionId: session.id,
+          createdBy: userId,
+          title: "Meal Session Opened",
+          message: `A new meal session (#${session.sessionNumber}) has been opened for ${month}/${year}.`,
+          type: Notification.MEAL_SESSION_OPENED,
+          transaction,
+        });
+
         return session;
       });
 
@@ -68,15 +79,6 @@ class MealSessionService {
         action: RealtimeAction.CREATED,
         tenantId,
         mealSessionId: result.id,
-      });
-
-      await notificationService.notifyActiveMembers({
-        tenantId,
-        mealSessionId: result.id,
-        createdBy: userId,
-        title: "Meal Session Opened",
-        message: `A new meal session (#${result.sessionNumber}) has been opened for ${month}/${year}.`,
-        type: Notification.MEAL_SESSION_OPENED,
       });
 
       return result;
@@ -153,30 +155,35 @@ class MealSessionService {
       );
     }
 
-    const [affectedRows] = await mealSessionRepository.closeSession(
-      sessionId,
-      tenantId,
-      userId,
-    );
+    await sequelize.transaction(async (transaction) => {
+      const [affectedRows] = await mealSessionRepository.closeSession(
+        sessionId,
+        tenantId,
+        userId,
+        transaction,
+      );
 
-    if (affectedRows === 0) {
-      throw new ApiError(409, "Meal session is no longer open.");
-    }
+      if (affectedRows === 0) {
+        throw new ApiError(409, "Meal session is no longer open.");
+      }
+
+      await notificationService.notifyActiveMembers({
+        eventKey: `meal-session:${sessionId}:closed`,
+        tenantId,
+        mealSessionId: sessionId,
+        createdBy: userId,
+        title: "Meal Session Closed",
+        message: `Meal session (#${isExists.sessionNumber}) has been closed.`,
+        type: Notification.MEAL_SESSION_CLOSED,
+        transaction,
+      });
+    });
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
       resource: RealtimeResource.MEAL_SESSION,
       action: RealtimeAction.UPDATED,
       tenantId,
       mealSessionId: sessionId,
-    });
-
-    await notificationService.notifyActiveMembers({
-      tenantId,
-      mealSessionId: sessionId,
-      createdBy: userId,
-      title: "Meal Session Closed",
-      message: `Meal session (#${isExists.sessionNumber}) has been closed.`,
-      type: Notification.MEAL_SESSION_CLOSED,
     });
 
     return null;

@@ -57,6 +57,11 @@ import {
   closeNotificationPushRateLimiter,
 } from "../modules/notification/notificationPushRateLimiter.js";
 
+export const startNotificationOutboxMemberWorkers = (): void => {
+  startNotificationOutboxFanoutWorker();
+  startNotificationOutboxPersistenceWorker();
+};
+
 export const startAllJobs = (): void => {
   startMealRequestJob();
 
@@ -64,8 +69,7 @@ export const startAllJobs = (): void => {
   startMealRequestGenerationWorker();
   startMealNotificationPersistenceWorker();
   startMealNotificationPushWorker();
-  startNotificationOutboxFanoutWorker();
-  startNotificationOutboxPersistenceWorker();
+  startNotificationOutboxMemberWorkers();
   if (env.PROCESS_ROLE === "all") {
     startNotificationOutboxRealtimeWorker();
   }

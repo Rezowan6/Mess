@@ -58,13 +58,21 @@ export class MealSessionRepository extends BaseRepository<MealSession> {
     });
   }
 
-  async closeSession(id: number, tenantId: number, userId: number) {
+  async closeSession(
+    id: number,
+    tenantId: number,
+    userId: number,
+    transaction?: Transaction | null,
+  ) {
     return this.update(
       { id, tenantId, status: MealSessionStatus.OPEN },
       {
         status: MealSessionStatus.CLOSED,
         closedBy: userId,
         closedAt: new Date(),
+      },
+      {
+        ...(transaction ? { transaction } : {}),
       },
     );
   }

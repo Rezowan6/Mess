@@ -8,7 +8,7 @@ Run API servers and workers as **separate processes** (separate containers/pods)
 
 | Process Type | Role | Scaling Strategy |
 |--------------|------|------------------|
-| **API Server** | HTTP requests, WebSocket connections, realtime relay | Horizontal (stateless) |
+| **API Server** | HTTP, WebSocket, in-app notification fan-out/persistence, realtime relay | Horizontal (stateless) |
 | **Worker** | Background jobs (generation, approval, notifications) | Horizontal (per job type) |
 
 **Rationale:**
@@ -21,8 +21,13 @@ Run API servers and workers as **separate processes** (separate containers/pods)
 
 Set `PROCESS_ROLE` environment variable:
 - `all` — Runs both API and workers (development only)
-- `api` — Runs HTTP server + Socket.IO + realtime relay only
+- `api` — Runs HTTP server + Socket.IO + in-app notification delivery + realtime relay
 - `worker` — Runs background job workers only
+
+API replicas run the bounded notification fan-out and persistence stages so
+in-app notifications continue to reach members even when no dedicated worker
+is available. Database leases coordinate these stages across API and worker
+replicas. Push delivery remains a worker/all-role responsibility.
 
 ---
 
