@@ -1,73 +1,181 @@
 import { MemberRole } from "@/constans/index.js";
-import { access } from "@/middlewares/access.middleware.js";
+import { access, MemberRoleType } from "@/middlewares/access.middleware.js";
 import { auth } from "@/middlewares/auth.middleware.js";
 import { closedMealSession } from "@/middlewares/closedMealSession.middleware.js";
 import { systemOwner } from "@/middlewares/systemOwner.middleware.js";
 
-type MemberRoleType = (typeof MemberRole)[keyof typeof MemberRole];
+/*
+ * ============================================================================
+ * CENTRALIZED ACCESS POLICY REGISTRY
+ * ============================================================================
+ *
+ * Single source of truth for every route-level access policy in the server.
+ *
+ * Rules:
+ *   - Routers MUST import their policy from this file; never compose
+ *     ad-hoc middleware chains inline.
+ *   - Global (system-owner) access and tenant-membership access are kept
+ *     strictly separate.
+ *   - SYSTEM_OWNER is a platform role, not a tenant member role, so it is
+ *     NEVER part of tenant-level policies (e.g. `tenantMemberAccess`).
+ *     System owner can only reach tenant resources through explicitly
+ *     granted policies (currently: audit logs).
+ *
+ * Policy naming convention:
+ *   <domain><Action>Access  ->  e.g. tenantCreateAccess, currentBillReadAccess
+ * ============================================================================
+ */
 
-export const allMemberRole = Object.values(MemberRole) as MemberRoleType[];
+/** Roles that represent a regular tenant membership. */
+export const tenantMemberRoles: MemberRoleType[] = [
+  MemberRole.ADMIN,
+  MemberRole.MANAGER,
+  MemberRole.MEMBER,
+  MemberRole.MESS_MALIK,
+  MemberRole.KHALA_BILL_MANAGER,
+  MemberRole.CURRENT_BILL_MANAGER,
+];
 
+/** Management roles (day-to-day mess administration). */
+export const managementRoles: MemberRoleType[] = [
+  MemberRole.ADMIN,
+  MemberRole.MANAGER,
+];
+
+/**
+ * Global platform access — SYSTEM_OWNER only (global `user.role`).
+ * Does NOT require tenant membership.
+ */
 export const systemOwnerAccess = [auth, systemOwner];
 
-export const adminAccess = access({
-  roles: [MemberRole.ADMIN],
-});
-export const managerAccess = access({
-  roles: [MemberRole.MANAGER],
-});
+/* --------------------------------------------------------------------------
+ * Generic tenant-level policies
+ * ----------------------------------------------------------------------- */
 
-export const adminAndManagerAccess = access({
-  roles: [MemberRole.ADMIN, MemberRole.MANAGER],
-});
-
-export const allAccess = access({
-  roles: [...allMemberRole],
-});
-
-export const adminAndManagerTenantAccess = access({
-  roles: [MemberRole.ADMIN, MemberRole.MANAGER],
-  requireMealSession: false,
-});
-export const adminAndManagerSystemOwnerTenantAccess = access({
-  roles: [MemberRole.ADMIN, MemberRole.MANAGER, MemberRole.SYSTEM_OWNER],
+/** Every tenant member role, tenant context required, no meal session. */
+export const tenantMemberAccess = access({
+  roles: [...tenantMemberRoles],
   requireMealSession: false,
 });
 
-export const allTenantAccess = access({
-  roles: [...allMemberRole],
+/** Management only (admin + manager), tenant context required. */
+export const managementAccess = access({
+  roles: [...managementRoles],
   requireMealSession: false,
 });
 
-// Backward compatibility
-export const mealSessionAdminAndManagerAccess = adminAndManagerTenantAccess;
-
-export const mealSessionAllAccess = allTenantAccess;
-
-// Settlement-specific access
-export const settlementManagerAccess = [...managerAccess, closedMealSession];
-
-export const settlementAllAccess = [...allAccess, closedMealSession];
-
-export const settlementAdminAccess = [...adminAccess, closedMealSession];
-export const settlementAdminAndManagerAccess = [
-  ...adminAndManagerAccess,
-  closedMealSession,
-];
-// Khala Bill management access
-export const khalaBillManagementAccess = access({
-  roles: [MemberRole.KHALA_BILL_MANAGER],
-  requireMealSession: false,
+/** Meal-session scoped policies (require X-Meal-Session-ID). */
+export const mealSessionMemberAccess = access({
+  roles: [...tenantMemberRoles],
 });
 
-// Current Bill management access
+export const mealSessionManagementAccess = access({
+  roles: [...managementRoles],
+});
+
+/* --------------------------------------------------------------------------
+ * Tenant creation
+ * --------------------------------------------------------------------------
+ * Business rule: any authenticated user may create a tenant (mess) — but the
+ * tenant service itself enforces "one admin-owned mess per user".
+ */
+export const tenantCreateAccess = [auth];
+
+/* --------------------------------------------------------------------------
+ * Bill read / management policies
+ * --------------------------------------------------------------------------
+ * Read: every tenant member can view their tenant's bills.
+ * Management: dedicated bill-manager roles only.
+ */
+export const currentBillReadAccess = tenantMemberAccess;
 export const currentBillManagementAccess = access({
   roles: [MemberRole.CURRENT_BILL_MANAGER],
   requireMealSession: false,
 });
 
-// Current & Khala Bill management access
+export const khalaBillReadAccess = tenantMemberAccess;
+export const khalaBillManagementAccess = access({
+  roles: [MemberRole.KHALA_BILL_MANAGER],
+  requireMealSession: false,
+});
+
 export const billManagementAccess = access({
   roles: [MemberRole.CURRENT_BILL_MANAGER, MemberRole.KHALA_BILL_MANAGER],
   requireMealSession: false,
 });
+
+/* --------------------------------------------------------------------------
+ * Deposit policies
+ * --------------------------------------------------------------------------
+ * Read: all tenant members. Manage: manager only. Summaries: management.
+ */
+export const depositReadAccess = tenantMemberAccess;
+export const depositManagementAccess = access({
+  roles: [MemberRole.MANAGER],
+  requireMealSession: false,
+});
+
+/* --------------------------------------------------------------------------
+ * Payment method policies
+ * --------------------------------------------------------------------------
+ * Server is authoritative: only managers may create/update/delete payment
+ * methods. Read is available to all tenant members (billing flows need it).
+ */
+export const paymentMethodReadAccess = tenantMemberAccess;
+export const paymentMethodManagementAccess = access({
+  roles: [MemberRole.MANAGER],
+  requireMealSession: false,
+});
+
+/* --------------------------------------------------------------------------
+ * Settlement-specific (closed meal session required)
+ * ----------------------------------------------------------------------- */
+export const settlementManagerAccess = [...managementAccess, closedMealSession];
+export const settlementMemberAccess = [
+  ...tenantMemberAccess,
+  closedMealSession,
+];
+export const settlementAdminAccess = [
+  ...access({ roles: [MemberRole.ADMIN], requireMealSession: false }),
+  closedMealSession,
+];
+export const settlementManagementAccess = [
+  ...managementAccess,
+  closedMealSession,
+];
+
+/* --------------------------------------------------------------------------
+ * Backward-compatible aliases
+ * --------------------------------------------------------------------------
+ * Kept so existing imports keep compiling; prefer the canonical names above
+ * and remove these once all modules are migrated.
+ */
+export const allMemberRole = tenantMemberRoles;
+
+export const adminAccess = access({
+  roles: [MemberRole.ADMIN],
+});
+
+export const managerAccess = access({
+  roles: [MemberRole.MANAGER],
+});
+
+export const adminAndManagerAccess = managementAccess;
+
+export const allAccess = mealSessionMemberAccess;
+
+export const adminAndManagerTenantAccess = managementAccess;
+
+export const adminAndManagerSystemOwnerTenantAccess = access({
+  roles: [MemberRole.ADMIN, MemberRole.MANAGER, MemberRole.SYSTEM_OWNER],
+  requireMealSession: false,
+});
+
+export const allTenantAccess = tenantMemberAccess;
+
+export const mealSessionAdminAndManagerAccess = mealSessionManagementAccess;
+
+export const mealSessionAllAccess = mealSessionMemberAccess;
+
+export const settlementAllAccess = settlementMemberAccess;
+export const settlementAdminAndManagerAccess = settlementManagementAccess;

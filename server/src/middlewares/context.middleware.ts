@@ -6,11 +6,20 @@ import { ApiError } from "@/utils/index.js";
 
 import { NextFunction, Request, Response } from "express";
 
+/**
+ * Idempotent tenant-context middleware.
+ * Skips re-resolving membership when the context is already populated
+ * (e.g. when app-level subscription access already ran it).
+ */
 export const contextMiddleware = async (
   req: Request,
   _res: Response,
   next: NextFunction,
 ) => {
+  if (req.context?.membership) {
+    return next();
+  }
+
   const tenantIdHeader = req.get(HEADERS.TENANT_ID);
 
   const tenantId = Number(tenantIdHeader);

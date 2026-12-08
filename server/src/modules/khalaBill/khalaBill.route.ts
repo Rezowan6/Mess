@@ -1,6 +1,6 @@
 import {
   khalaBillManagementAccess,
-  allTenantAccess,
+  khalaBillReadAccess,
 } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
 import express from "express";
@@ -19,7 +19,7 @@ router.post(
   validate({ body: createKhalaBillSchema }),
   khalaBillController.create,
 );
-router.get("/", ...allTenantAccess, khalaBillController.getMemberKhalaBills);
+router.get("/", ...khalaBillReadAccess, khalaBillController.getMemberKhalaBills);
 router.get(
   "/deleted",
   ...khalaBillManagementAccess,
@@ -27,7 +27,7 @@ router.get(
 );
 router.get(
   "/:id",
-  ...allTenantAccess,
+  ...khalaBillReadAccess,
   validate({ params: khalaBillIdParamSchema }),
   khalaBillController.getById,
 );

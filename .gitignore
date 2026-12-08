@@ -7,3 +7,7 @@ client/.env
 client/.env.local
 node_modules
 dist
+.agent-cache
+.andromity
+.kilo
+.vscode

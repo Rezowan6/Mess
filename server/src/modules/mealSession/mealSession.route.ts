@@ -1,4 +1,9 @@
-import { allAccess, managerAccess, mealSessionAdminAndManagerAccess, mealSessionAllAccess } from "@/helpers/permission.js";
+import {
+  allAccess,
+  managerAccess,
+  mealSessionAdminAndManagerAccess,
+  mealSessionAllAccess,
+} from "@/helpers/permission.js";
 import express from "express";
 import { mealSessionController } from "./mealSession.controller.js";
 

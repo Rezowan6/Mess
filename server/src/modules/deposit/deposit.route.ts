@@ -1,11 +1,11 @@
+import express from "express";
+
 import {
   adminAndManagerAccess,
-  allAccess,
-  managerAccess,
+  depositManagementAccess,
+  depositReadAccess,
 } from "@/helpers/permission.js";
-import { moduleSubscriptionGuard } from "@/middlewares/subscription.middleware.js";
 import { validate } from "@/middlewares/validate.middleware.js";
-import express from "express";
 import { depositController } from "./deposit.controller.js";
 import {
   createDepositSchema,
@@ -14,9 +14,14 @@ import {
 
 const router = express.Router();
 
+/*
+ * Note: subscription access for this module is enforced centrally in app.ts
+ * via `moduleSubscriptionAccess("deposit")`; role policies live here only.
+ */
+
 router.post(
   "/",
-  ...managerAccess,
+  ...depositManagementAccess,
   validate({ body: createDepositSchema }),
   depositController.create,
 );
@@ -31,21 +36,21 @@ router.get("/summary", ...adminAndManagerAccess, depositController.summary);
 
 router.get(
   "/member/:memberId",
-  ...allAccess,
+  ...depositReadAccess,
   depositController.getMemberDeposits,
 );
 
-router.get("/", ...allAccess, depositController.getDeposits);
+router.get("/", ...depositReadAccess, depositController.getDeposits);
 
-router.get("/:id", ...managerAccess, depositController.getById);
+router.get("/:id", ...depositReadAccess, depositController.getById);
 
 router.patch(
   "/:id",
-  ...managerAccess,
+  ...depositManagementAccess,
   validate({ body: updateDepositSchema }),
   depositController.update,
 );
 
-router.delete("/:id", ...managerAccess, depositController.delete);
+router.delete("/:id", ...depositManagementAccess, depositController.delete);
 
 export default router;

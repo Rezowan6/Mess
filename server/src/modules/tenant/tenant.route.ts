@@ -1,13 +1,14 @@
 import express from "express";
 
-import { allAccess } from "@/helpers/permission.js";
+import { tenantCreateAccess } from "@/helpers/permission.js";
 import { tenantController } from "./tenant.controller.js";
-import { auth } from "@/middlewares/auth.middleware.js";
 
 const router = express.Router();
 
-router.post("/", auth, tenantController.create);
-// router.get("/", ...systemOwnerAccess, getTenants);
-// router.get("/:id", auth, getTenant);
+/**
+ * Business rule: any authenticated user may create a tenant (mess).
+ * The service layer enforces "one admin-owned mess per user".
+ */
+router.post("/", ...tenantCreateAccess, tenantController.create);
 
 export default router;

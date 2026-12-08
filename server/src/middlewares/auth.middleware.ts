@@ -4,7 +4,16 @@ import { ApiError, verifyToken } from "@/utils/index.js";
 import asyncHandler from "./asyncHandler.js";
 import jwt from "jsonwebtoken";
 
+/**
+ * Idempotent authentication middleware.
+ * Skips work when the user is already authenticated on this request
+ * (e.g. when app-level subscription access already ran `auth`).
+ */
 export const auth = asyncHandler(async (req, res, next) => {
+  if (req.user) {
+    return next();
+  }
+
   const authHeader = req.headers.authorization;
 
   if (!authHeader?.startsWith("Bearer ")) {

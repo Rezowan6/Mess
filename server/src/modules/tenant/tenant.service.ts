@@ -28,12 +28,17 @@ class TenantService {
         throw new ApiError(409, "Tenant slug already exists");
       }
 
-      const existingMembership = await membershipRepository.findOne({
+      /*
+       * Business rule: any role may create a tenant, but a user can own
+       * only one mess as ADMIN. Existing memberships are upgraded to
+       * ADMIN for the newly created tenant's owner membership below.
+       */
+      const existingAdminMembership = await membershipRepository.findOne({
         userId: id,
         role: MemberRole.ADMIN,
       });
 
-      if (existingMembership) {
+      if (existingAdminMembership) {
         throw new ApiError(409, "One user can own only one mess");
       }
 
@@ -45,6 +50,11 @@ class TenantService {
         { transaction },
       );
 
+      /*
+       * If the user already holds a tenant membership in another tenant
+       * (e.g. as member/manager), create the owner membership for the new
+       * tenant; other memberships remain untouched.
+       */
       const membership = await membershipRepository.createWithOptions(
         {
           userId: id,

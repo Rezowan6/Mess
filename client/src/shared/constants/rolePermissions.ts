@@ -76,9 +76,7 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     PERMISSIONS.SUBSCRIPTION_CREATE,
     PERMISSIONS.SUBSCRIPTION_MANAGE,
 
-    // ? payment
-    PERMISSIONS.PAYMENT_METHOD_CREATE,
-    PERMISSIONS.PAYMENT_METHOD_UPDATE,
+    // ? payment method (view only — server policy: manager-only CRUD)
     PERMISSIONS.PAYMENT_METHOD_VIEW,
 
     // ? audit log
@@ -197,9 +195,7 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     // ? tenant
     PERMISSIONS.TENANT_CREATE,
 
-    // ? payment method
-    PERMISSIONS.PAYMENT_METHOD_CREATE,
-    PERMISSIONS.PAYMENT_METHOD_UPDATE,
+    // ? payment method (view only — server policy: manager-only CRUD)
     PERMISSIONS.PAYMENT_METHOD_VIEW,
   ],
 
@@ -212,9 +208,7 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     PERMISSIONS.SETTINGS_UPDATE,
     PERMISSIONS.MEAL_SETTING_VIEW,
 
-    // ? payment method
-    PERMISSIONS.PAYMENT_METHOD_CREATE,
-    PERMISSIONS.PAYMENT_METHOD_UPDATE,
+    // ? payment method (view only — server policy: manager-only CRUD)
     PERMISSIONS.PAYMENT_METHOD_VIEW,
   ],
 
@@ -290,9 +284,7 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     // ? tenant
     PERMISSIONS.TENANT_CREATE,
 
-    // ? payment method
-    PERMISSIONS.PAYMENT_METHOD_CREATE,
-    PERMISSIONS.PAYMENT_METHOD_UPDATE,
+    // ? payment method (view only — server policy: manager-only CRUD)
     PERMISSIONS.PAYMENT_METHOD_VIEW,
 
     // ? Current Bill - Full CRUD

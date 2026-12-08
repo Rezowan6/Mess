@@ -1,6 +1,6 @@
 import {
   currentBillManagementAccess,
-  allTenantAccess,
+  currentBillReadAccess,
 } from "@/helpers/permission.js";
 import express from "express";
 import { currentBillController } from "./currentBill.controller.js";
@@ -25,7 +25,7 @@ router.post(
 
 router.get(
   "/",
-  ...allTenantAccess,
+  ...currentBillReadAccess,
   currentBillController.getMemberCurrentBills,
 );
 
@@ -52,7 +52,7 @@ router.get(
 
 router.get(
   "/:id",
-  ...allTenantAccess,
+  ...currentBillReadAccess,
   validate({ params: currentBillIdParamSchema }),
   currentBillController.getById,
 );
