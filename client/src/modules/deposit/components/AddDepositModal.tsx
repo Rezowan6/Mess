@@ -7,9 +7,6 @@ import { useCreateDeposit } from "../hooks/useCreateDeposit";
 import { useUpdateDeposit } from "../hooks/useUpdateDeposit";
 
 import { useRBAC } from "@/shared/hooks/useRBAC";
-
-import { Input } from "@/shared/components/ui/Input";
-
 import { PERMISSIONS } from "@/shared/constants/permissions";
 
 import {
@@ -23,6 +20,7 @@ import { ActionLink } from "@/shared/components/ui/ActionLink";
 import { MemberSelector } from "@/shared/components/ui/MemberSelector";
 import { Select } from "@/shared/components/ui/Select";
 import { ROUTES } from "@/shared/constants/routes";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { getLocalDate } from "@/shared/utils/date.utils";
 import { depositFields } from "../configs/depositFields";
@@ -30,9 +28,7 @@ import type { DepositPaymentMethod, IDeposit } from "../types/deposit.types";
 
 interface Props {
   isOpen: boolean;
-
   onClose: () => void;
-
   deposit?: IDeposit;
 }
 
@@ -49,7 +45,6 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
   const { can } = useRBAC();
 
   const createMutation = useCreateDeposit();
-
   const updateMutation = useUpdateDeposit();
 
   const isEdit = !!deposit;
@@ -59,24 +54,15 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
     defaultValues: getEmptyValues(),
     mode: "onChange",
   });
+
   const {
     register,
     handleSubmit,
     reset,
     control,
-    formState: { errors, dirtyFields, touchedFields, isSubmitted },
+    getFieldState,
+    formState: { errors },
   } = methods;
-
-  const isFieldValid = (name: keyof DepositFormValues) =>
-    Boolean(
-      (dirtyFields[name] || touchedFields[name] || isSubmitted) &&
-      !errors[name],
-    );
-
-  const trxIdValue = useWatch({
-    control,
-    name: "trxId",
-  });
 
   useEffect(() => {
     if (deposit) {
@@ -168,7 +154,7 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
               <>
                 <Controller
                   name="paymentMethod"
-                  control={methods.control}
+                  control={control}
                   render={({ field: paymentMethodField }) => (
                     <Select
                       required
@@ -187,40 +173,43 @@ export const AddDepositModal = ({ isOpen, onClose, deposit }: Props) => {
                 />
 
                 {showTrxId && (
-                  <Input
+                  <FormInput<DepositFormValues>
+                    name="trxId"
+                    control={control}
+                    getFieldState={getFieldState}
                     label="Transaction ID"
                     type="text"
                     placeholder="Enter transaction ID"
                     showRequiredIndicator
-                    isValid={isFieldValid("trxId") && !!trxIdValue?.trim()}
                     error={errors.trxId?.message}
-                    {...register("trxId")}
+                    registration={register("trxId")}
                   />
                 )}
 
-                <Input
+                <FormInput<DepositFormValues>
+                  name="depositDate"
+                  control={control}
+                  getFieldState={getFieldState}
                   label="Deposit Date"
                   type="date"
                   showRequiredIndicator
                   error={errors.depositDate?.message}
-                  {...register("depositDate")}
+                  registration={register("depositDate")}
                 />
               </>
             )}
 
-            <Input
+            <FormInput<DepositFormValues>
+              name={field.name}
+              control={control}
+              getFieldState={getFieldState}
               label={field.label}
               type={field.type}
               placeholder={field.placeholder}
               showRequiredIndicator={field.showRequiredIndicator}
-              isValid={
-                field.showRequiredIndicator
-                  ? isFieldValid(field.name)
-                  : undefined
-              }
               leftIcon={field.leftIcon}
               error={errors[field.name]?.message}
-              {...register(field.name, {
+              registration={register(field.name, {
                 valueAsNumber: field.valueAsNumber,
               })}
             />
