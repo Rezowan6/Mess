@@ -116,21 +116,15 @@ export const AddMealReqModal = ({ isOpen, onClose }: Props) => {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {mealRequestDateFields.map((field) => (
           <div key={field.name}>
-            <label className="mb-1 block text-sm font-medium">
-              {field.label}{" "}
-              <span className="text-theme-text-muted">
-                (Month / Day / Year)
-              </span>
-            </label>
-
             <FormInput<MealRequestFormInput>
               name={field.name}
               control={control}
               getFieldState={getFieldState}
+              label={field.label}
+              helperText="(Month / Day / Year)"
               showRequiredIndicator={field.showRequiredIndicator}
               type="date"
               placeholder={field.placeholder}
-              className="w-full text-theme-text-muted"
               error={errors[field.name]?.message}
               registration={register(field.name)}
             />

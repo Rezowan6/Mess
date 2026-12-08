@@ -103,19 +103,15 @@ export const AddMealReqModalByDate = ({ isOpen, onClose }: Props) => {
       permission={PERMISSIONS.MEAL_REQUEST_CREATE}
     >
       <div>
-        <label className="mb-1 block text-sm font-medium">
-          Date{" "}
-          <span className="text-theme-text-muted">(Month / Day / Year)</span>
-        </label>
-
         <FormInput<MealRequestFormInput>
           name="date"
           control={control}
           getFieldState={getFieldState}
+          label="Date"
+          helperText="(Month / Day / Year)"
           type="date"
           placeholder="mm / dd / yyyy"
           showRequiredIndicator
-          className="w-full text-theme-text-muted"
           error={errors.date?.message}
           registration={register("date")}
         />
