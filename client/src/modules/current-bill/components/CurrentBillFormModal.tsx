@@ -71,7 +71,9 @@ export const CurrentBillFormModal = ({
   const createMutation = useCreateCurrentBill();
   const updateMutation = useUpdateCurrentBill();
   const { data: monthlyChargesData } = useMonthlyCharges();
-  const currentBillCharge = monthlyChargesData?.data.find((charge) => charge.code === MONTHLY_CHARGE_CODES.CURRENT_BILL);
+  const currentBillCharge = monthlyChargesData?.data.find(
+    (charge) => charge.code === MONTHLY_CHARGE_CODES.CURRENT_BILL,
+  );
 
   const schema = useMemo(() => getCurrentBillSchema(isEdit), [isEdit]);
 
@@ -126,8 +128,12 @@ export const CurrentBillFormModal = ({
   }, [isOpen, currentBill, reset]);
 
   useEffect(() => {
-    if (!isOpen || currentBill || !currentBillCharge || dirtyFields.amount) return;
-    setValue("amount", Number(currentBillCharge.amount), { shouldDirty: false, shouldValidate: true });
+    if (!isOpen || currentBill || !currentBillCharge || dirtyFields.amount)
+      return;
+    setValue("amount", Number(currentBillCharge.amount), {
+      shouldDirty: false,
+      shouldValidate: true,
+    });
   }, [isOpen, currentBill, currentBillCharge, dirtyFields.amount, setValue]);
 
   const permission = isEdit
@@ -199,6 +205,7 @@ export const CurrentBillFormModal = ({
               control={control}
               render={({ field }) => (
                 <Select
+                  required
                   label="Month"
                   value={String(field.value ?? "")}
                   options={MONTH_SELECT_OPTIONS}
@@ -215,6 +222,7 @@ export const CurrentBillFormModal = ({
               control={control}
               render={({ field }) => (
                 <Select
+                  required
                   label="Year"
                   value={String(field.value ?? "")}
                   options={yearOptions}
@@ -235,6 +243,7 @@ export const CurrentBillFormModal = ({
           min="0.01"
           step="0.01"
           placeholder="Enter amount"
+          showRequiredIndicator
           leftIcon={<span className="text-sm font-semibold">৳</span>}
           error={errors.amount?.message}
           {...register("amount", { setValueAs: toNumber })}
@@ -245,6 +254,7 @@ export const CurrentBillFormModal = ({
           control={control}
           render={({ field }) => (
             <Select
+              required
               label="Payment Status"
               value={field.value}
               options={[...CURRENT_BILL_STATUS_OPTIONS]}
@@ -261,6 +271,7 @@ export const CurrentBillFormModal = ({
               control={control}
               render={({ field }) => (
                 <Select
+                  required
                   label="Payment Method"
                   value={field.value}
                   options={[...CURRENT_BILL_PAYMENT_METHOD_OPTIONS]}
@@ -270,10 +281,12 @@ export const CurrentBillFormModal = ({
               )}
             />
 
-            <MemberSelector<CurrentBillFormValues>
-              name="userId"
-              label="Select Member"
-            />
+            {!isEdit && (
+              <MemberSelector<CurrentBillFormValues>
+                name="userId"
+                label="Select Member"
+              />
+            )}
           </>
         )}
       </RecordFormModal>
