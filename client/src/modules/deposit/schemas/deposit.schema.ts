@@ -48,13 +48,9 @@ export const depositSchema = z
       error: "Payment method is required",
     }),
 
-    depositDate: depositDateSchema.optional(),
+    depositDate: depositDateSchema,
 
-    trxId: z
-      .string()
-      .trim()
-      .max(100, "Transaction ID is too long")
-      .optional(),
+    trxId: z.string().trim().max(100, "Transaction ID is too long").optional(),
 
     note: z.string().trim().max(500, "Note is too long").optional(),
   })
@@ -75,5 +71,4 @@ export type DepositFormValues = z.infer<typeof depositSchema>;
 
 export const isMobileBankingMethod = (
   method?: DepositPaymentMethod | string,
-): boolean =>
-  method === "bkash" || method === "nagad" || method === "rocket";
+): boolean => method === "bkash" || method === "nagad" || method === "rocket";
