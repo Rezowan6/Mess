@@ -111,6 +111,7 @@ export const AddPartyExpenseModal = ({
             label={field.label}
             type={field.type}
             placeholder={field.placeholder}
+            showRequiredIndicator={field.showRequiredIndicato}
             leftIcon={field.leftIcon}
             error={errors[field.name]?.message}
             {...register(field.name, {
