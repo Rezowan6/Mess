@@ -114,6 +114,7 @@ export const AddMealReqModalByDate = ({ isOpen, onClose }: Props) => {
           getFieldState={getFieldState}
           type="date"
           placeholder="mm / dd / yyyy"
+          showRequiredIndicator
           className="w-full text-theme-text-muted"
           error={errors.date?.message}
           registration={register("date")}

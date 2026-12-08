@@ -127,6 +127,7 @@ export const AddMealReqModal = ({ isOpen, onClose }: Props) => {
               name={field.name}
               control={control}
               getFieldState={getFieldState}
+              showRequiredIndicator={field.showRequiredIndicator}
               type="date"
               placeholder={field.placeholder}
               className="w-full text-theme-text-muted"
