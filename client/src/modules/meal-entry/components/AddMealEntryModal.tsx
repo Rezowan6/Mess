@@ -55,8 +55,7 @@ export const AddMealEntryModal = ({ isOpen, onClose, meal }: Props) => {
         memberId: meal.userId,
         mealSessionId: meal.mealSessionId,
         mealRequestId: meal.mealRequestId,
-        date: meal.date ? formatDateForInput(meal.date)
-        : getLocalDate(),
+        date: meal.date ? formatDateForInput(meal.date) : getLocalDate(),
         breakfast: meal.breakfast,
         lunch: meal.lunch,
         dinner: meal.dinner,
@@ -75,11 +74,7 @@ export const AddMealEntryModal = ({ isOpen, onClose, meal }: Props) => {
   }, [meal, reset]);
 
   if (
-    !can(
-      isEdit
-        ? PERMISSIONS.MEAL_ENTRY_UPDATE
-        : PERMISSIONS.MEAL_ENTRY_CREATE,
-    )
+    !can(isEdit ? PERMISSIONS.MEAL_ENTRY_UPDATE : PERMISSIONS.MEAL_ENTRY_CREATE)
   ) {
     return null;
   }
@@ -120,9 +115,7 @@ export const AddMealEntryModal = ({ isOpen, onClose, meal }: Props) => {
       isPending={isEdit ? updateMutation.isPending : createMutation.isPending}
       onSubmit={handleSubmit(onSubmit)}
       permission={
-        isEdit
-          ? PERMISSIONS.MEAL_ENTRY_UPDATE
-          : PERMISSIONS.MEAL_ENTRY_CREATE
+        isEdit ? PERMISSIONS.MEAL_ENTRY_UPDATE : PERMISSIONS.MEAL_ENTRY_CREATE
       }
     >
       {mealEntryFields.map((field) => (
@@ -131,6 +124,7 @@ export const AddMealEntryModal = ({ isOpen, onClose, meal }: Props) => {
           label={field.label}
           type={field.type}
           placeholder={field.placeholder}
+          showRequiredIndicator={field.showRequiredIndicator}
           leftIcon={field.leftIcon}
           error={errors[field.name as keyof CreateMealEntryFormValues]?.message}
           {...register(field.name as keyof CreateMealEntryFormValues, {

@@ -7,6 +7,7 @@ export const mealEntryFields: InputFieldConfig[] = [
     type: "number",
     placeholder: "Enter member ID",
     valueAsNumber: true,
+    showRequiredIndicator: true,
   },
   {
     name: "mealSessionId",
@@ -14,6 +15,7 @@ export const mealEntryFields: InputFieldConfig[] = [
     type: "number",
     placeholder: "Enter meal session ID",
     valueAsNumber: true,
+    showRequiredIndicator: true,
   },
   {
     name: "mealRequestId",
@@ -21,12 +23,14 @@ export const mealEntryFields: InputFieldConfig[] = [
     type: "number",
     placeholder: "Enter meal request ID",
     valueAsNumber: true,
+    showRequiredIndicator: true,
   },
   {
     name: "date",
     label: "Date",
     type: "date",
     placeholder: "Select date",
+    showRequiredIndicator: true,
   },
   {
     name: "breakfast",
@@ -34,6 +38,7 @@ export const mealEntryFields: InputFieldConfig[] = [
     type: "number",
     placeholder: "Enter breakfast quantity",
     valueAsNumber: true,
+    showRequiredIndicator: true,
   },
   {
     name: "lunch",
@@ -41,6 +46,7 @@ export const mealEntryFields: InputFieldConfig[] = [
     type: "number",
     placeholder: "Enter lunch quantity",
     valueAsNumber: true,
+    showRequiredIndicator: true,
   },
   {
     name: "dinner",
@@ -48,5 +54,6 @@ export const mealEntryFields: InputFieldConfig[] = [
     type: "number",
     placeholder: "Enter dinner quantity",
     valueAsNumber: true,
+    showRequiredIndicator: true,
   },
 ];
