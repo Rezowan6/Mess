@@ -11,6 +11,7 @@ import {
   NotificationOutboxStatus as Status,
 } from "@/modules/notification/notificationOutbox.constants.js";
 import {
+  getNotificationErrorMessage,
   getNotificationRetryDelayMs,
   getNotificationSourceEventKey,
   getNotificationUrl,
@@ -43,9 +44,6 @@ const pollIntervalMs = env.MEAL_NOTIFICATION_POLL_INTERVAL_MS;
 
 const retryAt = (attempt: number): Date =>
   new Date(Date.now() + getNotificationRetryDelayMs(attempt));
-
-const errorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message.slice(0, 4_000) : "Unknown error";
 
 const getFairCandidateIds = async (
   stage: WorkerStage,
@@ -371,7 +369,7 @@ const recordStageFailure = async (
   workerId: string,
   error: unknown,
 ): Promise<void> => {
-  const message = errorMessage(error);
+  const message = getNotificationErrorMessage(error);
   const now = new Date();
   for (const event of events) {
     const attempts = getStageAttempts(event, stage);
@@ -541,6 +539,8 @@ const processFanoutEvent = async (
         pushLeaseExpiresAt: null,
         pushLastError: null,
         pushCompletedAt: null,
+        createdAt: now,
+        updatedAt: now,
       }));
 
       await NotificationOutbox.bulkCreate(recipients, {
@@ -693,6 +693,8 @@ const persistBatch = async (
           mealSessionId: event.mealSessionId,
           userId: event.userId!,
           createdBy: event.createdBy,
+          createdAt: now,
+          updatedAt: now,
         })),
         {
           transaction,

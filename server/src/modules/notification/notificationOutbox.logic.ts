@@ -5,6 +5,21 @@ export { getNotificationUrl };
 export const getNotificationSourceEventKey = (outboxId: number): string =>
   `notification-outbox:${outboxId}`;
 
+export const getNotificationErrorMessage = (error: unknown): string => {
+  const message =
+    error instanceof Error
+      ? error.message.trim()
+      : typeof error === "string"
+        ? error.trim()
+        : "";
+
+  if (message) return message.slice(0, 4_000);
+  if (error instanceof Error) {
+    return `${error.name || "Error"} with an empty message`;
+  }
+  return "Unknown notification worker error";
+};
+
 export const getNotificationRetryDelayMs = (
   attempt: number,
   random: () => number = Math.random,
