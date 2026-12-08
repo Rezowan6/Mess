@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 
-import { Input } from "@/shared/components/ui/Input";
 import { Modal } from "@/shared/components/ui/Modal";
 import { Select } from "@/shared/components/ui/Select";
 
@@ -14,6 +13,7 @@ import {
 
 import type { IRice } from "@/modules/rice/types/rice.types";
 import { Button } from "@/shared/components/ui/Button";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RICE_PAYMENT_METHOD_OPTIONS } from "@/shared/constants/paymentMethod";
 import { getLocalDate } from "@/shared/utils/date.utils";
 import { formatTaka } from "@/shared/utils/format.utils";
@@ -56,6 +56,8 @@ export const AddRicePaymentModal = ({
     reset,
     setValue,
     watch,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<RicePaymentFormValues>({
     resolver: zodResolver(schema),
@@ -137,14 +139,17 @@ export const AddRicePaymentModal = ({
           </div>
         </div>
 
-        <Input
+        <FormInput<RicePaymentFormValues>
+          name="amount"
+          control={control}
+          getFieldState={getFieldState}
           label="Amount"
           type="number"
           step="0.01"
           placeholder="Enter payment amount"
           showRequiredIndicator
           error={errors.amount?.message}
-          {...register("amount", {
+          registration={register("amount", {
             valueAsNumber: true,
           })}
         />
@@ -168,19 +173,25 @@ export const AddRicePaymentModal = ({
           }
         />
 
-        <Input
+        <FormInput<RicePaymentFormValues>
+          name="paymentDate"
+          control={control}
+          getFieldState={getFieldState}
           label="Payment Date"
           type="date"
           showRequiredIndicator
           error={errors.paymentDate?.message}
-          {...register("paymentDate")}
+          registration={register("paymentDate")}
         />
 
-        <Input
+        <FormInput<RicePaymentFormValues>
+          name="note"
+          control={control}
+          getFieldState={getFieldState}
           label="Note (optional)"
           placeholder="Enter payment note"
           error={errors.note?.message}
-          {...register("note")}
+          registration={register("note")}
         />
 
         <div className="flex justify-end gap-2 pt-2">

@@ -9,8 +9,8 @@ import type {
   IUpdateEggRateDto,
 } from "@/modules/egg-rate/types/eggRate.types";
 
-import { Input } from "@/shared/components/ui/Input";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import {
@@ -43,6 +43,8 @@ export const EggRateFormModal = ({
     register,
     handleSubmit,
     reset,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<EggRateFormValues>({
     resolver: zodResolver(eggRateSchema),
@@ -116,7 +118,10 @@ export const EggRateFormModal = ({
           : PERMISSIONS.MEAL_SETTING_CREATE
       }
     >
-      <Input
+      <FormInput<EggRateFormValues>
+        name="rate"
+        control={control}
+        getFieldState={getFieldState}
         label="Egg Rate"
         type="number"
         step="0.01"
@@ -124,7 +129,7 @@ export const EggRateFormModal = ({
         placeholder="Enter egg rate"
         showRequiredIndicator
         error={errors.rate?.message}
-        {...register("rate", {
+        registration={register("rate", {
           valueAsNumber: true,
         })}
       />

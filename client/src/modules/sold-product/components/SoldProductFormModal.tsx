@@ -9,8 +9,8 @@ import type {
   IUpdateSoldProductDto,
 } from "@/modules/sold-product/types/soldProduct.types";
 
-import { Input } from "@/shared/components/ui/Input";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import {
@@ -43,6 +43,8 @@ export const SoldProductFormModal = ({
     register,
     handleSubmit,
     reset,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<SoldProductFormValues>({
     resolver: zodResolver(soldProductSchema),
@@ -116,7 +118,10 @@ export const SoldProductFormModal = ({
           : PERMISSIONS.MEAL_SETTING_CREATE
       }
     >
-      <Input
+      <FormInput<SoldProductFormValues>
+        name="totalAmount"
+        control={control}
+        getFieldState={getFieldState}
         label="Total Sold Product Amount"
         type="number"
         step="0.01"
@@ -124,7 +129,7 @@ export const SoldProductFormModal = ({
         showRequiredIndicator
         placeholder="Enter total sold product amount"
         error={errors.totalAmount?.message}
-        {...register("totalAmount", {
+        registration={register("totalAmount", {
           valueAsNumber: true,
         })}
       />

@@ -3,9 +3,9 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { Checkbox } from "@/shared/components/ui/Checkbox";
-import { Input } from "@/shared/components/ui/Input";
 
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
@@ -37,6 +37,7 @@ export const FeatureFormModal = ({ isOpen, onClose, feature }: Props) => {
     handleSubmit,
     reset,
     control,
+    getFieldState,
     formState: { errors },
   } = useForm<FeatureFormValues>({
     resolver: zodResolver(featureSchema),
@@ -109,14 +110,17 @@ export const FeatureFormModal = ({ isOpen, onClose, feature }: Props) => {
       formClassName="space-y-5"
     >
       {featureFields.map((field) => (
-        <Input
+        <FormInput<FeatureFormValues>
+          name={field.name}
+          control={control}
+          getFieldState={getFieldState}
           key={field.name}
           label={field.label}
           type={field.type}
           placeholder={field.placeholder}
           leftIcon={field.leftIcon}
           error={errors[field.name]?.message}
-          {...register(field.name)}
+          registration={register(field.name)}
         />
       ))}
 

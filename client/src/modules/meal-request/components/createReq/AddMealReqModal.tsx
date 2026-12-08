@@ -11,8 +11,8 @@ import type { ICreateMealRequestPayload } from "@/modules/meal-request/types/mea
 import { useMealSetting } from "@/modules/meal-setting/hooks/useMealSetting";
 
 import { SkippedDatesCard } from "@/shared/components/feedback/SkippedDatesCard";
-import { Input } from "@/shared/components/ui/Input";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { mealRequestDateFields } from "../../configs/mealRequestDateFields.config";
@@ -50,6 +50,7 @@ export const AddMealReqModal = ({ isOpen, onClose }: Props) => {
     reset,
     getValues,
     setValue,
+    getFieldState,
     formState: { errors },
   } = useForm<MealRequestFormInput, unknown, MealRequestFormOutput>({
     resolver: zodResolver(mealRequestSchema),
@@ -122,12 +123,15 @@ export const AddMealReqModal = ({ isOpen, onClose }: Props) => {
               </span>
             </label>
 
-            <Input
+            <FormInput<MealRequestFormInput>
+              name={field.name}
+              control={control}
+              getFieldState={getFieldState}
               type="date"
               placeholder={field.placeholder}
               className="w-full text-theme-text-muted"
               error={errors[field.name]?.message}
-              {...register(field.name)}
+              registration={register(field.name)}
             />
           </div>
         ))}

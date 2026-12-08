@@ -3,8 +3,8 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { Checkbox } from "@/shared/components/ui/Checkbox";
-import { Input } from "@/shared/components/ui/Input";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
@@ -44,6 +44,7 @@ export const PlanForm = ({ isOpen, onClose, plan }: Props) => {
     control,
     handleSubmit,
     reset,
+    getFieldState,
     formState: { errors },
   } = useForm<PlanFormData>({
     resolver: zodResolver(planSchema),
@@ -108,12 +109,15 @@ export const PlanForm = ({ isOpen, onClose, plan }: Props) => {
         }
 
         return (
-          <Input
+          <FormInput<PlanFormData>
+            name={key as keyof PlanFormData}
+            control={control}
+            getFieldState={getFieldState}
             key={key}
             type={field.type}
             label={field.label}
             placeholder={field.placeholder}
-            {...register(key as keyof PlanFormData, {
+            registration={register(key as keyof PlanFormData, {
               valueAsNumber: key === "durationDays" || key === "maxMembers",
             })}
             error={errors[key as keyof PlanFormData]?.message}

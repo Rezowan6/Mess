@@ -3,7 +3,6 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Input } from "@/shared/components/ui/Input";
 import { Select } from "@/shared/components/ui/Select";
 
 import { useCreateRice } from "../hooks/useCreateRice";
@@ -17,6 +16,7 @@ import {
 import { riceSchema, type RiceFormValues } from "../schemas/rice.schema";
 
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import {
   formatDateForInput,
@@ -65,6 +65,8 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
     handleSubmit,
     reset,
     register,
+    control,
+    getFieldState,
     watch,
     formState: { errors },
   } = methods;
@@ -163,20 +165,26 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {riceBasicFieldList.map((field) => (
-            <Input
+            <FormInput<RiceFormValues>
+              name={field.name}
+              control={control}
+              getFieldState={getFieldState}
               key={field.name}
               label={field.label}
               type={field.type}
               placeholder={field.placeholder}
               showRequiredIndicator={field.showRequiredIndicator}
               error={errors[field.name]?.message}
-              {...register(field.name, {
+              registration={register(field.name, {
                 valueAsNumber: field.valueAsNumber,
               })}
             />
           ))}
 
-          <Input
+          <FormInput<RiceFormValues>
+            name="purchaseDate"
+            control={control}
+            getFieldState={getFieldState}
             label={riceFields.purchaseDate.label}
             type={riceFields.purchaseDate.type}
             showRequiredIndicator={
@@ -187,7 +195,7 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
               isLocked(String(rice.createdAt))
             }
             error={errors.purchaseDate?.message}
-            {...register("purchaseDate")}
+            registration={register("purchaseDate")}
           />
 
           <Select
@@ -211,12 +219,15 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
           />
 
           {purchaseType === "CREDIT" && (
-            <Input
+            <FormInput<RiceFormValues>
+              name="dueDate"
+              control={control}
+              getFieldState={getFieldState}
               showRequiredIndicator={riceFields.dueDate.showRequiredIndicator}
               label={riceFields.dueDate.label}
               type={riceFields.dueDate.type}
               error={errors.dueDate?.message}
-              {...register("dueDate")}
+              registration={register("dueDate")}
             />
           )}
 
@@ -245,25 +256,31 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
               />
 
               {riceInitialPaymentFieldList.map((field) => (
-                <Input
+                <FormInput<RiceFormValues>
+                  name={field.name}
+                  control={control}
+                  getFieldState={getFieldState}
                   key={field.name}
                   label={field.label}
                   type={field.type}
                   showRequiredIndicator={field.showRequiredIndicator}
                   placeholder={field.placeholder}
                   error={errors[field.name]?.message}
-                  {...register(field.name)}
+                  registration={register(field.name)}
                 />
               ))}
             </>
           )}
         </div>
 
-        <Input
+        <FormInput<RiceFormValues>
+          name="note"
+          control={control}
+          getFieldState={getFieldState}
           label={riceFields.note.label}
           placeholder={riceFields.note.placeholder}
           error={errors.note?.message}
-          {...register("note")}
+          registration={register("note")}
         />
       </RecordFormModal>
     </FormProvider>

@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/Button";
-import { Input } from "@/shared/components/ui/Input";
 import { Modal } from "@/shared/components/ui/Modal";
 import { Textarea } from "@/shared/components/ui/Textarea";
+import { FormInput } from "@/shared/forms/FormInput";
 import { cn } from "@/shared/utils/cn";
 import { useMySettlements } from "@/modules/settlement/hooks/useMySettlements";
 import {
@@ -307,23 +307,29 @@ export const SettlementConfirmationActionModal = ({
               <p className="mt-0.5 font-medium">{initialSettlementId}</p>
             </div>
           ) : (
-            <Input
+            <FormInput<SettlementConfirmationActionFormValues>
+              name="settlementId"
+              control={form.control}
+              getFieldState={form.getFieldState}
               label="Settlement ID"
               placeholder="Enter settlement ID"
               autoComplete="off"
               disabled={isPending}
               error={form.formState.errors.settlementId?.message}
-              {...form.register("settlementId")}
+              registration={form.register("settlementId")}
             />
           )}
 
           {action === "mark-paid" && (
-            <Input
+            <FormInput<SettlementConfirmationActionFormValues>
+              name="transactionReference"
+              control={form.control}
+              getFieldState={form.getFieldState}
               label="Transaction reference"
               placeholder="Enter payment transaction reference"
               disabled={isPending}
               error={form.formState.errors.transactionReference?.message}
-              {...form.register("transactionReference")}
+              registration={form.register("transactionReference")}
             />
           )}
 

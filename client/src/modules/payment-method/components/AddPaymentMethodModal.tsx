@@ -9,6 +9,7 @@ import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
 import { Checkbox } from "@/shared/components/ui/Checkbox";
+import { FormInput } from "@/shared/forms/FormInput";
 import { useCreatePaymentMethod } from "../hooks/useCreatePaymentMethod";
 import { useUpdatePaymentMethod } from "../hooks/useUpdatePaymentMethod";
 import {
@@ -48,6 +49,7 @@ export const AddPaymentMethodModal = ({
     handleSubmit,
     reset,
     control,
+    getFieldState,
     trigger,
     getValues,
     formState: { errors },
@@ -144,12 +146,15 @@ export const AddPaymentMethodModal = ({
         )}
       />
 
-      <Input
+      <FormInput<PaymentMethodFormValues>
+        name="accountName"
+        control={control}
+        getFieldState={getFieldState}
         label="Account Name"
         placeholder="Enter account name"
         autoComplete="off"
         error={errors.accountName?.message}
-        {...register("accountName")}
+        registration={register("accountName")}
       />
 
       {isEdit ? (
@@ -160,13 +165,16 @@ export const AddPaymentMethodModal = ({
           readOnly
         />
       ) : (
-        <Input
+        <FormInput<PaymentMethodFormValues>
+          name="accountNumber"
+          control={control}
+          getFieldState={getFieldState}
           label="Account Number"
           placeholder="01XXXXXXXXX"
           inputMode="numeric"
           autoComplete="off"
           error={errors.accountNumber?.message}
-          {...register("accountNumber")}
+          registration={register("accountNumber")}
         />
       )}
 

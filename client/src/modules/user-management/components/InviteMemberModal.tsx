@@ -5,11 +5,11 @@ import { useForm } from "react-hook-form";
 import { useInviteMember } from "../hooks/useInviteMember";
 import { inviteSchema, type InviteFormValues } from "../schemas/invite.schema";
 
-import { Input } from "@/shared/components/ui/Input";
 import { Select } from "@/shared/components/ui/Select";
 import { PERMISSIONS } from "@/shared/constants/permissions";
 import { ROLES } from "@/shared/constants/roles";
 import { ROLE_OPTIONS } from "@/shared/constants/selectOptions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 
 interface InviteMemberModalProps {
@@ -27,6 +27,8 @@ export const InviteMemberModal = ({
     register,
     handleSubmit,
     reset,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<InviteFormValues>({
     resolver: zodResolver(inviteSchema),
@@ -54,13 +56,16 @@ export const InviteMemberModal = ({
       onSubmit={handleSubmit(onSubmit)}
       permission={PERMISSIONS.USER_INVITE}
     >
-      <Input
+      <FormInput<InviteFormValues>
+        name="email"
+        control={control}
+        getFieldState={getFieldState}
         label="Email"
         type="email"
         leftIcon={<Mail size={18} />}
         placeholder="member@email.com"
         error={errors.email?.message}
-        {...register("email")}
+        registration={register("email")}
       />
 
       <Select

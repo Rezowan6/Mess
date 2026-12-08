@@ -7,7 +7,6 @@ import {
   type DefaultValues,
 } from "react-hook-form";
 
-import { Input } from "@/shared/components/ui/Input";
 import { MemberSelector } from "@/shared/components/ui/MemberSelector";
 import { Select } from "@/shared/components/ui/Select";
 import {
@@ -15,6 +14,7 @@ import {
   normalizeBillPaymentMethod as normalizePaymentMethod,
 } from "@/shared/constants/paymentMethod";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import {
@@ -88,9 +88,9 @@ export const CurrentBillFormModal = ({
     register,
     reset,
     setValue,
+    getFieldState,
     formState: { dirtyFields, errors },
   } = methods;
-
   const yearOptions = useMemo(() => {
     const options = getYearOptions().map((option) => ({
       label: option.label,
@@ -236,7 +236,10 @@ export const CurrentBillFormModal = ({
           </div>
         )}
 
-        <Input
+        <FormInput<CurrentBillFormValues>
+          name="amount"
+          control={control}
+          getFieldState={getFieldState}
           label="Amount"
           type="number"
           inputMode="decimal"
@@ -246,7 +249,7 @@ export const CurrentBillFormModal = ({
           showRequiredIndicator
           leftIcon={<span className="text-sm font-semibold">৳</span>}
           error={errors.amount?.message}
-          {...register("amount", { setValueAs: toNumber })}
+          registration={register("amount", { setValueAs: toNumber })}
         />
 
         <Controller

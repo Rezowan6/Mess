@@ -5,10 +5,9 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Input } from "@/shared/components/ui/Input";
-
 import { MemberSelector } from "@/shared/components/ui/MemberSelector";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { partyExpenseFields } from "../../configs/partyExpense.fields.config";
 import { useCreatePartyExpense } from "../../hooks/useCreatePartyExpense";
@@ -49,6 +48,8 @@ export const AddPartyExpenseModal = ({
     register,
     handleSubmit,
     reset,
+    control,
+    getFieldState,
     formState: { errors },
   } = methods;
 
@@ -106,7 +107,10 @@ export const AddPartyExpenseModal = ({
         }
       >
         {partyExpenseFields.map((field) => (
-          <Input
+          <FormInput<PartyExpenseFormValues>
+            name={field.name}
+            control={control}
+            getFieldState={getFieldState}
             key={field.name}
             label={field.label}
             type={field.type}
@@ -114,7 +118,7 @@ export const AddPartyExpenseModal = ({
             showRequiredIndicator={field.showRequiredIndicato}
             leftIcon={field.leftIcon}
             error={errors[field.name]?.message}
-            {...register(field.name, {
+            registration={register(field.name, {
               valueAsNumber: field.valueAsNumber,
             })}
           />

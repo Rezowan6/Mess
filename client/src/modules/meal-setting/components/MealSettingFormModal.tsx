@@ -3,9 +3,8 @@ import { useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Input } from "@/shared/components/ui/Input";
-
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
 import { useCreateMealSetting } from "../hooks/useCreateMealSetting";
@@ -43,6 +42,8 @@ export const MealSettingFormModal = ({ isOpen, onClose, setting }: Props) => {
     register,
     handleSubmit,
     reset,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<MealSettingFormValues>({
     resolver: zodResolver(mealSettingSchema),
@@ -129,14 +130,17 @@ export const MealSettingFormModal = ({ isOpen, onClose, setting }: Props) => {
       }
     >
       {mealSettingFields.map((field) => (
-        <Input
+        <FormInput<MealSettingFormValues>
+          name={field.name}
+          control={control}
+          getFieldState={getFieldState}
           key={field.name}
           label={field.label}
           type={field.type}
           placeholder={field.placeholder}
           showRequiredIndicator={field.showRequiredIndicator}
           error={errors[field.name]?.message}
-          {...register(field.name, {
+          registration={register(field.name, {
             ...(field.type === "number" && {
               valueAsNumber: true,
             }),

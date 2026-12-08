@@ -2,8 +2,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
-import { Input } from "@/shared/components/ui/Input";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { useCreateMonthlyCharge } from "../hooks/useCreateMonthlyCharge";
@@ -58,6 +58,8 @@ export const MonthlyChargeFormModal = ({
     register,
     handleSubmit,
     reset,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<MonthlyChargeFormValues>({
     resolver: zodResolver(monthlyChargeSchema),
@@ -119,14 +121,20 @@ export const MonthlyChargeFormModal = ({
       onSubmit={handleSubmit(onSubmit)}
       permission={permission}
     >
-      <Input
+      <FormInput<MonthlyChargeFormValues>
+        name="name"
+        control={control}
+        getFieldState={getFieldState}
         label="Charge Name"
         placeholder="Enter charge name"
         showRequiredIndicator
         error={errors.name?.message}
-        {...register("name")}
+        registration={register("name")}
       />
-      <Input
+      <FormInput<MonthlyChargeFormValues>
+        name="amount"
+        control={control}
+        getFieldState={getFieldState}
         label="Monthly Amount"
         type="number"
         min="0"
@@ -136,13 +144,16 @@ export const MonthlyChargeFormModal = ({
         leftIcon={<span className="text-sm font-semibold">৳</span>}
         placeholder="Enter monthly amount"
         error={errors.amount?.message}
-        {...register("amount", { valueAsNumber: true })}
+        registration={register("amount", { valueAsNumber: true })}
       />
-      <Input
+      <FormInput<MonthlyChargeFormValues>
+        name="description"
+        control={control}
+        getFieldState={getFieldState}
         label="Description (optional)"
         placeholder="What is this charge for?"
         error={errors.description?.message}
-        {...register("description")}
+        registration={register("description")}
       />
       <p className="text-xs text-theme-text-muted">
         This amount is a reusable default for future monthly bills. Updating it

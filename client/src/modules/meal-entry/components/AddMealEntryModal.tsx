@@ -13,8 +13,8 @@ import {
 import type { IMealEntry } from "../types/mealEntry.types";
 
 import { useRBAC } from "@/shared/hooks/useRBAC";
-import { Input } from "@/shared/components/ui/Input";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { formatDateForInput, getLocalDate } from "@/shared/utils/date.utils";
 
@@ -35,6 +35,8 @@ export const AddMealEntryModal = ({ isOpen, onClose, meal }: Props) => {
     register,
     handleSubmit,
     reset,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<CreateMealEntryFormValues>({
     resolver: zodResolver(createMealEntrySchema),
@@ -119,7 +121,10 @@ export const AddMealEntryModal = ({ isOpen, onClose, meal }: Props) => {
       }
     >
       {mealEntryFields.map((field) => (
-        <Input
+        <FormInput<CreateMealEntryFormValues>
+          name={field.name as keyof CreateMealEntryFormValues}
+          control={control}
+          getFieldState={getFieldState}
           key={field.name}
           label={field.label}
           type={field.type}
@@ -127,7 +132,7 @@ export const AddMealEntryModal = ({ isOpen, onClose, meal }: Props) => {
           showRequiredIndicator={field.showRequiredIndicator}
           leftIcon={field.leftIcon}
           error={errors[field.name as keyof CreateMealEntryFormValues]?.message}
-          {...register(field.name as keyof CreateMealEntryFormValues, {
+          registration={register(field.name as keyof CreateMealEntryFormValues, {
             valueAsNumber: field.valueAsNumber,
           })}
         />

@@ -10,6 +10,7 @@ import {
 import { Input } from "@/shared/components/ui/Input";
 import { Select } from "@/shared/components/ui/Select";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { useAuthStore } from "@/modules/auth/store/auth.store";
@@ -81,6 +82,7 @@ export const SettlementFormModal = ({
     handleSubmit,
     reset,
     control,
+    getFieldState,
     formState: { errors, dirtyFields },
   } = useForm<SettlementFormValues>({
     resolver: zodResolver(schema),
@@ -209,34 +211,43 @@ export const SettlementFormModal = ({
     >
       {!isEdit && !calculationMember && (
         <>
-          <Input
+          <FormInput<SettlementFormValues>
+            name="memberId"
+            control={control}
+            getFieldState={getFieldState}
             label="Member ID"
             type="number"
             inputMode="numeric"
             min="1"
             step="1"
             error={errors.memberId?.message}
-            {...register("memberId", { setValueAs: toNumber })}
+            registration={register("memberId", { setValueAs: toNumber })}
           />
 
-          <Input
+          <FormInput<SettlementFormValues>
+            name="payerId"
+            control={control}
+            getFieldState={getFieldState}
             label="Payer ID"
             type="number"
             inputMode="numeric"
             min="1"
             step="1"
             error={errors.payerId?.message}
-            {...register("payerId", { setValueAs: toNumber })}
+            registration={register("payerId", { setValueAs: toNumber })}
           />
 
-          <Input
+          <FormInput<SettlementFormValues>
+            name="payeeId"
+            control={control}
+            getFieldState={getFieldState}
             label="Payee ID"
             type="number"
             inputMode="numeric"
             min="1"
             step="1"
             error={errors.payeeId?.message}
-            {...register("payeeId", { setValueAs: toNumber })}
+            registration={register("payeeId", { setValueAs: toNumber })}
           />
         </>
       )}
@@ -259,7 +270,10 @@ export const SettlementFormModal = ({
         </div>
       ) : (
         <>
-          <Input
+          <FormInput<SettlementFormValues>
+            name="amount"
+            control={control}
+            getFieldState={getFieldState}
             label="Amount"
             type="number"
             inputMode="decimal"
@@ -267,7 +281,7 @@ export const SettlementFormModal = ({
             step="0.01"
             placeholder="0.00"
             error={errors.amount?.message}
-            {...register("amount", { setValueAs: toNumber })}
+            registration={register("amount", { setValueAs: toNumber })}
           />
 
           <Controller
@@ -287,21 +301,27 @@ export const SettlementFormModal = ({
       )}
 
       {showReference && (
-        <Input
+        <FormInput<SettlementFormValues>
+          name="transactionReference"
+          control={control}
+          getFieldState={getFieldState}
           label="Transaction Reference"
           placeholder="Enter transaction reference (optional)"
           autoComplete="off"
           error={errors.transactionReference?.message}
-          {...register("transactionReference")}
+          registration={register("transactionReference")}
         />
       )}
 
-      <Input
+      <FormInput<SettlementFormValues>
+        name="note"
+        control={control}
+        getFieldState={getFieldState}
         label="Note"
         placeholder="Add a note (optional)"
         autoComplete="off"
         error={errors.note?.message}
-        {...register("note")}
+        registration={register("note")}
       />
     </RecordFormModal>
   );

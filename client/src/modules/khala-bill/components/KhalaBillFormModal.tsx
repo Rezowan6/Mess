@@ -6,7 +6,6 @@ import {
   useForm,
   type DefaultValues,
 } from "react-hook-form";
-import { Input } from "@/shared/components/ui/Input";
 import { MemberSelector } from "@/shared/components/ui/MemberSelector";
 import { Select } from "@/shared/components/ui/Select";
 import { PERMISSIONS } from "@/shared/constants/permissions";
@@ -14,6 +13,7 @@ import {
   BILL_PAYMENT_METHOD_OPTIONS as KHALA_BILL_PAYMENT_METHOD_OPTIONS,
   normalizeBillPaymentMethod as normalizePaymentMethod,
 } from "@/shared/constants/paymentMethod";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import {
@@ -74,6 +74,7 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
     register,
     reset,
     setValue,
+    getFieldState,
     formState: { errors, dirtyFields },
   } = methods;
   const yearOptions = useMemo(() => {
@@ -211,7 +212,10 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
             />
           </div>
         )}
-        <Input
+        <FormInput<KhalaBillFormValues>
+          name="amount"
+          control={control}
+          getFieldState={getFieldState}
           label="Amount"
           type="number"
           min="0.01"
@@ -220,7 +224,7 @@ export const KhalaBillFormModal = ({ isOpen, onClose, khalaBill }: Props) => {
           showRequiredIndicator
           leftIcon={<span className="text-sm font-semibold">৳</span>}
           error={errors.amount?.message}
-          {...register("amount", { setValueAs: toNumber })}
+          registration={register("amount", { setValueAs: toNumber })}
         />
         {isEdit ? (
           <Controller

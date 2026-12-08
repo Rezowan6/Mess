@@ -2,11 +2,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
-import { Input } from "@/shared/components/ui/Input";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { Select } from "@/shared/components/ui/Select";
 
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
 import { useCreatePlanFeature } from "../hooks/useCreatePlanFeature";
@@ -70,6 +70,7 @@ export const PlanFeatureFormModal = ({
     register,
     handleSubmit,
     reset,
+    getFieldState,
     formState: { errors },
   } = useForm<PlanFeatureFormValues>({
     resolver: zodResolver(planFeatureSchema),
@@ -195,12 +196,15 @@ export const PlanFeatureFormModal = ({
         )}
       />
 
-      <Input
+      <FormInput<PlanFeatureFormValues>
+        name="value"
+        control={control}
+        getFieldState={getFieldState}
         label="Feature Value"
         placeholder="Example: true, unlimited, 10, enabled"
         helperText='Use "true" for boolean entitlement features.'
         error={errors.value?.message}
-        {...register("value")}
+        registration={register("value")}
       />
 
       {duplicateAssignment && (

@@ -7,8 +7,8 @@ import { useUpdateNotice } from "../hooks/useUpdateNotice";
 import { noticeSchema, type NoticeFormValues } from "../schemas/notice.schema";
 import type { INotice } from "../types/notice.types";
 
-import { Input } from "@/shared/components/ui/Input";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 
@@ -29,6 +29,8 @@ export const AddNoticeModal = ({ isOpen, onClose, notice }: Props) => {
     register,
     handleSubmit,
     reset,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<NoticeFormValues>({
     resolver: zodResolver(noticeSchema),
@@ -92,20 +94,26 @@ export const AddNoticeModal = ({ isOpen, onClose, notice }: Props) => {
         isEdit ? PERMISSIONS.NOTICE_UPDATE : PERMISSIONS.NOTICE_CREATE
       }
     >
-      <Input
+      <FormInput<NoticeFormValues>
+        name="title"
+        control={control}
+        getFieldState={getFieldState}
         label="Title"
         placeholder="Enter notice title"
         showRequiredIndicator
         error={errors.title?.message}
-        {...register("title")}
+        registration={register("title")}
       />
 
-      <Input
+      <FormInput<NoticeFormValues>
+        name="description"
+        control={control}
+        getFieldState={getFieldState}
         label="Message"
         placeholder="Enter notice message"
         showRequiredIndicator
         error={errors.description?.message}
-        {...register("description")}
+        registration={register("description")}
       />
     </RecordFormModal>
   );

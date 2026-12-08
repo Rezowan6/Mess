@@ -10,8 +10,8 @@ import { mealRequestSchemaByDate } from "@/modules/meal-request/schemas/mealRequ
 import type { ICreateMealRequestByDatePayload } from "@/modules/meal-request/types/mealRequest.types";
 import { useMealSetting } from "@/modules/meal-setting/hooks/useMealSetting";
 
-import { Input } from "@/shared/components/ui/Input";
 import { PERMISSIONS } from "@/shared/constants/permissions";
+import { FormInput } from "@/shared/forms/FormInput";
 import { RecordFormModal } from "@/shared/forms/RecordFormModal";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { Checkbox } from "@/shared/components/ui/Checkbox";
@@ -39,6 +39,7 @@ export const AddMealReqModalByDate = ({ isOpen, onClose }: Props) => {
     reset,
     getValues,
     setValue,
+    getFieldState,
     formState: { errors },
   } = useForm<MealRequestFormInput, unknown, MealRequestFormOutput>({
     resolver: zodResolver(mealRequestSchemaByDate),
@@ -107,12 +108,15 @@ export const AddMealReqModalByDate = ({ isOpen, onClose }: Props) => {
           <span className="text-theme-text-muted">(Month / Day / Year)</span>
         </label>
 
-        <Input
+        <FormInput<MealRequestFormInput>
+          name="date"
+          control={control}
+          getFieldState={getFieldState}
           type="date"
           placeholder="mm / dd / yyyy"
           className="w-full text-theme-text-muted"
           error={errors.date?.message}
-          {...register("date")}
+          registration={register("date")}
         />
       </div>
 

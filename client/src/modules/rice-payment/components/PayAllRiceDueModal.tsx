@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { useForm, type DefaultValues } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/Button";
-import { Input } from "@/shared/components/ui/Input";
 import { Modal } from "@/shared/components/ui/Modal";
 import { Select } from "@/shared/components/ui/Select";
 import {
@@ -11,6 +10,7 @@ import {
   RICE_PAYMENT_METHOD_OPTIONS,
 } from "@/shared/constants/paymentMethod";
 import { RecordDeleteMessage } from "@/shared/data-display/RecordDeleteMessage";
+import { FormInput } from "@/shared/forms/FormInput";
 import { useConfirmStore } from "@/shared/store/confirm.store";
 import { getLocalDate } from "@/shared/utils/date.utils";
 import { formatTaka } from "@/shared/utils/format.utils";
@@ -50,6 +50,8 @@ export const PayAllRiceDueModal = ({
     register,
     handleSubmit,
     reset,
+    control,
+    getFieldState,
     setValue,
     watch,
     formState: { errors },
@@ -160,20 +162,26 @@ export const PayAllRiceDueModal = ({
           }
         />
 
-        <Input
+        <FormInput<BulkSettleRiceDueFormValues>
+          name="paymentDate"
+          control={control}
+          getFieldState={getFieldState}
           label="Payment Date"
           type="date"
           // A payment cannot be recorded for a future day
           max={getLocalDate()}
           error={errors.paymentDate?.message}
-          {...register("paymentDate")}
+          registration={register("paymentDate")}
         />
 
-        <Input
+        <FormInput<BulkSettleRiceDueFormValues>
+          name="note"
+          control={control}
+          getFieldState={getFieldState}
           label="Note (optional)"
           placeholder="Enter payment note"
           error={errors.note?.message}
-          {...register("note")}
+          registration={register("note")}
         />
 
         <div className="flex justify-end gap-2 pt-2">

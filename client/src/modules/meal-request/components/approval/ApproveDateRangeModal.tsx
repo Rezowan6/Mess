@@ -3,8 +3,8 @@ import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/Button/Button";
-import { Input } from "@/shared/components/ui/Input";
 import { Modal } from "@/shared/components/ui/Modal";
+import { FormInput } from "@/shared/forms/FormInput";
 import { useConfirmStore } from "@/shared/store/confirm.store";
 import { getLocalDate } from "@/shared/utils/date.utils";
 
@@ -45,6 +45,7 @@ export const ApproveDateRangeModal = ({
     register,
     handleSubmit,
     control,
+    getFieldState,
     formState: { errors },
   } = useForm<ApproveDateRangeValues>({
     resolver: zodResolver(approveDateRangeSchema),
@@ -95,22 +96,28 @@ export const ApproveDateRangeModal = ({
         </p>
 
         <div className="grid grid-cols-2 gap-3">
-          <Input
+          <FormInput<ApproveDateRangeValues>
+            name="fromDate"
+            control={control}
+            getFieldState={getFieldState}
             id="approval-from-date"
             type="date"
             label="From date"
             max={toDate || undefined}
             error={errors.fromDate?.message}
-            {...register("fromDate")}
+            registration={register("fromDate")}
           />
 
-          <Input
+          <FormInput<ApproveDateRangeValues>
+            name="toDate"
+            control={control}
+            getFieldState={getFieldState}
             id="approval-to-date"
             type="date"
             label="To date"
             min={fromDate || undefined}
             error={errors.toDate?.message}
-            {...register("toDate")}
+            registration={register("toDate")}
           />
         </div>
 
