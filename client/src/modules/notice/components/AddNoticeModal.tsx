@@ -95,6 +95,7 @@ export const AddNoticeModal = ({ isOpen, onClose, notice }: Props) => {
       <Input
         label="Title"
         placeholder="Enter notice title"
+        showRequiredIndicator
         error={errors.title?.message}
         {...register("title")}
       />
@@ -102,6 +103,7 @@ export const AddNoticeModal = ({ isOpen, onClose, notice }: Props) => {
       <Input
         label="Message"
         placeholder="Enter notice message"
+        showRequiredIndicator
         error={errors.description?.message}
         {...register("description")}
       />
