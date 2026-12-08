@@ -1,5 +1,6 @@
 import {
   useFormState,
+  useWatch,
   type Control,
   type FieldPath,
   type FieldValues,
@@ -21,13 +22,22 @@ export const useFormFieldStatus = <T extends FieldValues>({
     control,
     name,
   });
+  const value = useWatch({
+    control,
+    name,
+  });
 
   const { error, isDirty, isTouched, invalid } = getFieldState(name, formState);
 
   const hasInteracted = isDirty || isTouched || formState.isSubmitted;
+  const hasValue =
+    value !== undefined &&
+    value !== null &&
+    value !== "" &&
+    !(typeof value === "number" && Number.isNaN(value));
 
   return {
     error: error?.message,
-    isValid: hasInteracted && !invalid,
+    isValid: !invalid && (hasInteracted || hasValue),
   };
 };
