@@ -6,6 +6,7 @@ interface RiceFieldConfig {
   type?: string;
   placeholder?: string;
   valueAsNumber?: boolean;
+  showRequiredIndicator?: boolean;
 }
 
 export const riceFields = {
@@ -15,6 +16,7 @@ export const riceFields = {
     type: "number",
     placeholder: "Enter rice quantity",
     valueAsNumber: true,
+    showRequiredIndicator: true,
   },
   unitPrice: {
     name: "unitPrice" as const,
@@ -22,33 +24,39 @@ export const riceFields = {
     type: "number",
     placeholder: "Enter unit price",
     valueAsNumber: true,
+    showRequiredIndicator: true,
   },
   supplierName: {
     name: "supplierName" as const,
     label: "Supplier Name",
     type: "text",
     placeholder: "Enter supplier name",
+    showRequiredIndicator: true,
   },
   supplierPhone: {
     name: "supplierPhone" as const,
     label: "Supplier Phone",
     type: "text",
     placeholder: "Enter supplier phone",
+    showRequiredIndicator: true,
   },
   purchaseDate: {
     name: "purchaseDate" as const,
     label: "Purchase Date",
     type: "date",
+    showRequiredIndicator: true,
   },
   dueDate: {
     name: "dueDate" as const,
     label: "Due Date",
     type: "date",
+    showRequiredIndicator: true,
   },
   initialPaymentDate: {
     name: "initialPaymentDate" as const,
     label: "Payment Date",
     type: "date",
+    showRequiredIndicator: true,
   },
   initialPaymentNote: {
     name: "initialPaymentNote" as const,

@@ -168,6 +168,7 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
               label={field.label}
               type={field.type}
               placeholder={field.placeholder}
+              showRequiredIndicator={field.showRequiredIndicator}
               error={errors[field.name]?.message}
               {...register(field.name, {
                 valueAsNumber: field.valueAsNumber,
@@ -178,6 +179,9 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
           <Input
             label={riceFields.purchaseDate.label}
             type={riceFields.purchaseDate.type}
+            showRequiredIndicator={
+              riceFields.purchaseDate.showRequiredIndicator
+            }
             disabled={
               rice?.paymentStatus === RicePaymentStatus.PARTIAL &&
               isLocked(String(rice.createdAt))
@@ -187,6 +191,7 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
           />
 
           <Select
+            required
             label="Purchase Type"
             disabled={
               rice?.paymentStatus === RicePaymentStatus.PARTIAL || isEdit
@@ -207,6 +212,7 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
 
           {purchaseType === "CREDIT" && (
             <Input
+              showRequiredIndicator={riceFields.dueDate.showRequiredIndicator}
               label={riceFields.dueDate.label}
               type={riceFields.dueDate.type}
               error={errors.dueDate?.message}
@@ -217,6 +223,7 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
           {!isEdit && purchaseType === "PAID" && (
             <>
               <Select
+                required
                 label="Payment Method"
                 options={[
                   { label: "Cash", value: "CASH" },
@@ -242,6 +249,7 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
                   key={field.name}
                   label={field.label}
                   type={field.type}
+                  showRequiredIndicator={field.showRequiredIndicator}
                   placeholder={field.placeholder}
                   error={errors[field.name]?.message}
                   {...register(field.name)}
