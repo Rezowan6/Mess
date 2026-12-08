@@ -142,6 +142,7 @@ export const AddRicePaymentModal = ({
           type="number"
           step="0.01"
           placeholder="Enter payment amount"
+          showRequiredIndicator
           error={errors.amount?.message}
           {...register("amount", {
             valueAsNumber: true,
@@ -149,6 +150,7 @@ export const AddRicePaymentModal = ({
         />
 
         <Select
+          required
           label="Payment Method"
           options={[...RICE_PAYMENT_METHOD_OPTIONS]}
           placeholder="Select payment method"
@@ -169,6 +171,7 @@ export const AddRicePaymentModal = ({
         <Input
           label="Payment Date"
           type="date"
+          showRequiredIndicator
           error={errors.paymentDate?.message}
           {...register("paymentDate")}
         />
