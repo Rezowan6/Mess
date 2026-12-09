@@ -20,10 +20,6 @@ export const ThemeProvider = ({ children }: Props) => {
       'meta[name="theme-color"]',
     );
 
-    const themeColorMeta = document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]',
-    );
-
     const applyTheme = () => {
       let resolvedTheme: "light" | "dark";
 
