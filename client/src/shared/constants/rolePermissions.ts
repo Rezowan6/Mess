@@ -188,10 +188,6 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     PERMISSIONS.SETTLEMENT_VIEW,
     PERMISSIONS.SETTLEMENT_CREATE,
     PERMISSIONS.SETTLEMENT_UPDATE,
-
-    // ? bills (view-only — server: all tenant members can read)
-    PERMISSIONS.CURRENT_BILL_VIEW,
-    PERMISSIONS.KHALA_BILL_VIEW,
   ],
 
   [ROLES.MEMBER]: [
@@ -226,10 +222,6 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
 
     // ? payment method (view only — server policy: manager-only CRUD)
     PERMISSIONS.PAYMENT_METHOD_VIEW,
-
-    // ? bills (view-only — server: all tenant members can read)
-    PERMISSIONS.CURRENT_BILL_VIEW,
-    PERMISSIONS.KHALA_BILL_VIEW,
   ],
 
   [ROLES.MESS_MALIK]: [
@@ -243,10 +235,6 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
 
     // ? payment method (view only — server policy: manager-only CRUD)
     PERMISSIONS.PAYMENT_METHOD_VIEW,
-
-    // ? bills (view-only — server: all tenant members can read)
-    PERMISSIONS.CURRENT_BILL_VIEW,
-    PERMISSIONS.KHALA_BILL_VIEW,
   ],
 
   [ROLES.KHALA_BILL_MANAGER]: [
@@ -289,9 +277,6 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     PERMISSIONS.KHALA_BILL_CREATE,
     PERMISSIONS.KHALA_BILL_UPDATE,
     PERMISSIONS.KHALA_BILL_DELETE,
-
-    // ? current bill (view-only — server: all tenant members can read)
-    PERMISSIONS.CURRENT_BILL_VIEW,
   ],
 
   [ROLES.CURRENT_BILL_MANAGER]: [
@@ -332,8 +317,5 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     PERMISSIONS.CURRENT_BILL_CREATE,
     PERMISSIONS.CURRENT_BILL_UPDATE,
     PERMISSIONS.CURRENT_BILL_DELETE,
-
-    // ? khala bill (view-only — server: all tenant members can read)
-    PERMISSIONS.KHALA_BILL_VIEW,
   ],
 };

@@ -101,17 +101,17 @@ export const tenantCreateAccess = [auth];
  * Read: every tenant member can view their tenant's bills.
  * Management: dedicated bill-manager roles only.
  */
-export const currentBillReadAccess = tenantMemberAccess;
 export const currentBillManagementAccess = access({
   roles: [MemberRole.CURRENT_BILL_MANAGER],
   requireMealSession: false,
 });
+export const currentBillReadAccess = currentBillManagementAccess;
 
-export const khalaBillReadAccess = tenantMemberAccess;
 export const khalaBillManagementAccess = access({
   roles: [MemberRole.KHALA_BILL_MANAGER],
   requireMealSession: false,
 });
+export const khalaBillReadAccess = khalaBillManagementAccess;
 
 export const billManagementAccess = access({
   roles: [MemberRole.CURRENT_BILL_MANAGER, MemberRole.KHALA_BILL_MANAGER],
