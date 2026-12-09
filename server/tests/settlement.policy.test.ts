@@ -280,14 +280,27 @@ test("scenario: admin payer, the payee manager confirms", () => {
   assert.equal(checkActor("CONFIRM_RECEIVED", adminPays()).allowed, true);
 });
 
-test("scenario: manager payer, an admin confirms even when the admin is not a party", () => {
-  // Admin payee
-  assert.equal(checkActor("CONFIRM_RECEIVED", managerPays()).allowed, true);
-  assert.equal(checkActor("ADMIN_APPROVE", managerPays()).allowed, true);
-  // Admin who is not a party at all (the payee is a member)
-  const memberPayee = managerPays({ actorId: 31, payeeId: 10 });
-  assert.equal(checkActor("CONFIRM_RECEIVED", memberPayee).allowed, true);
-  assert.equal(checkActor("REJECT", memberPayee).allowed, true);
+test("scenario: admin confirms a manager's own payment even when not a party", () => {
+  const managerOwnPayment = managerPays({
+    actorId: 31,
+    memberId: 20,
+    payeeId: 10,
+  });
+
+  assert.equal(checkActor("CONFIRM_RECEIVED", managerOwnPayment).allowed, true);
+  assert.equal(checkActor("REJECT", managerOwnPayment).allowed, true);
+  assert.equal(checkActor("ADMIN_APPROVE", managerOwnPayment).allowed, true);
+
+  // For a manager paying another member's settlement, only the payee may act.
+  assert.equal(
+    codeOf(
+      checkActor(
+        "CONFIRM_RECEIVED",
+        managerPays({ actorId: 31, payeeId: 10 }),
+      ),
+    ),
+    "NOT_A_PARTY",
+  );
 });
 
 test("scenario: manager pays another member, that member can confirm or reject", () => {
@@ -362,7 +375,12 @@ test("scenario: manager payer, a manager cannot confirm, not even themselves", (
     codeOf(
       checkActor(
         "CONFIRM_RECEIVED",
-        managerPays({ actorId: 21, actorRole: "manager", payeeId: 21 }),
+        managerPays({
+          actorId: 21,
+          actorRole: "manager",
+          memberId: 20,
+          payeeId: 21,
+        }),
       ),
     ),
     "ADMIN_REQUIRED",
@@ -371,7 +389,12 @@ test("scenario: manager payer, a manager cannot confirm, not even themselves", (
     codeOf(
       checkActor(
         "ADMIN_APPROVE",
-        managerPays({ actorId: 21, actorRole: "manager", payeeId: 21 }),
+        managerPays({
+          actorId: 21,
+          actorRole: "manager",
+          memberId: 20,
+          payeeId: 21,
+        }),
       ),
     ),
     "ADMIN_REQUIRED",
@@ -403,7 +426,12 @@ test("nobody confirms, rejects or approves their own payment", () => {
     codeOf(
       checkActor(
         "ADMIN_APPROVE",
-        managerPays({ actorId: 20, actorRole: "admin", payerId: 20 }),
+        managerPays({
+          actorId: 20,
+          actorRole: "admin",
+          memberId: 20,
+          payerId: 20,
+        }),
       ),
     ),
     "SELF_CONFIRMATION_NOT_ALLOWED",
@@ -419,6 +447,22 @@ test("admin approval applies only to a manager payer", () => {
       ),
     ),
     "ADMIN_REQUIRED",
+  );
+  assert.equal(
+    checkActor(
+      "ADMIN_APPROVE",
+      managerPays({ actorId: 31, actorRole: "admin", memberId: 20 }),
+    ).allowed,
+    true,
+  );
+  assert.equal(
+    codeOf(
+      checkActor(
+        "ADMIN_APPROVE",
+        managerPays({ actorId: 30, actorRole: "admin" }),
+      ),
+    ),
+    "ROLE_NOT_ALLOWED",
   );
   assert.equal(
     codeOf(
@@ -726,6 +770,13 @@ test("available actions give every actor a next step", () => {
   );
   assert.deepEqual(
     getAvailableActions("AWAITING_CONFIRMATION", managerPays()),
+    ["CONFIRM_RECEIVED", "REJECT", "DISPUTE"],
+  );
+  assert.deepEqual(
+    getAvailableActions(
+      "AWAITING_CONFIRMATION",
+      managerPays({ memberId: 20 }),
+    ),
     ["CONFIRM_RECEIVED", "ADMIN_APPROVE", "REJECT", "DISPUTE"],
   );
   assert.deepEqual(

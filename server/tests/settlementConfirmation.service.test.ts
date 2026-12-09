@@ -211,8 +211,8 @@ test("admin payer: the payee manager confirms", async () => {
   assert.equal(settlement.status, "COMPLETED");
 });
 
-test("manager payer: an admin confirms even when the admin is not a party", async () => {
-  settlement = makeSettlement({ payerId: 20, payeeId: 10, memberId: 10 });
+test("admin can confirm a manager's own payment even when not a party", async () => {
+  settlement = makeSettlement({ payerId: 20, payeeId: 10, memberId: 20 });
 
   await settlementConfirmationService.confirmSettlementReceived(
     "1",
@@ -241,17 +241,9 @@ test("manager payer: the admin approval endpoint completes it and records who co
   assert.ok(settlement.updates[0]?.resolvedAt);
 });
 
-test("manager payer: a member cannot confirm, as payee or as an outsider", async () => {
+test("the payee member can confirm a manager payment, but an outsider cannot", async () => {
   settlement = makeSettlement({ payerId: 20, payeeId: 10, memberId: 10 });
 
-  await expectFailure(
-    settlementConfirmationService.confirmSettlementReceived(
-      "1",
-      ctx(10, "member"),
-      {},
-    ),
-    403,
-  );
   await expectFailure(
     settlementConfirmationService.confirmSettlementReceived(
       "1",
@@ -260,7 +252,16 @@ test("manager payer: a member cannot confirm, as payee or as an outsider", async
     ),
     403,
   );
-  expectUntouched();
+
+  await settlementConfirmationService.confirmSettlementReceived(
+    "1",
+    ctx(10, "member"),
+    {},
+  );
+
+  assert.equal(settlement.status, "COMPLETED");
+  assert.equal(confirmations[0]?.partyRole, "PAYEE");
+  assert.equal(settlement.updates[0]?.resolvedBy, 10);
 });
 
 test("manager payer: a manager cannot confirm, not even their own payment", async () => {
