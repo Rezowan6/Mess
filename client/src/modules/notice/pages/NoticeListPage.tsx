@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { AddNoticeModal } from "../components/AddNoticeModal";
@@ -9,12 +9,11 @@ import { PERMISSIONS } from "@/shared/constants/permissions";
 import { PermissionGuard } from "@/shared/guards/permission.guard";
 
 export const NoticePage = () => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [noticeModalPath, setNoticeModalPath] = useState<string | null>(null);
+
   const location = useLocation();
 
-  useEffect(() => {
-    setIsOpen(false);
-  }, [location.pathname]);
+  const isOpen = noticeModalPath === location.pathname;
 
   return (
     <PermissionGuard permission={PERMISSIONS.NOTICE_VIEW}>
@@ -25,14 +24,16 @@ export const NoticePage = () => {
           <AddButton
             permission={PERMISSIONS.NOTICE_CREATE}
             label="Notice"
-            onClick={() => setIsOpen(true)}
+            onClick={() => setNoticeModalPath(location.pathname)}
           />
         }
       >
         <Outlet />
       </ManagementPage>
 
-      {isOpen && <AddNoticeModal isOpen onClose={() => setIsOpen(false)} />}
+      {isOpen && (
+        <AddNoticeModal isOpen onClose={() => setNoticeModalPath(null)} />
+      )}
     </PermissionGuard>
   );
 };
