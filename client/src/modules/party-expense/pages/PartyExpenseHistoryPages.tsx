@@ -16,6 +16,7 @@ export const PartyExpenseHistoryPage = () => {
   const location = useLocation();
   const { search, handleSearch } = useTableSearchParams({
     resetPageOnMount: false,
+    preserveLocationState: true,
   });
   const partyExpense = location.state as IPartyExpense | undefined;
   const {

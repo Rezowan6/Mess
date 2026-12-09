@@ -1,16 +1,22 @@
 import { useCallback, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 interface UseTableSearchParamsOptions {
   defaultPage?: number;
   resetPageOnMount?: boolean;
+  preserveLocationState?: boolean;
 }
 
 export const useTableSearchParams = (
   options: UseTableSearchParamsOptions = {},
 ) => {
-  const { defaultPage = 1, resetPageOnMount = true } = options;
+  const {
+    defaultPage = 1,
+    resetPageOnMount = true,
+    preserveLocationState = false,
+  } = options;
 
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   /**
@@ -63,10 +69,19 @@ export const useTableSearchParams = (
 
           return next;
         },
-        { replace: true },
+        {
+          replace: true,
+          ...(preserveLocationState ? { state: location.state } : {}),
+        },
       );
     },
-    [defaultPage, searchParams, setSearchParams],
+    [
+      defaultPage,
+      location.state,
+      preserveLocationState,
+      searchParams,
+      setSearchParams,
+    ],
   );
 
   /**
@@ -74,15 +89,20 @@ export const useTableSearchParams = (
    */
   const handlePage = useCallback(
     (nextPage: number) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
 
-        next.set("page", String(nextPage));
+          next.set("page", String(nextPage));
 
-        return next;
-      });
+          return next;
+        },
+        {
+          ...(preserveLocationState ? { state: location.state } : {}),
+        },
+      );
     },
-    [setSearchParams],
+    [location.state, preserveLocationState, setSearchParams],
   );
 
   /**
@@ -101,7 +121,10 @@ export const useTableSearchParams = (
 
         return next;
       },
-      { replace: true },
+      {
+        replace: true,
+        ...(preserveLocationState ? { state: location.state } : {}),
+      },
     );
     // Intentionally runs only once on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
