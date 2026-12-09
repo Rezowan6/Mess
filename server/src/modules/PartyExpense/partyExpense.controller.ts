@@ -46,6 +46,24 @@ class PartyExpenseController {
     });
   });
 
+  getMembers = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId, mealSessionId } = getTenantContext(req);
+    const search = typeof req.query.search === "string" ? req.query.search : "";
+
+    const members = await partyExpenseService.getMembers({
+      id: getIdParam(req),
+      tenantId,
+      mealSessionId,
+      search,
+    });
+
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Party expense members fetched successfully.",
+      data: members,
+    });
+  });
+
   update = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId, mealSessionId, userId } = getTenantContext(req);
 

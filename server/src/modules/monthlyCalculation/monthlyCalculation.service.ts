@@ -32,10 +32,12 @@ class MonthlyCalculationService {
     tenantId,
     mealSessionId,
     session,
+    search,
   }: {
     tenantId: number;
     mealSessionId: number;
     session: IMealSessionReq;
+    search?: string;
   }) {
     // ------------------------------------------------------------
     // 1. Load all data (independent reads, so they run in parallel)
@@ -188,6 +190,15 @@ class MonthlyCalculationService {
       };
     });
 
+    const normalizedSearch = search?.trim().toLowerCase();
+    const filteredMembers = normalizedSearch
+      ? members.filter((member) =>
+          [member.name, member.email].some((value) =>
+            value?.toLowerCase().includes(normalizedSearch),
+          ),
+        )
+      : members;
+
     // ------------------------------------------------------------
     // 6. Response
     // ------------------------------------------------------------
@@ -216,7 +227,7 @@ class MonthlyCalculationService {
       grandTotalMeals: round2(grandTotalMeals),
       mealRate,
 
-      members,
+      members: filteredMembers,
 
       month: getMonthName(session.month, session.year),
       year: session.year,

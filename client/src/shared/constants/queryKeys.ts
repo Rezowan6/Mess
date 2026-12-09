@@ -131,8 +131,14 @@ export const queryKeys = {
   // ============================================================
 
   monthlyCalculations: {
-    current: (tenantId?: number, mealSessionId?: number) =>
-      ["monthly-calculations", tenantId, mealSessionId, "current"] as const,
+    current: (tenantId?: number, mealSessionId?: number, search = "") =>
+      [
+        "monthly-calculations",
+        tenantId,
+        mealSessionId,
+        "current",
+        search,
+      ] as const,
   },
 
   // ============================================================

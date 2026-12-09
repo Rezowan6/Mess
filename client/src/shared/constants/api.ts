@@ -168,6 +168,7 @@ export const API_ENDPOINTS = {
   PARTY_EXPENSE: {
     LIST: "/party-expenses",
     CREATE: "/party-expenses",
+    MEMBERS: (id: number) => `/party-expenses/${id}/members`,
   },
   RICE: {
     LIST: "/rices",

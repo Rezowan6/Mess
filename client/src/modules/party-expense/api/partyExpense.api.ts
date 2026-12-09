@@ -4,6 +4,7 @@ import type { ApiResponse } from "@/shared/types/api.types";
 import type {
   ICreatePartyExpense,
   IPartyExpense,
+  IPartyExpenseMember,
   IPartyExpenseParams,
 } from "../types/partyExpense.types";
 
@@ -15,6 +16,19 @@ export const partyExpenseApi = {
     const { data } = await API.get<ApiResponse<IPartyExpense[]>>(
       API_ENDPOINTS.PARTY_EXPENSE.LIST,
       { params, signal },
+    );
+
+    return data;
+  },
+
+  getMembers: async (
+    id: number,
+    search: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<IPartyExpenseMember[]>> => {
+    const { data } = await API.get<ApiResponse<IPartyExpenseMember[]>>(
+      API_ENDPOINTS.PARTY_EXPENSE.MEMBERS(id),
+      { params: { search }, signal },
     );
 
     return data;

@@ -255,6 +255,45 @@ class PartyExpenseService {
     return partyExpenses;
   }
 
+  async getMembers({
+    id,
+    tenantId,
+    mealSessionId,
+    search,
+  }: {
+    id: number;
+    tenantId: number;
+    mealSessionId: number;
+    search?: string;
+  }) {
+    const partyExpense = await partyExpenseRepository.findOne({
+      id,
+      tenantId,
+      mealSessionId,
+    });
+
+    if (!partyExpense) {
+      throw new ApiError(404, "Party expense not found.");
+    }
+
+    const members = await partyExpenseMemberRepository.getByPartyExpenseId(id);
+    const normalizedSearch = search?.trim().toLowerCase();
+
+    if (!normalizedSearch) {
+      return members;
+    }
+
+    return members.filter((partyExpenseMember) => {
+      const member = partyExpenseMember.get("member") as
+        | { name?: string; email?: string }
+        | null;
+
+      return [member?.name, member?.email].some((value) =>
+        value?.toLowerCase().includes(normalizedSearch),
+      );
+    });
+  }
+
   async delete({
     id,
     tenantId,

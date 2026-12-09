@@ -7,6 +7,7 @@ const router = express.Router();
 router.post("/", ...managerAccess, partyExpenseController.create);
 
 router.get("/", ...allAccess, partyExpenseController.getAll);
+router.get("/:id/members", ...allAccess, partyExpenseController.getMembers);
 
 router.patch("/:id", ...managerAccess, partyExpenseController.update);
 

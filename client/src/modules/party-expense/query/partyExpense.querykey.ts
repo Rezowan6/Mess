@@ -6,4 +6,18 @@ export const partyExpenses = {
 
   list: ({ tenantId, mealSessionId }: InvalidationContext) =>
     ["partyExpenses", tenantId, mealSessionId, "list"] as const,
+
+  members: (
+    { tenantId, mealSessionId }: InvalidationContext,
+    partyExpenseId?: number,
+    search = "",
+  ) =>
+    [
+      "partyExpenses",
+      tenantId,
+      mealSessionId,
+      "members",
+      partyExpenseId,
+      search,
+    ] as const,
 };

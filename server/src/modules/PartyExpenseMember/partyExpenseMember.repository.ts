@@ -6,6 +6,20 @@ export class PartyExpenseMemberRepository extends BaseRepository<PartyExpenseMem
     super(PartyExpenseMember);
   }
 
+  async getByPartyExpenseId(partyExpenseId: number) {
+    return this.findAll({
+      where: { partyExpenseId },
+      attributes: ["id", "partyExpenseId", "memberId", "amount"],
+      include: [
+        {
+          association: "member",
+          attributes: ["id", "name", "email", "avatar"],
+        },
+      ],
+      order: [["id", "ASC"]],
+    });
+  }
+
   async getMemberPartyExpenseTotals(
     tenantId: number,
     mealSessionId: number,

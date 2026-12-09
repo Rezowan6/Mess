@@ -11,11 +11,14 @@ class MonthlyCalculationController {
       if (!session) {
         throw new Error("Meal session not found");
       }
+      const search =
+        typeof req.query.search === "string" ? req.query.search : "";
 
       const data = await monthlyCalculationService.getCurrentMonthCalculation({
         tenantId,
         mealSessionId,
         session,
+        search,
       });
 
       return sendResponse(res, {
