@@ -113,7 +113,6 @@ class PushSubscriptionService {
   }
 
   async unsubscribe(userId: number, input: UnsubscribePushInput) {
-
     const endpointHash = hashEndpoint(input.endpoint);
 
     // Scope deletion to the authenticated user.
@@ -144,7 +143,7 @@ class PushSubscriptionService {
     // Never expose endpoint URLs or cryptographic keys in the device list.
     return subscriptions;
   }
-  
+
   async removeMySubscriptionById(
     userId: number,
     subscriptionId: number,

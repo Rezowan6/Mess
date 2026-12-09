@@ -4,6 +4,7 @@ import type { PushSubscription as WebPushSubscription } from "web-push";
 import { isWebPushEnabled, webPushClient } from "@/configs/webPush.js";
 import { logger } from "@/utils/logger.js";
 import { PushSubscription } from "./pushSubscription.model.js";
+import { Tenant } from "@/modules/tenant/tenant.model.js";
 
 const BATCH_SIZE = 10;
 const MAX_PAYLOAD_BYTES = 3_500;
@@ -55,6 +56,35 @@ const normalizeInternalUrl = (url?: string): string | undefined => {
   return url;
 };
 
+const TENANT_NAME_CACHE_TTL = 5 * 60 * 1000;
+
+const tenantNameCache = new Map<number, { name: string; expiresAt: number }>();
+
+const getTenantName = async (
+  tenantId?: number,
+): Promise<string | undefined> => {
+  if (tenantId === undefined) return undefined;
+
+  const cached = tenantNameCache.get(tenantId);
+
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.name;
+  }
+
+  const tenant = await Tenant.findByPk(tenantId, {
+    attributes: ["name"],
+  });
+
+  if (!tenant?.name) return undefined;
+
+  tenantNameCache.set(tenantId, {
+    name: tenant.name,
+    expiresAt: Date.now() + TENANT_NAME_CACHE_TTL,
+  });
+
+  return tenant.name;
+};
+
 class PushService {
   async sendToUser(
     userId: number,
@@ -70,9 +100,11 @@ class PushService {
 
     if (!isWebPushEnabled) return result;
 
+    const tenantName = await getTenantName(notification.tenantId);
+
     const payload = {
-      title: notification.title,
-      body: notification.body,
+      title: tenantName ?? notification.title,
+      body: [notification.title, notification.body].filter(Boolean).join(": "),
       type: notification.type,
       data: {
         url: normalizeInternalUrl(notification.url) ?? "/",
