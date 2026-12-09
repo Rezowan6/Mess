@@ -16,6 +16,9 @@ export const ThemeProvider = ({ children }: Props) => {
 
   useEffect(() => {
     const root = document.documentElement;
+    const themeColorMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
 
     const themeColorMeta = document.querySelector<HTMLMetaElement>(
       'meta[name="theme-color"]',
@@ -46,7 +49,6 @@ export const ThemeProvider = ({ children }: Props) => {
     if (theme !== "system") return;
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-
     media.addEventListener("change", applyTheme);
 
     return () => {
