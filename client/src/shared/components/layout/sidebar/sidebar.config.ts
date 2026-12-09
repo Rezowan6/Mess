@@ -18,6 +18,7 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
+  Users,
   Utensils,
   Wallet,
 } from "lucide-react";
@@ -148,15 +149,15 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       desktop: isSessionClosed ? "primary" : "primary",
       tone: "secondary",
     },
-    // {
-    //   title: "Members",
-    //   path: ROUTES.USERS,
-    //   icon: Users,
-    //   permission: PERMISSIONS.USER_VIEW,
-    //   mobile: "more",
-    //   desktop: "primary",
-    // tone: "success",
-    // },
+    {
+      title: "Members",
+      path: ROUTES.USERS,
+      icon: Users,
+      permission: PERMISSIONS.USER_VIEW,
+      mobile: "more",
+      desktop: "primary",
+      tone: "success",
+    },
 
     {
       title: `${isSessionClosed ? "Calculation" : "Monthly Calculation"}`,
