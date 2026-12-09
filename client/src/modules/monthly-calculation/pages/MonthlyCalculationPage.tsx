@@ -12,24 +12,29 @@ import { ROUTES } from "@/shared/constants/routes";
 import { PermissionGuard } from "@/shared/guards/permission.guard";
 import { useRBAC } from "@/shared/hooks/useRBAC";
 import { Calendar, Settings } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMealSessionStatus } from "@/shared/hooks/useMealSessionStatus";
 import { useMySettlements } from "@/modules/settlement/hooks/useMySettlements";
 
 export const MonthlyCalculationPage = () => {
-  const [isSoldProductModalOpen, setIsSoldProductModalOpen] = useState(false);
+  const [soldProductModalDismissed, setSoldProductModalDismissed] =
+    useState(false);
+
   const [selectedMember, setSelectedMember] =
     useState<IMonthlyCalculationMember | null>(null);
+
   const [selectedConfirmationId, setSelectedConfirmationId] = useState<
     string | null
   >(null);
+
   const navigate = useNavigate();
 
   const { isClosed, isOpen, isLoading, isStatusKnown } = useMealSessionStatus();
 
   const { can } = useRBAC();
   const mySettlements = useMySettlements();
+
   const selectedConfirmationSettlement = mySettlements.data?.data.find(
     (settlement) => String(settlement.id) === String(selectedConfirmationId),
   );
@@ -39,30 +44,14 @@ export const MonthlyCalculationPage = () => {
 
   const soldProduct = soldProductData?.data;
 
-  useEffect(() => {
-    // Wait until meal session status is available.
-    if (isLoading || !isStatusKnown || isSoldProductPending) {
-      return;
-    }
-
-    // Closed session: never show the sold product modal.
-    if (isClosed) {
-      setIsSoldProductModalOpen(false);
-      return;
-    }
-
-    // Open session: show modal only when sold product doesn't exist.
-    if (isOpen && !soldProduct) {
-      setIsSoldProductModalOpen(true);
-    }
-  }, [
-    isLoading,
-    isStatusKnown,
-    isClosed,
-    isOpen,
-    isSoldProductPending,
-    soldProduct,
-  ]);
+  const isSoldProductModalOpen =
+    !isLoading &&
+    isStatusKnown &&
+    !isSoldProductPending &&
+    isOpen &&
+    !isClosed &&
+    !soldProduct &&
+    !soldProductModalDismissed;
 
   const menuItems = [
     {
@@ -72,7 +61,6 @@ export const MonthlyCalculationPage = () => {
         navigate(`${ROUTES.MEAL_REQUEST}/pending-meals`);
       },
     },
-
     {
       label: "Meal Settings",
       icon: Settings,
@@ -108,7 +96,7 @@ export const MonthlyCalculationPage = () => {
 
         <SoldProductFormModal
           isOpen={isSoldProductModalOpen}
-          onClose={() => setIsSoldProductModalOpen(false)}
+          onClose={() => setSoldProductModalDismissed(true)}
         />
       </ManagementPage>
 
