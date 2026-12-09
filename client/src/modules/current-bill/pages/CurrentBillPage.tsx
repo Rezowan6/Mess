@@ -18,7 +18,9 @@ import { PermissionGuard } from "@/shared/guards/permission.guard";
 export const CurrentBillPage = () => {
   const [isCurrentBillOpen, setIsCurrentBillOpen] = useState(false);
   const [isChargePromptOpen, setIsChargePromptOpen] = useState(false);
-  const [promptedTenantId, setPromptedTenantId] = useState<number | undefined>();
+  const [promptedTenantId, setPromptedTenantId] = useState<
+    number | undefined
+  >();
 
   const location = useLocation();
   const tenantId = useCurrentTenantId();
@@ -51,7 +53,7 @@ export const CurrentBillPage = () => {
       chargesError ||
       currentBillCharge ||
       !can(PERMISSIONS.CURRENT_BILL_VIEW) ||
-      !can(PERMISSIONS.MEAL_SETTING_CREATE) ||
+      !can(PERMISSIONS.CURRENT_BILL_CREATE) ||
       promptedTenantId === tenantId
     ) {
       return;

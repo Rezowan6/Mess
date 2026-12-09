@@ -16,21 +16,47 @@ import { getKhalaBillPageConfig } from "../configs/khalaBill.page.config";
 export const KhalaBillPage = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isChargePromptOpen, setIsChargePromptOpen] = useState(false);
-  const [promptedTenantId, setPromptedTenantId] = useState<number | undefined>();
+  const [promptedTenantId, setPromptedTenantId] = useState<
+    number | undefined
+  >();
   const tenantId = useCurrentTenantId();
   const { can } = useRBAC();
-  const { data: monthlyChargesData, isPending: chargesPending, isError: chargesError } = useMonthlyCharges();
-  const khalaCharge = monthlyChargesData?.data.find((charge) => charge.code === MONTHLY_CHARGE_CODES.KHALA_BILL);
+  const {
+    data: monthlyChargesData,
+    isPending: chargesPending,
+    isError: chargesError,
+  } = useMonthlyCharges();
+  const khalaCharge = monthlyChargesData?.data.find(
+    (charge) => charge.code === MONTHLY_CHARGE_CODES.KHALA_BILL,
+  );
   const location = useLocation();
   useEffect(() => setIsOpen(false), [location.pathname]);
 
   useEffect(() => {
-    const isKhalaBillRoot = location.pathname === ROUTES.KHALA_BILL || location.pathname === `${ROUTES.KHALA_BILL}/`;
-    if (!tenantId || !isKhalaBillRoot || chargesPending || chargesError || khalaCharge || !can(PERMISSIONS.MEAL_SETTING_CREATE)) return;
+    const isKhalaBillRoot =
+      location.pathname === ROUTES.KHALA_BILL ||
+      location.pathname === `${ROUTES.KHALA_BILL}/`;
+    if (
+      !tenantId ||
+      !isKhalaBillRoot ||
+      chargesPending ||
+      chargesError ||
+      khalaCharge ||
+      !can(PERMISSIONS.KHALA_BILL_CREATE)
+    )
+      return;
     if (promptedTenantId === tenantId) return;
     setPromptedTenantId(tenantId);
     setIsChargePromptOpen(true);
-  }, [tenantId, location.pathname, chargesPending, chargesError, khalaCharge, can, promptedTenantId]);
+  }, [
+    tenantId,
+    location.pathname,
+    chargesPending,
+    chargesError,
+    khalaCharge,
+    can,
+    promptedTenantId,
+  ]);
 
   useEffect(() => {
     if (promptedTenantId !== undefined && promptedTenantId !== tenantId) {
