@@ -63,6 +63,7 @@ export const refreshAccessToken = (
   return inFlightRefresh;
 };
 
+// Only 401 means the session is really invalid.
+// 403 (for example the CSRF origin check) must NOT log the user out.
 export const isDefinitiveAuthFailure = (error: unknown): boolean =>
-  axios.isAxiosError(error) &&
-  (error.response?.status === 401 || error.response?.status === 403);
+  axios.isAxiosError(error) && error.response?.status === 401;

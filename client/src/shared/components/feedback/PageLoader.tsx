@@ -6,9 +6,16 @@ interface PageLoaderProps {
   className?: string;
 }
 
+// Always fixed to the viewport, so the icon never changes position
+// no matter where the loader is rendered from.
 export const PageLoader = ({ className }: PageLoaderProps) => {
   return (
-    <div className={cn("flex h-screen items-center justify-center", className)}>
+    <div
+      className={cn(
+        "fixed inset-0 z-50 flex items-center justify-center bg-theme-background",
+        className,
+      )}
+    >
       <LoaderIcon
         role="status"
         aria-label="Loading"

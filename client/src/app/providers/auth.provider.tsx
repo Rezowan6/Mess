@@ -1,11 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { authApi } from "@/modules/auth/api/auth.api";
-import { reconcilePushSubscription } from "@/modules/notification/hooks/usePushNotifications";
 import { useAuthStore } from "@/modules/auth/store/auth.store";
 import type { IAuthUser } from "@/modules/auth/types/auth.types";
+import { reconcilePushSubscription } from "@/modules/notification/hooks/usePushNotifications";
 import { useTenantStore } from "@/modules/tenant/store/tenant.store";
+import { ErrorState } from "@/shared/components/feedback/ErrorState";
 import { PageLoader } from "@/shared/components/feedback/PageLoader";
 import { queryKeys } from "@/shared/constants/queryKeys";
 import {
@@ -51,74 +58,65 @@ export const AuthProvider = ({ children }: Props) => {
   const queryClient = useQueryClient();
   const initialized = useAuthStore((state) => state.isInitialized);
   const accessToken = useAuthStore((state) => state.accessToken);
-  const initializationPending = useRef(true);
-  const initializationInFlight = useRef(false);
+
+  const [bootstrapError, setBootstrapError] = useState(false);
+
+  // true once the first session restore has finished (success or real logout)
+  const bootstrapDone = useRef(false);
+  const bootstrapInFlight = useRef(false);
+
+  const initialize = useCallback(async () => {
+    if (bootstrapDone.current || bootstrapInFlight.current) return;
+
+    // Stay on the loader while offline. OfflineMessage covers the screen,
+    // and the "online" event will call this function again.
+    if (navigator.onLine === false) return;
+
+    bootstrapInFlight.current = true;
+
+    try {
+      await refreshAccessToken(tokenMemory.get());
+
+      const user = await queryClient.fetchQuery({
+        queryKey: queryKeys.auth.me,
+        queryFn: authApi.getMe,
+        staleTime: 0,
+      });
+
+      useAuthStore.getState().setUser(user);
+      syncTenantFromUser(user);
+      bootstrapDone.current = true;
+      setBootstrapError(false);
+      useAuthStore.getState().setInitialized(true);
+    } catch (error) {
+      if (isDefinitiveAuthFailure(error)) {
+        // No valid session. Do not broadcast: other tabs decide on their own.
+        forceLogout({ navigate: false, broadcast: false });
+        bootstrapDone.current = true;
+        useAuthStore.getState().setInitialized(true);
+      } else {
+        // Temporary problem (network, 5xx, timeout). Do NOT treat as logout.
+        setBootstrapError(true);
+      }
+    } finally {
+      bootstrapInFlight.current = false;
+    }
+  }, [queryClient]);
 
   useEffect(() => {
-    let active = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void initialize();
 
-    const initialize = async () => {
-      if (!initializationPending.current || initializationInFlight.current) {
-        return;
-      }
+    const retry = () => void initialize();
 
-      if (navigator.onLine === false) {
-        useAuthStore.getState().setInitialized(true);
-        return;
-      }
-
-      initializationInFlight.current = true;
-      useAuthStore.getState().setInitialized(false);
-
-      try {
-        await refreshAccessToken(tokenMemory.get());
-
-        const user = await queryClient.fetchQuery({
-          queryKey: queryKeys.auth.me,
-          queryFn: authApi.getMe,
-          staleTime: 0,
-        });
-
-        if (!active) return;
-
-        useAuthStore.getState().setUser(user);
-        syncTenantFromUser(user);
-        initializationPending.current = false;
-      } catch (error) {
-        if (!active) return;
-
-        if (isDefinitiveAuthFailure(error)) {
-          forceLogout({ navigate: false });
-          initializationPending.current = false;
-        }
-      } finally {
-        initializationInFlight.current = false;
-
-        if (active) {
-          useAuthStore.getState().setInitialized(true);
-        }
-      }
-    };
-
-    const retryInitialization = () => {
-      void initialize();
-    };
-
-    if (navigator.onLine === false) {
-      useAuthStore.getState().setInitialized(true);
-    } else {
-      void initialize();
-    }
-
-    window.addEventListener("online", retryInitialization);
-    window.addEventListener("focus", retryInitialization);
+    window.addEventListener("online", retry);
+    window.addEventListener("focus", retry);
 
     return () => {
-      active = false;
-      window.removeEventListener("online", retryInitialization);
-      window.removeEventListener("focus", retryInitialization);
+      window.removeEventListener("online", retry);
+      window.removeEventListener("focus", retry);
     };
-  }, [queryClient]);
+  }, [initialize]);
 
   useEffect(
     () =>
@@ -141,6 +139,7 @@ export const AuthProvider = ({ children }: Props) => {
           .then((user) => {
             useAuthStore.getState().setUser(user);
             syncTenantFromUser(user);
+            bootstrapDone.current = true;
             useAuthStore.getState().setInitialized(true);
           })
           .catch(() => undefined);
@@ -193,7 +192,23 @@ export const AuthProvider = ({ children }: Props) => {
     };
   }, [accessToken]);
 
+  // Full-screen loader only until the very first session restore completes.
   if (!initialized) {
+    if (bootstrapError) {
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-theme-background px-4">
+          <ErrorState
+            title="Connection problem"
+            description="We could not restore your session. Please check your connection and try again."
+            onRetry={() => {
+              setBootstrapError(false);
+              void initialize();
+            }}
+          />
+        </div>
+      );
+    }
+
     return <PageLoader />;
   }
 
