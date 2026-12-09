@@ -1,5 +1,11 @@
 import { BaseRepository } from "@/common/repo/base.repository.js";
-import { Attributes, CreationAttributes, Op, Transaction } from "sequelize";
+import {
+  Attributes,
+  CreationAttributes,
+  literal,
+  Op,
+  Transaction,
+} from "sequelize";
 
 import { buildSearchCondition } from "@/common/utils/search.util.js";
 import { User } from "@/models/index.js";
@@ -81,7 +87,15 @@ class RiceRepository extends BaseRepository<Rice> {
             attributes: ["id", "name", "email", "avatar"],
           },
         ],
-        order: [["createdAt", "DESC"]],
+        order: [
+          [
+            literal(
+              "CASE payment_status WHEN 'DUE' THEN 0 WHEN 'PARTIAL' THEN 1 WHEN 'SETTLED' THEN 2 WHEN 'PAID' THEN 3 ELSE 4 END",
+            ),
+            "ASC",
+          ],
+          ["createdAt", "DESC"],
+        ],
       },
       query,
     );
