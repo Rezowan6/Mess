@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { ManagementPage } from "@/shared/components/layout/pages/ManagementPage";
@@ -9,12 +9,11 @@ import { PermissionGuard } from "@/shared/guards/permission.guard";
 import { AddPaymentMethodModal } from "../components/AddPaymentMethodModal";
 
 export const PaymentMethodPage = () => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [modalPath, setModalPath] = useState<string | null>(null);
+
   const location = useLocation();
 
-  useEffect(() => {
-    setIsOpen(false);
-  }, [location.pathname]);
+  const isOpen = modalPath === location.pathname;
 
   return (
     <PermissionGuard permission={PERMISSIONS.PAYMENT_METHOD_VIEW}>
@@ -25,7 +24,7 @@ export const PaymentMethodPage = () => {
           <AddButton
             permission={PERMISSIONS.PAYMENT_METHOD_CREATE}
             label="Payment Method"
-            onClick={() => setIsOpen(true)}
+            onClick={() => setModalPath(location.pathname)}
           />
         }
       >
@@ -33,10 +32,7 @@ export const PaymentMethodPage = () => {
       </ManagementPage>
 
       {isOpen && (
-        <AddPaymentMethodModal
-          isOpen={isOpen}
-          onClose={() => setIsOpen(false)}
-        />
+        <AddPaymentMethodModal isOpen onClose={() => setModalPath(null)} />
       )}
     </PermissionGuard>
   );
