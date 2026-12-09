@@ -9,9 +9,14 @@ import { useCurrentTenantId } from "@/shared/hooks/useCurrentTenantId";
 interface Props {
   moduleKey: string;
   children?: ReactNode;
+  fallback?: ReactNode;
 }
 
-export const ModuleSubscriptionGuard = ({ moduleKey, children }: Props) => {
+export const ModuleSubscriptionGuard = ({
+  moduleKey,
+  fallback,
+  children,
+}: Props) => {
   const location = useLocation();
   const accessQuery = useModuleAccess();
   const tenantId = useCurrentTenantId();
@@ -26,7 +31,7 @@ export const ModuleSubscriptionGuard = ({ moduleKey, children }: Props) => {
   }
 
   if (accessQuery.isPending) {
-    return <PageLoader />;
+    return fallback ?? <PageLoader />;
   }
 
   if (accessQuery.isError || !accessQuery.data) {
