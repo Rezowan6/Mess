@@ -22,7 +22,7 @@ export default defineConfig({
         name: "Smart Mess",
         short_name: "Smart Mess",
         description: "Multi-Tenant Smart Mess Management System",
-        theme_color: "#ffffff",
+        theme_color: "#2563eb",
         background_color: "#ffffff",
         display: "standalone",
         start_url: "/",

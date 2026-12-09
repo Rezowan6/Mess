@@ -2,20 +2,44 @@
 <html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <meta name="theme-color" content="#6366f1" />
+    <!-- Browser theme -->
+    <meta name="theme-color" content="#2563eb" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="application-name" content="Smart Mess" />
 
-    <link rel="icon" type="image/png" href="/app.png" />
-
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"
+    <!-- SEO -->
+    <meta
+      name="description"
+      content="Smart Mess is a multi-tenant mess management system for managing members, meals, deposits, expenses, monthly calculations, and settlements."
     />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Smart Mess" />
+    <meta property="og:title" content="Smart Mess Management System" />
+    <meta
+      property="og:description"
+      content="Manage mess members, meals, deposits, expenses, monthly calculations, and settlements in one place."
+    />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Smart Mess Management System" />
+    <meta
+      name="twitter:description"
+      content="A multi-tenant platform for managing mess operations and monthly finances."
+    />
+
+    <!-- App icons -->
+    <link rel="icon" type="image/png" href="/app.png" />
+    <link rel="apple-touch-icon" href="/pwa-192x192.png" />
 
     <title>Smart Mess Management System</title>
 
+    <!-- Apply theme before React mounts -->
     <script>
       (function () {
         try {
@@ -32,14 +56,15 @@
           }
 
           document.documentElement.dataset.theme = theme;
-        } catch (e) {}
+        } catch (e) {
+          document.documentElement.dataset.theme = "default";
+        }
       })();
     </script>
   </head>
 
   <body>
     <div id="root"></div>
-
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
