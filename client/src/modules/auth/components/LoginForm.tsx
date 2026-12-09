@@ -5,9 +5,10 @@ import { useLogin } from "../hooks/useLogin";
 
 import { ActionLink } from "@/shared/components/ui/ActionLink";
 import { Button } from "@/shared/components/ui/Button";
-import { Input } from "@/shared/components/ui/Input";
 import { PasswordInput } from "@/shared/components/ui/PasswordInput";
 import { ROUTES } from "@/shared/constants/routes";
+import { FormInput } from "@/shared/forms/FormInput";
+import { useFormFieldStatus } from "@/shared/hooks/useFormFieldStatus";
 import { loginSchema, type ILoginFormData } from "../schemas/auth.schema";
 
 export const LoginForm = () => {
@@ -17,14 +18,22 @@ export const LoginForm = () => {
     register,
     reset,
     handleSubmit,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<ILoginFormData>({
     resolver: zodResolver(loginSchema),
-
+    mode: "onChange",
     defaultValues: {
       email: "",
       password: "",
     },
+  });
+
+  const passwordStatus = useFormFieldStatus({
+    control,
+    getFieldState,
+    name: "password",
   });
 
   const onSubmit = (data: ILoginFormData) => {
@@ -38,28 +47,27 @@ export const LoginForm = () => {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       {/* Email */}
-      <Input
+      <FormInput<ILoginFormData>
+        control={control}
+        getFieldState={getFieldState}
+        name="email"
         label="Email"
         type="email"
         showRequiredIndicator
         placeholder="Enter your email"
         error={errors.email?.message}
-        {...register("email")}
+        registration={register("email")}
       />
 
       {/* Password */}
-      <div>
-        <label className="label">
-          <span className="text-sm font-medium text-theme-text">Password</span>
-        </label>
-
-        <PasswordInput
-          placeholder="Enter your password"
-          error={errors.password?.message}
-          showRequiredIndicator
-          {...register("password")}
-        />
-      </div>
+      <PasswordInput
+        label="Password"
+        placeholder="Enter your password"
+        error={errors.password?.message}
+        showRequiredIndicator
+        isValid={passwordStatus.isValid}
+        {...register("password")}
+      />
 
       <Button
         type="submit"

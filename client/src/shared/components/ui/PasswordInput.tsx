@@ -12,6 +12,7 @@ interface PasswordInputProps extends Omit<
   helperText?: string;
   fullWidth?: boolean;
   showRequiredIndicator?: boolean;
+  isValid?: boolean;
 }
 
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
@@ -22,6 +23,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
       helperText,
       fullWidth,
       showRequiredIndicator,
+      isValid,
       disabled,
       ...props
     },
@@ -36,6 +38,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
         label={label}
         error={error}
         showRequiredIndicator={showRequiredIndicator}
+        isValid={isValid}
         helperText={helperText}
         fullWidth={fullWidth}
         disabled={disabled}

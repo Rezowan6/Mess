@@ -4,8 +4,9 @@ import { useForm } from "react-hook-form";
 import { useRegister } from "../hooks/useRegister";
 
 import { Button } from "@/shared/components/ui/Button";
-import { Input } from "@/shared/components/ui/Input";
 import { PasswordInput } from "@/shared/components/ui/PasswordInput";
+import { FormInput } from "@/shared/forms/FormInput";
+import { useFormFieldStatus } from "@/shared/hooks/useFormFieldStatus";
 
 import { registerSchema, type IRegisterFormData } from "../schemas/auth.schema";
 
@@ -20,15 +21,23 @@ export const RegisterForm = () => {
     register,
     reset,
     handleSubmit,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<IRegisterFormData>({
     resolver: zodResolver(registerSchema),
-
+    mode: "onChange",
     defaultValues: {
       name: "",
       email: "",
       password: "",
     },
+  });
+
+  const passwordStatus = useFormFieldStatus({
+    control,
+    getFieldState,
+    name: "password",
   });
 
   const onSubmit = (data: IRegisterFormData) => {
@@ -44,31 +53,30 @@ export const RegisterForm = () => {
       {registerFields.map((field) => {
         if (field.type === "password") {
           return (
-            <div key={field.name}>
-              <label className="block px-1">
-                <span className="text-sm font-medium text-theme-text">
-                  {field.label}
-                </span>
-              </label>
-
-              <PasswordInput
-                placeholder={field.placeholder}
-                error={errors[field.name]?.message}
-                {...register(field.name)}
-              />
-            </div>
+            <PasswordInput
+              key={field.name}
+              label={field.label}
+              placeholder={field.placeholder}
+              error={errors[field.name]?.message}
+              showRequiredIndicator={field.showRequiredIndicator}
+              isValid={passwordStatus.isValid}
+              {...register(field.name)}
+            />
           );
         }
 
         return (
-          <Input
+          <FormInput<IRegisterFormData>
             key={field.name}
+            control={control}
+            getFieldState={getFieldState}
+            name={field.name}
             label={field.label}
             type={field.type}
             placeholder={field.placeholder}
             showRequiredIndicator={field.showRequiredIndicator}
             error={errors[field.name]?.message}
-            {...register(field.name)}
+            registration={register(field.name)}
           />
         );
       })}
