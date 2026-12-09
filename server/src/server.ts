@@ -11,6 +11,10 @@ import {
 } from "./jobs/index.js";
 import { closeSocket, initSocket } from "./socket/socket.js";
 import {
+  closeRateLimitStore,
+  connectRateLimitStore,
+} from "./middlewares/rateLimit.middleware.js";
+import {
   startMealRequestRealtimeRelay,
   stopMealRequestRealtimeRelay,
 } from "./jobs/mealRequest/mealRequestRealtimeRelay.worker.js";
@@ -35,6 +39,7 @@ const startServer = async (): Promise<void> => {
     setupAssociations();
 
     if (env.PROCESS_ROLE !== "worker") {
+      await connectRateLimitStore();
       await initSocket(httpServer);
       await startMealRequestRealtimeRelay();
       startMealNotificationRealtimeWorker();
@@ -65,6 +70,12 @@ const startServer = async (): Promise<void> => {
       logger.error(
         { error: closeError },
         "Failed to close Socket.IO resources",
+      );
+    });
+    await closeRateLimitStore().catch((closeError: unknown) => {
+      logger.error(
+        { error: closeError },
+        "Failed to close rate limiter Redis resources",
       );
     });
     await sequelize.close().catch((closeError: unknown) => {
@@ -111,6 +122,7 @@ const shutdown = async (signal: string): Promise<void> => {
       });
     }
 
+    await closeRateLimitStore();
     await sequelize.close();
 
     logger.info("HTTP server and database connections closed");

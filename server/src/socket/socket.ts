@@ -14,6 +14,7 @@ import { TenantMembership } from "@/modules/tenantMembership/tenantMembership.mo
 
 import { User } from "@/models/index.js";
 import { verifyToken } from "@/utils/index.js";
+import { isValidJwtUserId } from "@/utils/jwt.util.js";
 import { logger } from "@/utils/logger.js";
 
 let io: Server | null = null;
@@ -64,11 +65,18 @@ export const initSocket = async (server: HttpServer): Promise<Server> => {
         return next(new Error("Authentication required"));
       }
 
-      const decoded = verifyToken(token, env.ACCESS_TOKEN_SECRET);
+      const decoded = verifyToken<{ id?: unknown }>(
+        token,
+        env.ACCESS_TOKEN_SECRET,
+      );
+
+      if (!isValidJwtUserId(decoded.id)) {
+        return next(new Error("Invalid authentication token"));
+      }
 
       const user = await User.findByPk(decoded.id);
 
-      if (!user) {
+      if (!user || user.status !== "active" || !user.isVerified) {
         return next(new Error("User not found"));
       }
 

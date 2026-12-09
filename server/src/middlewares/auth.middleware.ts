@@ -1,6 +1,7 @@
 import { env } from "@/configs/env.js";
 import { User } from "@/models/index.js";
 import { ApiError, verifyToken } from "@/utils/index.js";
+import { isValidJwtUserId } from "@/utils/jwt.util.js";
 import asyncHandler from "./asyncHandler.js";
 import jwt from "jsonwebtoken";
 
@@ -20,12 +21,15 @@ export const auth = asyncHandler(async (req, res, next) => {
     throw new ApiError(401, "Access token missing");
   }
 
-  const token = authHeader.split(" ")[1];
+  const token = /^Bearer ([^\s]+)$/i.exec(authHeader)?.[1];
+  if (!token) {
+    throw new ApiError(401, "Invalid access token");
+  }
 
-  let decoded: { id: number };
+  let decoded: { id?: unknown };
 
   try {
-    decoded = verifyToken<{ id: number }>(token!, env.ACCESS_TOKEN_SECRET);
+    decoded = verifyToken<{ id?: unknown }>(token, env.ACCESS_TOKEN_SECRET);
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {
       throw new ApiError(401, "Access token expired");
@@ -33,6 +37,11 @@ export const auth = asyncHandler(async (req, res, next) => {
 
     throw new ApiError(401, "Invalid access token");
   }
+
+  if (!isValidJwtUserId(decoded.id)) {
+    throw new ApiError(401, "Invalid access token");
+  }
+
   const user = await User.findByPk(decoded.id, {
     attributes: { exclude: ["password"] },
   });

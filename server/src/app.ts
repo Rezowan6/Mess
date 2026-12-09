@@ -2,6 +2,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import "dotenv/config";
 import express, { Application, NextFunction, Request, Response } from "express";
+import helmet from "helmet";
 import morgan from "morgan";
 import fs from "node:fs";
 import path from "node:path";
@@ -9,6 +10,7 @@ import { env } from "./configs/env.js";
 
 // internal import
 import { globalErrorHandler } from "./middlewares/globalErrorHandler.js";
+import { createGlobalApiRateLimiter } from "./middlewares/rateLimit.middleware.js";
 import {
   moduleSubscriptionAccess,
   moduleSubscriptionAccessWithSystemOwner,
@@ -57,8 +59,19 @@ import {
 const app: Application = express();
 
 // ------------------- GLOBAL MIDDLEWARE -------------------
+app.set("trust proxy", env.TRUST_PROXY);
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        imgSrc: ["'self'", "data:", "blob:", "https://res.cloudinary.com"],
+      },
+    },
+  }),
+);
+app.use("/api", createGlobalApiRateLimiter());
 app.use(express.json({ limit: "5mb" }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: "5mb", parameterLimit: 1000 }));
 app.use(cookieParser());
 
 // Logging middleware

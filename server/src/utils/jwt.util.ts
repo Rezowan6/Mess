@@ -6,6 +6,9 @@ interface JwtPayload {
   [key: string]: any;
 }
 
+export const isValidJwtUserId = (id: unknown): id is number =>
+  typeof id === "number" && Number.isSafeInteger(id) && id > 0;
+
 export const createAccessToken = (payload: JwtPayload): string => {
   const expiresIn =
     (env.ACCESS_TOKEN_EXPIRE as jwt.SignOptions["expiresIn"]) ?? "15m";

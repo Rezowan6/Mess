@@ -1,7 +1,5 @@
-export const getClientIp = (req: any) => {
-  return (
-    req.headers["x-forwarded-for"]?.toString()?.split(",")[0] ||
-    req.socket.remoteAddress ||
-    null
-  );
+import type { Request } from "express";
+
+export const getClientIp = (req: Request): string | null => {
+  return req.ip || req.socket.remoteAddress || null;
 };

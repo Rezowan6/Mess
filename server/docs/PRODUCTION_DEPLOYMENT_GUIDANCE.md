@@ -173,6 +173,26 @@ The same `SOCKET_REDIS_URL` coordinates the notification push rate limiter
 across worker processes. Configure it on every API and worker instance when
 running multiple replicas; without it, push limiting is process-local.
 
+The API rate limiters use this Redis URL when configured and fail startup if
+the configured Redis store cannot be reached. For horizontally scaled API
+instances, configure the same Redis URL on every instance so limits are shared.
+Without Redis, limits use process-local memory and are not shared across replicas.
+
+Set `TRUST_PROXY` to the exact number of trusted reverse-proxy hops in front of
+the API (for example, `1` for one proxy). It defaults to `0`; do not set it to
+`true` or a hop count that lets clients bypass the trusted proxy, since client
+IP-based limits rely on Express's trusted-proxy resolution.
+
+`ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET`, and `VERIFY_TOKEN_SECRET` must
+each be unique, contain at least 32 UTF-8 bytes, and must not be default or
+placeholder values in production.
+
+API rate limits are applied globally (300 requests/IP/minute), with tighter
+limits for login (30/IP/15 minutes and 20 failed attempts/account/hour), registration
+(5/IP/hour), email verification (20/IP/15 minutes), invite acceptance
+(30/IP/15 minutes), and payment operations. Tune these thresholds against
+real client and gateway traffic before launch.
+
 **Redis sizing:**
 - Memory: ~1KB per connected socket + pub/sub overhead
 - 100k connections ≈ 100-200MB
@@ -303,6 +323,14 @@ DB_CA=  # SSL cert for managed DB
 
 # Redis (Socket.IO)
 SOCKET_REDIS_URL=redis://...
+
+# Set to the exact count of trusted reverse proxies (0 when directly exposed)
+TRUST_PROXY=1
+
+# Use three distinct, randomly generated secrets, each at least 32 UTF-8 bytes
+ACCESS_TOKEN_SECRET=
+REFRESH_TOKEN_SECRET=
+VERIFY_TOKEN_SECRET=
 
 # Timezone
 APP_TIMEZONE=Asia/Dhaka

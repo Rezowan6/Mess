@@ -11,6 +11,13 @@ const jwtDuration = z.string().refine((value) => {
   }
 }, "Must be a valid positive JWT duration");
 
+const jwtSecret = z
+  .string()
+  .refine(
+    (value) => value === value.trim() && Buffer.byteLength(value, "utf8") >= 32,
+    "Must contain at least 32 UTF-8 bytes and no surrounding whitespace",
+  );
+
 const envSchema = z
   .object({
     NODE_ENV: z.string(),
@@ -18,6 +25,7 @@ const envSchema = z
 
     APP_TIMEZONE: z.literal("Asia/Dhaka"),
     PROCESS_ROLE: z.enum(["all", "api", "worker"]).default("all"),
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
     SOCKET_REDIS_URL: z.string().url().optional(),
     APP_LOCATION_LATITUDE: z.coerce.number().min(-90).max(90).default(23.8103),
     APP_LOCATION_LONGITUDE: z.coerce
@@ -52,10 +60,10 @@ const envSchema = z
 
     PORT: z.string(),
 
-    ACCESS_TOKEN_SECRET: z.string(),
+    ACCESS_TOKEN_SECRET: jwtSecret,
     ACCESS_TOKEN_EXPIRE: jwtDuration,
 
-    REFRESH_TOKEN_SECRET: z.string(),
+    REFRESH_TOKEN_SECRET: jwtSecret,
     REFRESH_TOKEN_EXPIRE: jwtDuration,
     REFRESH_TOKEN_ROTATION_GRACE_SECONDS: z.coerce
       .number()
@@ -64,7 +72,7 @@ const envSchema = z
       .max(60)
       .default(10),
 
-    VERIFY_TOKEN_SECRET: z.string(),
+    VERIFY_TOKEN_SECRET: jwtSecret,
     VERIFY_TOKEN_EXPIRE: jwtDuration,
 
     FRONTEND_URL: z.string().url(),
@@ -198,6 +206,39 @@ const envSchema = z
       .default(2_000),
   })
   .superRefine((env, ctx) => {
+    const jwtSecrets = [
+      env.ACCESS_TOKEN_SECRET,
+      env.REFRESH_TOKEN_SECRET,
+      env.VERIFY_TOKEN_SECRET,
+    ];
+
+    if (new Set(jwtSecrets).size !== jwtSecrets.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ACCESS_TOKEN_SECRET"],
+        message: "Access, refresh, and verification token secrets must be different",
+      });
+    }
+
+    if (env.NODE_ENV === "production") {
+      const placeholderSecret =
+        /^(?:change(?:[-_ ]?me)?|your|replace|default|example|placeholder|secret|password|test|dev(?:elopment)?)(?:$|[-_ ].*)/i;
+
+      for (const field of [
+        "ACCESS_TOKEN_SECRET",
+        "REFRESH_TOKEN_SECRET",
+        "VERIFY_TOKEN_SECRET",
+      ] as const) {
+        if (placeholderSecret.test(env[field].trim())) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field],
+            message: `${field} must not use a default or placeholder value in production`,
+          });
+        }
+      }
+    }
+
     if (env.COOKIE_SAMESITE === "none" && env.NODE_ENV !== "production") {
       ctx.addIssue({
         code: "custom",

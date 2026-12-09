@@ -8,6 +8,7 @@ import { ApiError } from "@/utils/ApiError.js";
 import { comparePassword } from "@/utils/bcrypt.js";
 import { getClientIp } from "@/utils/getClient.ip.js";
 import { hashToken } from "@/utils/hash.util.js";
+import { isValidJwtUserId } from "@/utils/jwt.util.js";
 import {
   createAccessToken,
   emailVerifyToken,
@@ -99,6 +100,10 @@ class AuthService {
     }
 
     const { userId, email } = decoded;
+
+    if (!isValidJwtUserId(userId) || typeof email !== "string") {
+      throw new ApiError(401, "Invalid or expired verification token");
+    }
 
     // 2. FIND USER
     const user = await User.findOne({
@@ -222,7 +227,7 @@ class AuthService {
       throw error;
     }
 
-    if (!Number.isInteger(decoded.id) || typeof decoded.email !== "string") {
+    if (!isValidJwtUserId(decoded.id) || typeof decoded.email !== "string") {
       throw new ApiError(401, "Invalid refresh token");
     }
 
