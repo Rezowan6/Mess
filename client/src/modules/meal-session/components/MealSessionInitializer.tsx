@@ -3,8 +3,7 @@ import type { ReactNode } from "react";
 import { useDashboardSessionSelection } from "@/modules/dashboard/hooks/useDashboardSessionSelection";
 import { useDashboardSessionStore } from "@/modules/dashboard/store/dashboardSession.store";
 import { ErrorState } from "@/shared/components/feedback/ErrorState"; // adjust path
-import { PageLoader } from "@/shared/components/feedback/PageLoader";
-
+import { DashboardContentSkeleton } from "@/modules/dashboard/components/skeleton/DashboardContentSkeleton";
 interface MealSessionInitializerProps {
   children: ReactNode;
 }
@@ -19,7 +18,7 @@ export const MealSessionInitializer = ({
     (state) => state.mealSessionId,
   );
 
-  if (isLoading) return <PageLoader className="h-[60vh]"  />;
+  if (isLoading) return <DashboardContentSkeleton />;
 
   if (isError) {
     return (
@@ -33,7 +32,7 @@ export const MealSessionInitializer = ({
 
   // Wait until the session id is in the store, so no request goes without it
   if (selection && storedSessionId !== selection.mealSessionId) {
-    return <PageLoader className="h-[60vh]"  />;
+    return <DashboardContentSkeleton />;
   }
 
   return <>{children}</>;
