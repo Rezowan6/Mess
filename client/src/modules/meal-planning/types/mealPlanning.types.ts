@@ -35,5 +35,6 @@ export interface IMealPlanningResponse {
     meal: IMealType;
     members: IMealPlanningMember[];
     nextCursor: number | null;
+    totalMembers: number;
   };
 }

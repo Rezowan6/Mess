@@ -61,6 +61,7 @@ export const MealPlanningTable = ({
   );
 
   const planningDate = planning?.date;
+  const totalMembers = planning?.totalMembers;
 
   const hasNext =
     planning?.nextCursor !== null && planning?.nextCursor !== undefined;
@@ -113,9 +114,7 @@ export const MealPlanningTable = ({
           >
             {loading
               ? "—"
-              : `${members.length} ${
-                  members.length === 1 ? "member" : "members"
-                }`}
+              : `${totalMembers} ${totalMembers === 1 ? "member" : "members"}`}
           </Badge>
         </div>
       </div>
