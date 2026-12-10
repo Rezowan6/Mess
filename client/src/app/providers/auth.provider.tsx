@@ -13,7 +13,6 @@ import type { IAuthUser } from "@/modules/auth/types/auth.types";
 import { reconcilePushSubscription } from "@/modules/notification/hooks/usePushNotifications";
 import { useTenantStore } from "@/modules/tenant/store/tenant.store";
 import { ErrorState } from "@/shared/components/feedback/ErrorState";
-import { PageLoader } from "@/shared/components/feedback/PageLoader";
 import { queryKeys } from "@/shared/constants/queryKeys";
 import {
   isDefinitiveAuthFailure,
@@ -22,6 +21,7 @@ import {
 import { subscribeAuthBroadcast } from "@/shared/lib/authSync";
 import { forceLogout } from "@/shared/utils/forceLogout";
 import { tokenMemory } from "@/shared/utils/token";
+import { InitPageLoader } from "@/shared/components/feedback/InitPageLoader";
 
 interface Props {
   children: ReactNode;
@@ -209,7 +209,7 @@ export const AuthProvider = ({ children }: Props) => {
       );
     }
 
-    return <PageLoader />;
+    return <InitPageLoader />;
   }
 
   return <>{children}</>;
