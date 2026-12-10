@@ -320,15 +320,36 @@ class PartyExpenseService {
       );
     }
 
-    const members = await partyExpenseMemberRepository.findAll({
-      where: {
-        partyExpenseId: id,
-      },
-    });
+    const transaction = await sequelize.transaction();
 
-    const memberIds = [...new Set(members.map((member) => member.memberId))];
+    let memberIds: number[];
 
-    await partyExpenseRepository.delete({ id, tenantId, mealSessionId });
+    try {
+      const members = await partyExpenseMemberRepository.findAll({
+        where: { partyExpenseId: id },
+        attributes: ["memberId"],
+        transaction,
+      });
+
+      memberIds = [...new Set(members.map((member) => member.memberId))];
+
+      // Child records permanent-delete
+      await partyExpenseMemberRepository.delete(
+        { partyExpenseId: id },
+        { transaction, force: true },
+      );
+
+      // Parent record permanent-delete
+      await partyExpenseRepository.delete(
+        { id, tenantId, mealSessionId },
+        { transaction, force: true },
+      );
+
+      await transaction.commit();
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
 
     socketService.emitToTenant(tenantId, SocketEvent.DATA_UPDATED, {
       resource: RealtimeResource.PARTY_EXPENSE,
@@ -337,27 +358,24 @@ class PartyExpenseService {
       mealSessionId,
     });
 
-    await Promise.all(
-      memberIds.map(async (memberId) => {
-        try {
-          await notificationService.create({
-            tenantId,
-            userId: memberId,
-            createdBy,
-            mealSessionId,
-            title: "Party Expense Deleted",
-            message:
-              "A party expense associated with your account has been deleted.",
-            type: Notification.PARTY_EXPENSE_DELETED,
-          });
-        } catch (error) {
-          logger.error(
-            { error, tenantId, userId: memberId },
-            "Party expense deleted notification creation failed",
-          );
-        }
-      }),
-    );
+    try {
+      await notificationService.createMany({
+        eventKeyPrefix: `party-expense-deleted:${id}`,
+        tenantId,
+        userIds: memberIds,
+        createdBy,
+        mealSessionId,
+        title: "Party Expense Deleted",
+        message:
+          "A party expense associated with your account has been deleted.",
+        type: Notification.PARTY_EXPENSE_DELETED,
+      });
+    } catch (error) {
+      logger.error(
+        { error, tenantId, partyExpenseId: id },
+        "Party expense deleted notifications enqueue failed",
+      );
+    }
 
     return null;
   }
