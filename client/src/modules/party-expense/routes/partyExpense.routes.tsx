@@ -6,10 +6,16 @@ import { PartyExpenseListPage } from "@/modules/party-expense/pages/PartyExpense
 
 import { ROUTES } from "@/shared/constants/routes";
 import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
+import { PartyExpenseTableSkeleton } from "../components/skeleton/PartyExpenseTableSkeleton";
 
 export const partyExpenseRoutes = {
   path: `${ROUTES.EXPENSE}/party`,
-  element: <ModuleSubscriptionGuard moduleKey="partyExpense" />,
+  element: (
+    <ModuleSubscriptionGuard
+      moduleKey="partyExpense"
+      fallback={<PartyExpenseTableSkeleton />}
+    />
+  ),
   children: [
     {
       element: <PartyExpenseLayout />,

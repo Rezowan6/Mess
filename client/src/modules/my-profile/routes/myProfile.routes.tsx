@@ -3,6 +3,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
 import { RoleGuard } from "@/shared/guards/role.guard";
 
+import { MyProfilePageSkeleton } from "../components/skeleton/MyProfilePageSkeleton";
 import { MyDepositHistoryPage } from "../pages/MyDepositHistoryPage";
 import { MyEggHistoryPage } from "../pages/MyEggHistoryPage";
 import { MyMealHistoryPage } from "../pages/MyMealHistoryPage";
@@ -14,7 +15,12 @@ import { MyKhalaBillHistoryPage } from "../pages/history/MyKhalaBillHistoryPage"
 export const myProfileRoutes = {
   path: ROUTES.MY_PROFILE,
 
-  element: <ModuleSubscriptionGuard moduleKey="myProfile" />,
+  element: (
+    <ModuleSubscriptionGuard
+      moduleKey="myProfile"
+      fallback={<MyProfilePageSkeleton />}
+    />
+  ),
   children: [
     {
       element: (

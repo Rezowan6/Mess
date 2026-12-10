@@ -7,10 +7,16 @@ import { ExpensePage } from "../pages/ExpensePage";
 import { ROUTES } from "@/shared/constants/routes";
 import { riceRoutes } from "@/modules/rice/routes/rice.routes";
 import { ModuleSubscriptionGuard } from "@/shared/guards/moduleSubscription.guard";
+import { ExpenseTableSkeleton } from "../components/skeleton/ExpenseTableSkeleton";
 
 export const expenseRoutes = {
   path: ROUTES.EXPENSE,
-  element: <ModuleSubscriptionGuard moduleKey="expenses" />,
+  element: (
+    <ModuleSubscriptionGuard
+      moduleKey="expenses"
+      fallback={<ExpenseTableSkeleton />}
+    />
+  ),
   children: [
     {
       element: <ExpensePage />,
