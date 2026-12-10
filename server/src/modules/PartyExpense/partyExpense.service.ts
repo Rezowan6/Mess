@@ -43,8 +43,9 @@ class PartyExpenseService {
       tenantId,
       uniqueMemberIds,
     );
+    const activeUserIds = new Set(activeMembers.map((member) => member.userId));
 
-    if (activeMembers.length !== uniqueMemberIds.length) {
+    if (uniqueMemberIds.some((id) => !activeUserIds.has(id))) {
       throw new ApiError(
         403,
         "One or more members do not belong to this tenant.",
