@@ -1,10 +1,10 @@
 import { Navigate, Outlet } from "react-router-dom";
 
-import type { Role } from "../constants/roles";
+import { PageLoader } from "../components/feedback/PageLoader";
+import { type Role } from "../constants/roles";
 import { ROUTES } from "../constants/routes";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { useRBAC } from "../hooks/useRBAC";
-import { PageLoader } from "../components/feedback/PageLoader";
 
 interface Props {
   allowedRoles: Role[];
