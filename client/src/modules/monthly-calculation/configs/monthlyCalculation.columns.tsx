@@ -8,14 +8,14 @@ import { MonthlyCalculationSettlementActions } from "../components/settlement/Mo
 
 const getStatusVariant = (
   status: IMonthlyCalculationMember["status"],
-): "soft-error" | "soft-success" | "soft-info" | "soft-warning" => {
+): "soft-error" | "soft-success" | "soft-info" | "success" => {
   switch (status) {
     case "Payable":
       return "soft-error";
     case "Received":
       return "soft-success";
     case "Paid":
-      return "soft-warning";
+      return "success";
     default:
       return "soft-info";
   }
