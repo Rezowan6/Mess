@@ -75,10 +75,6 @@ export const AddExpenseModal = ({ isOpen, onClose, expense }: Props) => {
     }
   }, [expense, reset]);
 
-  if (!can(isEdit ? PERMISSIONS.EXPENSE_UPDATE : PERMISSIONS.EXPENSE_CREATE)) {
-    return null;
-  }
-
   const onSubmit = (data: ExpenseFormValues) => {
     if (isEdit) {
       updateMutation.mutate(
@@ -102,6 +98,10 @@ export const AddExpenseModal = ({ isOpen, onClose, expense }: Props) => {
       });
     }
   };
+
+  if (!can(isEdit ? PERMISSIONS.EXPENSE_UPDATE : PERMISSIONS.EXPENSE_CREATE)) {
+    return null;
+  }
 
   return (
     <RecordFormModal
