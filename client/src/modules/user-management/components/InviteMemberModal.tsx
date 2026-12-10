@@ -59,6 +59,7 @@ export const InviteMemberModal = ({
       <FormInput<InviteFormValues>
         name="email"
         control={control}
+        showRequiredIndicator
         getFieldState={getFieldState}
         label="Email"
         type="email"
