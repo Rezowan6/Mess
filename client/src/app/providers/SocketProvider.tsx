@@ -77,6 +77,19 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
     const handleNotification = (payload: unknown) => {
       if (!isSocketNotification(payload)) return;
 
+      // ? Always synchronize role, even if another tenant is selected.
+      if (payload.type === "ROLE_UPDATED") {
+        void queryClient
+          .fetchQuery({
+            queryKey: queryKeys.auth.me,
+            queryFn: authApi.getMe,
+            staleTime: 0,
+          })
+          .then(syncAuthUser)
+          .catch(() => undefined);
+      }
+
+      // ? Keep notification data isolated by tenant.
       if (payload.tenantId !== undefined && payload.tenantId !== tenantId) {
         return;
       }
@@ -101,17 +114,6 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
             mealSessionId,
           }),
         });
-      }
-
-      if (payload.type === "ROLE_UPDATED") {
-        void queryClient
-          .fetchQuery({
-            queryKey: queryKeys.auth.me,
-            queryFn: authApi.getMe,
-            staleTime: 0,
-          })
-          .then(syncAuthUser)
-          .catch(() => undefined);
       }
     };
 
