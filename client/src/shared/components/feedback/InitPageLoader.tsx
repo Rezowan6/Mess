@@ -16,7 +16,7 @@ export const InitPageLoader = ({ className }: PageLoaderProps) => {
         src="/SmartMessLoadingScreen.png"
         alt="Smart Mess Loading"
         role="status"
-        className="w-64 max-w-[75vw] animate-pulse object-contain sm:w-80"
+        className="w-70 max-w-[75vw] animate-pulse object-contain sm:w-80"
       />
     </div>
   );
