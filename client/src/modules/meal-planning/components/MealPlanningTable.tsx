@@ -140,32 +140,12 @@ export const MealPlanningTable = ({
               <Table
                 columns={columns}
                 data={members}
+                updating={fetching}
                 error={error}
                 refetch={refetch}
                 rowKey="userId"
               />
             </div>
-
-            {fetching && !error && (
-              <div
-                className="
-                  pointer-events-none
-                  absolute right-2 top-2
-                  z-10
-                  rounded-theme-md
-                  border border-theme-border
-                  bg-theme-card
-                  px-3 py-1.5
-                  text-xs
-                  text-theme-text-muted
-                  shadow-theme-sm
-                "
-                role="status"
-                aria-live="polite"
-              >
-                Updating...
-              </div>
-            )}
           </>
         )}
       </div>
