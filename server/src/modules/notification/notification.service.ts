@@ -32,6 +32,37 @@ class NotificationService {
     });
   }
 
+  async createMany({
+    eventKeyPrefix,
+    tenantId,
+    userIds,
+    createdBy,
+    mealSessionId,
+    title,
+    message,
+    type,
+  }: {
+    eventKeyPrefix: string;
+    tenantId: number;
+    userIds: number[];
+    createdBy: number;
+    mealSessionId: number | null;
+    title: string;
+    message: string;
+    type: string;
+  }): Promise<void> {
+    await notificationOutboxRepository.enqueueUsers({
+      eventKeyPrefix,
+      tenantId,
+      userIds,
+      createdBy,
+      mealSessionId,
+      title,
+      message,
+      notificationType: type,
+    });
+  }
+
   async getAll({
     tenantId,
     userId,

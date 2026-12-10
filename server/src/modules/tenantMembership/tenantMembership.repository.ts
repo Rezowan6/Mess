@@ -198,6 +198,19 @@ export class TenantMembershipRepository extends BaseRepository<TenantMembership>
       transaction: transaction ?? null,
     });
   }
+
+  async findActiveUsersByIds(tenantId: number, userIds: number[]) {
+    if (userIds.length === 0) return [];
+
+    return this.findAll({
+      where: {
+        tenantId,
+        userId: { [Op.in]: userIds },
+        status: MemberStatus.ACTIVE,
+      },
+      attributes: ["userId"],
+    });
+  }
 }
 
 export const membershipRepository = new TenantMembershipRepository();

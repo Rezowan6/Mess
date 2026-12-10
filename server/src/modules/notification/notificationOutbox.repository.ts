@@ -230,6 +230,103 @@ class NotificationOutboxRepository {
     return outbox;
   }
 
+  async enqueueUsers({
+    eventKeyPrefix,
+    tenantId,
+    userIds,
+    createdBy,
+    mealSessionId,
+    title,
+    message,
+    notificationType,
+  }: {
+    eventKeyPrefix: string;
+    tenantId: number;
+    userIds: number[];
+    createdBy: number;
+    mealSessionId: number | null;
+    title: string;
+    message: string;
+    notificationType: string;
+  }) {
+    if (userIds.length === 0) return;
+
+    const uniqueUserIds = [...new Set(userIds)];
+
+    await this.assertMealSessionTenant({
+      eventKey: `${eventKeyPrefix}:validation`,
+      tenantId,
+      mealSessionId,
+      createdBy,
+      notificationType,
+      title,
+      message,
+    });
+
+    const now = new Date();
+
+    // Chunk করে insert করলে বড় SQL statement এড়ানো যায়।
+    const chunkSize = 500;
+
+    for (let i = 0; i < uniqueUserIds.length; i += chunkSize) {
+      const batch = uniqueUserIds.slice(i, i + chunkSize);
+
+      await NotificationOutbox.bulkCreate(
+        batch.map((userId) => ({
+          eventKey: `${eventKeyPrefix}:${userId}`,
+          parentEventId: null,
+          audience: NotificationOutboxAudience.USER,
+          tenantId,
+          mealSessionId,
+          userId,
+          createdBy,
+          notificationType,
+          title,
+          message,
+          dataUpdatedResource: null,
+          dataUpdatedAction: null,
+          fanoutCursorMembershipId: null,
+          fanoutStatus: NotificationOutboxStatus.COMPLETED,
+          fanoutAttempts: 0,
+          fanoutAvailableAt: now,
+          fanoutLockedBy: null,
+          fanoutLockedAt: null,
+          fanoutLeaseExpiresAt: null,
+          fanoutLastError: null,
+          fanoutCompletedAt: now,
+          persistenceStatus: NotificationOutboxStatus.PENDING,
+          persistenceAttempts: 0,
+          persistenceAvailableAt: now,
+          persistenceLockedBy: null,
+          persistenceLockedAt: null,
+          persistenceLeaseExpiresAt: null,
+          notificationId: null,
+          persistenceLastError: null,
+          persistenceCompletedAt: null,
+          realtimeStatus: NotificationOutboxStatus.PENDING,
+          realtimeAttempts: 0,
+          realtimeAvailableAt: now,
+          realtimeLockedBy: null,
+          realtimeLockedAt: null,
+          realtimeLeaseExpiresAt: null,
+          realtimeLastError: null,
+          realtimeCompletedAt: null,
+          pushStatus: NotificationOutboxStatus.PENDING,
+          pushAttempts: 0,
+          pushAvailableAt: now,
+          pushLockedBy: null,
+          pushLockedAt: null,
+          pushLeaseExpiresAt: null,
+          pushLastError: null,
+          pushCompletedAt: null,
+        })),
+        {
+          validate: true,
+        },
+      );
+    }
+  }
+
   async enqueueActiveTenantMembers(input: EnqueueNotificationInput) {
     this.validateEventKey(input.eventKey);
     await this.assertMealSessionTenant(input);
