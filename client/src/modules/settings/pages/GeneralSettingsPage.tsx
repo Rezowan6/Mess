@@ -5,6 +5,7 @@ import { DataRecoverySettings } from "../components/DataRecoverySettings";
 import { TenantSettings } from "../components/TenantSettings";
 import { ThemeSettings } from "../components/ThemeSettings";
 import { NotificationSettings } from "../components/NotificationSettings";
+import { MonthlyChargeSettingsCard } from "@/modules/monthly-charge/components/MonthlyChargeSettingsCard";
 
 export const GeneralSettingsPage = () => {
   return (
@@ -12,6 +13,7 @@ export const GeneralSettingsPage = () => {
       <NotificationSettings />
       <MealSettings />
       <MealSessionSettings />
+      <MonthlyChargeSettingsCard />
       <TenantSettings />
       <DataRecoverySettings />
       <ThemeSettings />

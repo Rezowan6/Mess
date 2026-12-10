@@ -19,19 +19,22 @@ const CHARGE_ITEMS: Array<{
   code: MonthlyChargeCode;
   title: string;
   description: string;
-  permission: Permission;
+  createPermission: Permission;
+  updatePermission: Permission;
 }> = [
   {
     code: MONTHLY_CHARGE_CODES.CURRENT_BILL,
     title: "Current Bill",
     description: "Default monthly electricity/current charge per member.",
-    permission: PERMISSIONS.CURRENT_BILL_CREATE,
+    createPermission: PERMISSIONS.CURRENT_BILL_CREATE,
+    updatePermission: PERMISSIONS.CURRENT_BILL_UPDATE,
   },
   {
     code: MONTHLY_CHARGE_CODES.KHALA_BILL,
     title: "Khala Bill",
     description: "Default monthly Khala charge per member.",
-    permission: PERMISSIONS.KHALA_BILL_CREATE,
+    createPermission: PERMISSIONS.KHALA_BILL_CREATE,
+    updatePermission: PERMISSIONS.KHALA_BILL_UPDATE,
   },
 ];
 
@@ -44,7 +47,7 @@ export const MonthlyChargeSettingsCard = () => {
   const charges = data?.data ?? [];
 
   const visibleChargeItems = CHARGE_ITEMS.filter((item) =>
-    canAny([item.permission]),
+    canAny([item.createPermission, item.updatePermission]),
   );
 
   const selectedItem = CHARGE_ITEMS.find((item) => item.code === activeCode);
@@ -52,6 +55,8 @@ export const MonthlyChargeSettingsCard = () => {
   const selectedCharge = activeCode
     ? charges.find((charge) => charge.code === activeCode)
     : undefined;
+
+  if (visibleChargeItems.length === 0) return null;
 
   return (
     <>
@@ -110,7 +115,11 @@ export const MonthlyChargeSettingsCard = () => {
 
                         <Button
                           unstyled
-                          permission={item.permission}
+                          permission={
+                            charge
+                              ? item.updatePermission
+                              : item.createPermission
+                          }
                           aria-label={`Edit ${item.title} monthly charge`}
                           onClick={() => setActiveCode(item.code)}
                           leftIcon={<Pencil size={20} />}
@@ -124,7 +133,7 @@ export const MonthlyChargeSettingsCard = () => {
                       action={
                         <Button
                           variant="success"
-                          permission={item.permission}
+                          permission={item.createPermission}
                           onClick={() => setActiveCode(item.code)}
                         >
                           Configure

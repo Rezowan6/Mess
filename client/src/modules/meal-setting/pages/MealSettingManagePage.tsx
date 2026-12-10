@@ -6,21 +6,17 @@ import { PERMISSIONS } from "@/shared/constants/permissions";
 import { Settings } from "lucide-react";
 
 import { EggRateCard } from "@/modules/egg-rate/components/EggRateCard.tsx";
-import { MonthlyChargeSettingsCard } from "@/modules/monthly-charge/components/MonthlyChargeSettingsCard.tsx";
 import { SoldProductCard } from "@/modules/sold-product/components/SoldProductCard.tsx";
 import { MealSettingActions } from "../components/MealSettingActions.tsx";
 import { MealSettingCard } from "../components/MealSettingCard";
 import { MealSettingFormModal } from "../components/MealSettingFormModal";
 import { MealSettingManageSkeleton } from "../components/MealSettingManageSkeleton.tsx";
 import { useMealSetting } from "../hooks/useMealSetting";
-import { useRBAC } from "@/shared/hooks/useRBAC.ts";
 
 export const MealSettingManagePage = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   const { data, isPending } = useMealSetting();
-
-  const { canAny } = useRBAC();
 
   const setting = data?.data;
 
@@ -45,13 +41,6 @@ export const MealSettingManagePage = () => {
           <div className="rounded-xl border border-theme-border p-6">
             <EggRateCard />
           </div>
-          {/* Monthly charge defaults are tenant-level, not meal-session based. */}
-          {canAny([
-            PERMISSIONS.CURRENT_BILL_CREATE,
-            PERMISSIONS.CURRENT_BILL_UPDATE,
-            PERMISSIONS.KHALA_BILL_CREATE,
-            PERMISSIONS.KHALA_BILL_UPDATE,
-          ]) && <MonthlyChargeSettingsCard />}
           {/* Sold product amount */}
           <div className="rounded-xl border border-theme-border p-6">
             <SoldProductCard />

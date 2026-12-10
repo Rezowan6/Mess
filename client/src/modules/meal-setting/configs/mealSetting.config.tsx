@@ -1,7 +1,8 @@
 import { Badge } from "@/shared/components/ui/Badge";
 import { minutesToTime } from "@/shared/utils/time";
+import type { IMealSetting } from "../types/mealSetting.types";
 
-export const getMealSettingConfigs = (setting: any) => [
+export const getMealSettingConfigs = (setting: IMealSetting) => [
   {
     title: "Cutoff Times",
 
