@@ -9,9 +9,10 @@ import {
 } from "../schemas/acceptInvite.schema";
 
 import { Button } from "@/shared/components/ui/Button";
-import { Input } from "@/shared/components/ui/Input";
 import { PasswordInput } from "@/shared/components/ui/PasswordInput";
 import { ROUTES } from "@/shared/constants/routes";
+import { FormInput } from "@/shared/forms/FormInput";
+import { useFormFieldStatus } from "@/shared/hooks/useFormFieldStatus";
 
 export const AcceptInviteForm = () => {
   const { token } = useParams();
@@ -22,9 +23,29 @@ export const AcceptInviteForm = () => {
   const {
     register,
     handleSubmit,
+    control,
+    getFieldState,
     formState: { errors },
   } = useForm<AcceptInviteFormValues>({
     resolver: zodResolver(acceptInviteSchema),
+    mode: "onChange",
+    defaultValues: {
+      name: "",
+      password: "",
+      confirmPassword: "",
+    },
+  });
+
+  const passwordStatus = useFormFieldStatus({
+    control,
+    getFieldState,
+    name: "password",
+  });
+
+  const confirmPasswordStatus = useFormFieldStatus({
+    control,
+    getFieldState,
+    name: "confirmPassword",
   });
 
   const onSubmit = (data: AcceptInviteFormValues) => {
@@ -48,21 +69,31 @@ export const AcceptInviteForm = () => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <Input
+      <FormInput<AcceptInviteFormValues>
+        name="name"
+        control={control}
+        getFieldState={getFieldState}
         label="Full Name"
         placeholder="Enter your full name"
+        showRequiredIndicator
         error={errors.name?.message}
-        {...register("name")}
+        registration={register("name")}
       />
 
       <PasswordInput
+        label="Password"
         placeholder="Enter your password"
+        showRequiredIndicator
+        isValid={passwordStatus.isValid}
         error={errors.password?.message}
         {...register("password")}
       />
 
       <PasswordInput
+        label="Confirm Password"
         placeholder="Confirm your password"
+        showRequiredIndicator
+        isValid={confirmPasswordStatus.isValid}
         error={errors.confirmPassword?.message}
         {...register("confirmPassword")}
       />
