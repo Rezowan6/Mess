@@ -23,12 +23,14 @@ export const NotFoundPage = () => {
           dashboard.
         </p>
 
-        <div className="flex justify-center gap-3 ">
+        <div className="flex flex-col justify-center gap-3 sm:flex-row">
           <Link to={ROUTES.DASHBOARD}>
-            <Button>Go to Dashboard</Button>
+            <Button className="w-full sm:w-auto">Go to Dashboard</Button>
           </Link>
 
-          <Button onClick={() => navigate(-1)}>Go Back</Button>
+          <Button className="w-full sm:w-auto" onClick={() => navigate(-1)}>
+            Go Back
+          </Button>
         </div>
       </section>
     </main>
