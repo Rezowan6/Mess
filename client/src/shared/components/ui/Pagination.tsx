@@ -1,3 +1,5 @@
+import { Button } from "./Button";
+
 interface Props {
   page?: number;
   totalPages?: number;
@@ -27,14 +29,13 @@ export const Pagination = ({
 
   return (
     <div className="flex items-center gap-2">
-      <button
-        type="button"
+      <Button
+        variant="accent"
         disabled={loading || (isCursorMode ? !hasPrevious : page === 1)}
         onClick={() => (isCursorMode ? onPrevious?.() : onChange?.(page! - 1))}
-        className="inline-flex h-9 items-center justify-center rounded-theme-md border border-theme-border bg-theme-info-soft px-4 text-sm font-medium text-theme-text shadow-theme-sm transition-colors duration-200 hover:bg-theme-brand-subtle hover:text-theme-accent disabled:pointer-events-none disabled:opacity-40"
       >
         Prev
-      </button>
+      </Button>
 
       {!isCursorMode && (
         <span className="text-sm text-theme-text-secondary">
@@ -42,14 +43,13 @@ export const Pagination = ({
         </span>
       )}
 
-      <button
-        type="button"
+      <Button
+        variant="accent"
         disabled={loading || (isCursorMode ? !hasNext : page === totalPages)}
         onClick={() => (isCursorMode ? onNext?.() : onChange?.(page! + 1))}
-        className="inline-flex h-9 items-center justify-center rounded-theme-md border border-theme-border bg-theme-info-soft px-4 text-sm font-medium text-theme-text shadow-theme-sm transition-colors duration-200 hover:bg-theme-brand-subtle hover:text-theme-accent disabled:pointer-events-none disabled:opacity-40"
       >
         Next
-      </button>
+      </Button>
     </div>
   );
 };
