@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { useInviteMember } from "../hooks/useInviteMember";
 import { inviteSchema, type InviteFormValues } from "../schemas/invite.schema";
@@ -28,6 +28,7 @@ export const InviteMemberModal = ({
     handleSubmit,
     reset,
     control,
+    setValue,
     getFieldState,
     formState: { errors },
   } = useForm<InviteFormValues>({
@@ -45,6 +46,11 @@ export const InviteMemberModal = ({
       },
     });
   };
+
+  const selectedRole = useWatch({
+    control,
+    name: "role",
+  });
 
   return (
     <RecordFormModal
@@ -77,6 +83,13 @@ export const InviteMemberModal = ({
         required
         options={ROLE_OPTIONS}
         error={errors.role?.message}
+        value={selectedRole}
+        onChange={(event) =>
+          setValue("role", event.target.value as InviteFormValues["role"], {
+            shouldValidate: true,
+            shouldDirty: true,
+          })
+        }
         registration={register("role")}
       />
     </RecordFormModal>

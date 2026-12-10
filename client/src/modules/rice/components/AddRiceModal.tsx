@@ -1,8 +1,7 @@
 import { useEffect } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-
 
 import { useCreateRice } from "../hooks/useCreateRice";
 import { useUpdateRice } from "../hooks/useUpdateRice";
@@ -67,11 +66,13 @@ export const AddRiceModal = ({ isOpen, onClose, rice }: Props) => {
     register,
     control,
     getFieldState,
-    watch,
     formState: { errors },
   } = methods;
 
-  const purchaseType = watch("purchaseType");
+  const purchaseType = useWatch({
+    control: methods.control,
+    name: "purchaseType",
+  });
   useEffect(() => {
     if (purchaseType === "PAID") {
       methods.setValue("dueDate", "");
