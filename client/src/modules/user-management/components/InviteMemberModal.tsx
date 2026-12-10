@@ -74,6 +74,7 @@ export const InviteMemberModal = ({
         control={control}
         getFieldState={getFieldState}
         label="Role"
+        required
         options={ROLE_OPTIONS}
         error={errors.role?.message}
         registration={register("role")}
