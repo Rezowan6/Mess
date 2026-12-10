@@ -12,7 +12,7 @@ export type RejectableMealPlanningMeal = Exclude<MealPlanningMeal, "guestMeal">;
 
 export interface IMealPlanningMember {
   userId: number;
-  
+
   date: Date;
   status: MealRequestStatus;
   updatedAt: Date;
@@ -37,6 +37,16 @@ export interface IMealPlanningResponse {
   meal: MealPlanningMeal;
   members: IMealPlanningMember[];
   nextCursor: number | null;
+
+  totalMembers: number;
+  memberCounts: IMealMemberCounts;
+}
+
+export interface IMealMemberCounts {
+  breakfast: number;
+  lunch: number;
+  dinner: number;
+  guestMeal: number;
 }
 
 export interface IDailyMealPlanningQuery {

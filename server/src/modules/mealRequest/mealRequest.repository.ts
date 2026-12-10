@@ -3,9 +3,10 @@ import { appTime } from "@/configs/time.js";
 import { getRangeTime } from "@/helpers/getRangeTime.helper.js";
 import { MealRequest } from "@/models/index.js";
 import { ApiError } from "@/utils/ApiError.js";
-import { Op, Transaction, WhereOptions, col, fn } from "sequelize";
+import { Op, Transaction, WhereOptions, col, fn, literal } from "sequelize";
 import { IRejectReq, MealRequestStatus } from "./mealRequest.interface.js";
 import type {
+  IMealMemberCounts,
   IMealPlanningMember,
   IMealPlanningSummary,
   MealPlanningMeal,
@@ -126,9 +127,17 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
     tenantId: number;
     mealSessionId: number;
     date: Date;
-  }): Promise<IMealPlanningSummary> {
+  }): Promise<IMealPlanningSummary & { memberCounts: IMealMemberCounts }> {
     const { start, end } = getRangeTime(date);
-    const summary = await MealRequest.findOne({
+
+    // Column names are hardcoded constants, never user input
+    const countMembers = (column: string) =>
+      fn(
+        "COUNT",
+        fn("DISTINCT", literal(`CASE WHEN ${column} > 0 THEN user_id END`)),
+      );
+
+    const result = await MealRequest.findOne({
       where: {
         tenantId,
         mealSessionId,
@@ -140,13 +149,19 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
         [fn("COALESCE", fn("SUM", col("lunch")), 0), "lunch"],
         [fn("COALESCE", fn("SUM", col("dinner")), 0), "dinner"],
         [fn("COALESCE", fn("SUM", col("guest_meal")), 0), "guestMeal"],
+        [countMembers("breakfast"), "breakfastMembers"],
+        [countMembers("lunch"), "lunchMembers"],
+        [countMembers("dinner"), "dinnerMembers"],
+        [countMembers("guest_meal"), "guestMealMembers"],
       ],
     });
 
-    const breakfast = Number(summary?.get("breakfast") ?? 0);
-    const lunch = Number(summary?.get("lunch") ?? 0);
-    const dinner = Number(summary?.get("dinner") ?? 0);
-    const guestMeal = Number(summary?.get("guestMeal") ?? 0);
+    const read = (key: string) => Number(result?.get(key) ?? 0);
+
+    const breakfast = read("breakfast");
+    const lunch = read("lunch");
+    const dinner = read("dinner");
+    const guestMeal = read("guestMeal");
 
     return {
       breakfast,
@@ -154,6 +169,12 @@ class MealRequestRepository extends BaseRepository<MealRequest> {
       dinner,
       guestMeal,
       totalMeals: breakfast + lunch + dinner + guestMeal,
+      memberCounts: {
+        breakfast: read("breakfastMembers"),
+        lunch: read("lunchMembers"),
+        dinner: read("dinnerMembers"),
+        guestMeal: read("guestMealMembers"),
+      },
     };
   }
 
