@@ -9,9 +9,7 @@ import {
 
 import { authApi } from "@/modules/auth/api/auth.api";
 import { useAuthStore } from "@/modules/auth/store/auth.store";
-import type { IAuthUser } from "@/modules/auth/types/auth.types";
 import { reconcilePushSubscription } from "@/modules/notification/hooks/usePushNotifications";
-import { useTenantStore } from "@/modules/tenant/store/tenant.store";
 import { ErrorState } from "@/shared/components/feedback/ErrorState";
 import { queryKeys } from "@/shared/constants/queryKeys";
 import {
@@ -22,37 +20,11 @@ import { subscribeAuthBroadcast } from "@/shared/lib/authSync";
 import { forceLogout } from "@/shared/utils/forceLogout";
 import { tokenMemory } from "@/shared/utils/token";
 import { InitPageLoader } from "@/shared/components/feedback/InitPageLoader";
+import { syncAuthUser } from "@/modules/auth/utils/syncAuthUser";
 
 interface Props {
   children: ReactNode;
 }
-
-const syncTenantFromUser = (user: IAuthUser): void => {
-  const tenantStore = useTenantStore.getState();
-  const memberships = user.tenantMemberships ?? [];
-
-  if (memberships.length === 0) {
-    tenantStore.clearTenant();
-    return;
-  }
-
-  const membership =
-    memberships.find(
-      (item) => item.tenantId === tenantStore.currentTenant?.tenantId,
-    ) ?? memberships[0];
-
-  if (!membership?.tenant) {
-    tenantStore.clearTenant();
-    return;
-  }
-
-  tenantStore.setTenant({
-    tenantId: membership.tenantId,
-    role: membership.role,
-    status: membership.status,
-    tenant: membership.tenant,
-  });
-};
 
 export const AuthProvider = ({ children }: Props) => {
   const queryClient = useQueryClient();
@@ -83,8 +55,7 @@ export const AuthProvider = ({ children }: Props) => {
         staleTime: 0,
       });
 
-      useAuthStore.getState().setUser(user);
-      syncTenantFromUser(user);
+      syncAuthUser(user);
       bootstrapDone.current = true;
       setBootstrapError(false);
       useAuthStore.getState().setInitialized(true);
@@ -137,8 +108,8 @@ export const AuthProvider = ({ children }: Props) => {
             staleTime: 0,
           })
           .then((user) => {
-            useAuthStore.getState().setUser(user);
-            syncTenantFromUser(user);
+            syncAuthUser(user);
+
             bootstrapDone.current = true;
             useAuthStore.getState().setInitialized(true);
           })
