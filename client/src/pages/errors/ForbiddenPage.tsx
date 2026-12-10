@@ -17,7 +17,7 @@ export const ForbiddenPage = () => {
           Access Denied
         </h1>
 
-        <p className="mb-8 text-sm leading-6 text-theme-muted">
+        <p className="mb-8 text-sm leading-6 text-theme-text-muted">
           You don't have permission to access this page. Please contact your
           administrator if you believe this is a mistake.
         </p>

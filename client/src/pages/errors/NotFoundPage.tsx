@@ -17,7 +17,7 @@ export const NotFoundPage = () => {
           Oops! Page Not Found
         </h1>
 
-        <p className="mb-8 text-sm leading-6 text-theme-muted">
+        <p className="mb-8 text-sm leading-6 text-theme-text-muted">
           The page you're looking for may have been moved, renamed, or is
           temporarily unavailable. Please check the URL or return to your
           dashboard.
