@@ -34,6 +34,8 @@ export const AddExpenseModal = ({ isOpen, onClose, expense }: Props) => {
 
   const updateMutation = useUpdateExpense();
 
+  const expenseFields = useExpenseFields();
+
   const isEdit = !!expense;
 
   const {
@@ -100,8 +102,6 @@ export const AddExpenseModal = ({ isOpen, onClose, expense }: Props) => {
       });
     }
   };
-
-  const expenseFields = useExpenseFields();
 
   return (
     <RecordFormModal
