@@ -22,7 +22,7 @@ export const ForbiddenPage = () => {
           administrator if you believe this is a mistake.
         </p>
 
-        <div className="flex flex-col justify-center gap-3 sm:flex-row">
+        <div className="flex justify-center gap-3">
           <Link to={ROUTES.DASHBOARD}>
             <Button>Go to Dashboard</Button>
           </Link>
