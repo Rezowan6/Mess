@@ -11,6 +11,9 @@ import { useCurrentTenantContext } from "@/shared/hooks/useCurrentTenantContext"
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { authApi } from "@/modules/auth/api/auth.api";
+import { syncAuthUser } from "@/modules/auth/utils/syncAuthUser";
+
 type SocketNotification = INotification & {
   tenantId?: number;
   mealSessionId?: number | null;
@@ -38,11 +41,7 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (
-      !user?.id ||
-      !tenantId ||
-      !updateSocketAuthentication(accessToken)
-    ) {
+    if (!user?.id || !tenantId || !updateSocketAuthentication(accessToken)) {
       socket.disconnect();
       return;
     }
@@ -105,9 +104,14 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       if (payload.type === "ROLE_UPDATED") {
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.auth.me,
-        });
+        void queryClient
+          .fetchQuery({
+            queryKey: queryKeys.auth.me,
+            queryFn: authApi.getMe,
+            staleTime: 0,
+          })
+          .then(syncAuthUser)
+          .catch(() => undefined);
       }
     };
 
