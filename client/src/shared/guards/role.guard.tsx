@@ -1,12 +1,10 @@
 import { Navigate, Outlet } from "react-router-dom";
 
-import { useAuthStore } from "@/modules/auth/store/auth.store";
-import { useTenantStore } from "@/modules/tenant/store/tenant.store";
-
-import { PageLoader } from "../components/feedback/PageLoader";
-import { ROLES, type Role } from "../constants/roles";
+import type { Role } from "../constants/roles";
 import { ROUTES } from "../constants/routes";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
+import { useRBAC } from "../hooks/useRBAC";
+import { PageLoader } from "../components/feedback/PageLoader";
 
 interface Props {
   allowedRoles: Role[];
@@ -14,15 +12,7 @@ interface Props {
 
 export const RoleGuard = ({ allowedRoles }: Props) => {
   const { isOffline } = useOnlineStatus();
-  const user = useAuthStore((state) => state.user);
-
-  const currentTenant = useTenantStore((state) => state.currentTenant);
-
-  const membership = user?.tenantMemberships?.find(
-    (item) => item.tenantId === currentTenant?.tenantId,
-  );
-
-  const role = user?.role === ROLES.SYSTEM_OWNER ? user.role : membership?.role;
+  const { role } = useRBAC();
 
   if (!role) {
     if (isOffline) {
