@@ -1,4 +1,3 @@
-
 import type { FormEventHandler, ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
@@ -8,7 +7,7 @@ import type { Permission } from "../constants/permissions";
 interface RecordFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  title?: ReactNode;
   isEdit: boolean;
   isPending: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
@@ -49,8 +48,7 @@ export const RecordFormModal = ({
             type="submit"
             loading={isPending}
             loadingText={
-              submitLoadingText ??
-              (isEdit ? "Updating..." : "Saving...")
+              submitLoadingText ?? (isEdit ? "Updating..." : "Saving...")
             }
             disabled={submitDisabled}
             permission={permission}

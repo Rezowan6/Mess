@@ -203,7 +203,14 @@ export const SettlementFormModal = ({
     <RecordFormModal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEdit ? "Edit Settlement" : "Create Settlement"}
+      title={
+        <div className="flex flex-col">
+          <span>{isEdit ? "Edit Settlement" : "Create Settlement"}</span>
+          <span className="text-xs font-normal text-theme-muted">
+            {calculationMember?.name ?? settlement?.member?.name}
+          </span>
+        </div>
+      }
       isEdit={isEdit}
       isPending={isPending}
       onSubmit={handleSubmit(onSubmit)}

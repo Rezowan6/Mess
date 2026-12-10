@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 interface ModalProps {
   isOpen: boolean;
 
-  title?: string;
+  title?: ReactNode;
 
   children: ReactNode;
 
