@@ -31,10 +31,16 @@ export class MealRequestGenerationJobRepository {
         NOW(),
         NOW()
       FROM tenants t
+      INNER JOIN meal_settings ms
+        ON ms.tenant_id = t.id
+        AND ms.auto_approve_meal_request = 1
+        AND ms.deleted_at IS NULL
+
       INNER JOIN meal_sessions s
         ON s.tenant_id = t.id
         AND s.status = 'open'
         AND s.deleted_at IS NULL
+
       WHERE t.status = 'active'
         AND t.deleted_at IS NULL
       ON DUPLICATE KEY UPDATE
@@ -118,30 +124,52 @@ export class MealRequestGenerationJobRepository {
     now: Date,
     transaction: Transaction,
   ): Promise<MealRequestGenerationJob | null> {
-    return MealRequestGenerationJob.findOne({
-      where: {
-        [Op.or]: [
-          {
-            status: MealRequestGenerationJobStatus.PENDING,
-            availableAt: { [Op.lte]: now },
-          },
-          {
-            status: MealRequestGenerationJobStatus.PROCESSING,
-            lockedBy: workerId,
-          },
-          {
-            status: MealRequestGenerationJobStatus.PROCESSING,
-            leaseExpiresAt: { [Op.lte]: now },
-          },
-        ],
+    const [runnableJob] = await sequelize.query<{ id: number }>(
+      `
+    SELECT j.id
+    FROM meal_request_generation_jobs j
+    WHERE EXISTS (
+      SELECT 1
+      FROM meal_settings ms
+      WHERE ms.tenant_id = j.tenant_id
+        AND ms.auto_approve_meal_request = 1
+        AND ms.deleted_at IS NULL
+    )
+    AND (
+      (
+        j.status = :pendingStatus
+        AND j.available_at <= :now
+      )
+      OR (
+        j.status = :processingStatus
+        AND j.locked_by = :workerId
+      )
+      OR (
+        j.status = :processingStatus
+        AND j.lease_expires_at <= :now
+      )
+    )
+    ORDER BY j.available_at ASC, j.id ASC
+    LIMIT 1
+    FOR UPDATE SKIP LOCKED
+    `,
+      {
+        replacements: {
+          pendingStatus: MealRequestGenerationJobStatus.PENDING,
+          processingStatus: MealRequestGenerationJobStatus.PROCESSING,
+          workerId,
+          now,
+        },
+        type: QueryTypes.SELECT,
+        transaction,
       },
-      order: [
-        ["availableAt", "ASC"],
-        ["id", "ASC"],
-      ],
+    );
+
+    if (!runnableJob) return null;
+
+    return MealRequestGenerationJob.findByPk(runnableJob.id, {
       transaction,
       lock: transaction.LOCK.UPDATE,
-      skipLocked: true,
     });
   }
 
