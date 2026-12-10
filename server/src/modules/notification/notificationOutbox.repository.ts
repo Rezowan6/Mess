@@ -319,6 +319,9 @@ class NotificationOutboxRepository {
           pushLeaseExpiresAt: null,
           pushLastError: null,
           pushCompletedAt: null,
+
+          createdAt: now,
+          updatedAt: now,
         })),
         {
           validate: true,
