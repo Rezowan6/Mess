@@ -38,22 +38,16 @@ import { ROLES, type Role } from "../constants/roles";
 export interface IRBAC {
   /** Active membership role for the selected tenant, or the global role. */
   role: Role | undefined;
-
   /** Whether the active user is the global platform owner. */
   isSystemOwner: boolean;
-
   /** Whether the user is operating inside a tenant workspace. */
   isTenantScoped: boolean;
-
   /** Flattened permission list for the active role (UI-only). */
   permissions: string[];
-
   /** Single-permission check. */
   can: (permission: Permission) => boolean;
-
   /** At-least-one-permission check. */
   canAny: (required: Permission[]) => boolean;
-
   /** All-permissions check. */
   canAll: (required: Permission[]) => boolean;
 }
@@ -65,27 +59,19 @@ export const useRBAC = (): IRBAC => {
 
   const isSystemOwner = user?.role === ROLES.SYSTEM_OWNER;
 
-  const role = useMemo<Role | undefined>(() => {
-    /*
-     * Tenant-scoped resolution (authoritative):
-     * the role stored on the currently selected tenant is the active
-     * membership role — it is kept in sync by login / tenant-switch logic.
-     * This also covers a system-owner who selected a tenant workspace.
-     */
-    if (currentTenant?.role) {
-      return currentTenant.role as Role;
-    }
+  // ? Resolve membership from authenticated user's tenant memberships.
+  const membership = user?.tenantMemberships?.find(
+    (item) => item.tenantId === currentTenant?.tenantId,
+  );
 
-    /*
-     * Global fallback: only the platform owner has meaningful access
-     * without a tenant workspace.
-     */
+  // ? Single source of truth for active role resolution.
+  const role = useMemo<Role | undefined>(() => {
     if (isSystemOwner) {
       return ROLES.SYSTEM_OWNER;
     }
 
-    return undefined;
-  }, [currentTenant?.role, isSystemOwner]);
+    return membership?.role;
+  }, [isSystemOwner, membership?.role]);
 
   const permissions = useMemo(() => {
     if (!role) return [];
