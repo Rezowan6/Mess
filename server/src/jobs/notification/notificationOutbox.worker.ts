@@ -1072,12 +1072,20 @@ const processRealtimeBatch = async (): Promise<void> => {
         }
 
         await leaseGuard.assertOwned();
-        socketService.emitToTenantUser(
-          event.tenantId,
-          event.userId!,
-          SocketEvent.NOTIFICATION,
-          notification,
-        );
+        if (event.notificationType === "ROLE_UPDATED") {
+          socketService.emitToUser(
+            event.userId!,
+            SocketEvent.NOTIFICATION,
+            notification,
+          );
+        } else {
+          socketService.emitToTenantUser(
+            event.tenantId,
+            event.userId!,
+            SocketEvent.NOTIFICATION,
+            notification,
+          );
+        }
         if (event.dataUpdatedResource && event.dataUpdatedAction) {
           socketService.emitToTenantUser(
             event.tenantId,
