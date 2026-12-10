@@ -279,6 +279,8 @@ export const SettlementFormModal = ({
         <>
           <FormInput<SettlementFormValues>
             name="amount"
+            readOnly
+            showRequiredIndicator
             control={control}
             getFieldState={getFieldState}
             label="Amount"
