@@ -1,38 +1,36 @@
-import { Button } from "@/shared/components/ui/Button";
 import { Link, useNavigate } from "react-router-dom";
+
+import { Button } from "@/shared/components/ui/Button";
+import { ROUTES } from "@/shared/constants/routes";
 
 export const NotFoundPage = () => {
   const navigate = useNavigate();
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 px-6">
-      <div className="text-center max-w-xl">
-        {/* Error Code */}
-        <h1 className="text-7xl font-bold text-gray-800 mb-4">404</h1>
+    <main className="flex min-h-screen items-center justify-center bg-theme-background px-4 py-10">
+      <section className="w-full max-w-lg rounded-theme-lg border border-theme-border bg-theme-card p-8 text-center shadow-theme-md sm:p-10">
+        <div className="mx-auto mb-6 flex size-24 items-center justify-center rounded-full bg-theme-primary/10">
+          <span className="text-4xl font-bold text-theme-primary">404</span>
+        </div>
 
-        {/* Title */}
-        <h2 className="text-2xl font-semibold text-gray-700 mb-3">
-          Oops! Page not found
-        </h2>
+        <h1 className="mb-3 text-2xl font-bold text-theme-text">
+          Oops! Page Not Found
+        </h1>
 
-        {/* Description */}
-        <p className="text-gray-500 mb-8">
-          The page you are looking for might have been removed, had its name
-          changed, or is temporarily unavailable.
+        <p className="mb-8 text-sm leading-6 text-theme-muted">
+          The page you're looking for may have been moved, renamed, or is
+          temporarily unavailable. Please check the URL or return to your
+          dashboard.
         </p>
 
-        {/* Buttons */}
-        <div className="flex justify-center gap-4">
-          {/* Go Home */}
-          <Link to="/">
-            <Button>Go Home</Button>
+        <div className="flex flex-col justify-center gap-3 sm:flex-row">
+          <Link to={ROUTES.DASHBOARD}>
+            <Button>Go to Dashboard</Button>
           </Link>
 
-          {/* Go Back */}
-          <Button variant="secondary" onClick={() => navigate(-1)}>
-            Go Back
-          </Button>
+          <Button onClick={() => navigate(-1)}>Go Back</Button>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 };
