@@ -3,6 +3,8 @@ import { validate } from "@/middlewares/validate.middleware.js";
 import express from "express";
 import { systemMonitoringController } from "./systemMonitoring.controller.js";
 import {
+  alertIdParamSchema,
+  alertListQuerySchema,
   monitoringJobParamSchema,
   monitoringListQuerySchema,
 } from "./systemMonitoring.validation.js";
@@ -30,6 +32,19 @@ router.get(
   ...systemOwnerAccess,
   validate({ params: monitoringJobParamSchema }),
   systemMonitoringController.job,
+);
+
+router.get(
+  "/alerts",
+  ...systemOwnerAccess,
+  validate({ query: alertListQuerySchema }),
+  systemMonitoringController.alerts,
+);
+router.patch(
+  "/alerts/:id/acknowledge",
+  ...systemOwnerAccess,
+  validate({ params: alertIdParamSchema }),
+  systemMonitoringController.acknowledge,
 );
 
 export default router;
