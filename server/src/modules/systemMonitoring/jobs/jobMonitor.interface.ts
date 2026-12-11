@@ -6,9 +6,9 @@ import type {
 export interface JobListQuery {
   page: number;
   limit: number;
-  source?: JobSource;
-  status?: NormalizedJobStatus;
-  tenantId?: string;
+  source?: JobSource | undefined;
+  status?: NormalizedJobStatus | undefined;
+  tenantId?: string | undefined;
 }
 
 export interface JobMonitorAdapter {

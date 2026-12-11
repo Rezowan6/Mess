@@ -4,6 +4,7 @@ import { jobMonitorService } from "./jobs/jobMonitor.service.js";
 import type { JobSource } from "./systemMonitoring.interface.js";
 import { LAST_ERROR_MAX_LENGTH } from "./systemMonitoring.interface.js";
 import { monitoringAlertService } from "./alerts/monitoringAlert.service.js";
+import type { JobListQuery } from "./jobs/jobMonitor.interface.js";
 
 const presence = (lastHeartbeatAt: Date) => {
   const age = Date.now() - lastHeartbeatAt.getTime();
@@ -68,20 +69,7 @@ export const systemMonitoringService = {
     }));
   },
 
-  jobs(query: {
-    page: number;
-    limit: number;
-    source?: JobSource;
-    status?:
-      | "pending"
-      | "processing"
-      | "completed"
-      | "failed"
-      | "retrying"
-      | "cancelled"
-      | "stuck";
-    tenantId?: string;
-  }) {
+  jobs(query: JobListQuery) {
     return jobMonitorService.list(query);
   },
 
