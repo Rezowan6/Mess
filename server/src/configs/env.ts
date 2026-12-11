@@ -204,6 +204,12 @@ const envSchema = z
       .min(1_000)
       .max(59_000)
       .default(2_000),
+    NOTIFICATION_OUTBOX_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(3650)
+      .default(90),
   })
   .superRefine((env, ctx) => {
     const jwtSecrets = [

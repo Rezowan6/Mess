@@ -1187,6 +1187,30 @@ const processPushBatch = async (): Promise<void> => {
           mealSessionId: event.mealSessionId,
           notificationId: notification.id,
         });
+
+        if (result.disabled) {
+          await markChannelCompleted(
+            event,
+            "push",
+            workerId,
+            leaseGuard,
+            true,
+            "Web push is disabled. Set PUSH_ENABLED=true and configure VAPID keys.",
+          );
+          continue;
+        }
+
+        if (result.attempted === 0) {
+          await markChannelCompleted(
+            event,
+            "push",
+            workerId,
+            leaseGuard,
+            true,
+            "User has no active push subscription.",
+          );
+          continue;
+        }
         if (shouldRetryNotificationPush(result)) {
           throw new Error("One or more push subscriptions rejected delivery.");
         }
