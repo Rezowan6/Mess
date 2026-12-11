@@ -36,9 +36,11 @@ const isTerminalStatus = (
  * Cleanup rules:
  * - An outbox record is eligible only when all four delivery stages
  *   (fanout, persistence, realtime, push) are terminal (completed/failed/skipped).
+ * - All four completion timestamps must be NOT NULL and older than the retention
+ *   cutoff. NULL completion timestamps make a record ineligible (safe default).
  * - Retention period starts from the latest stage completion timestamp,
  *   not from createdAt.
- * - Child records are deleted before their parent.
+ * - Child records are deleted before their parent, within the same transaction.
  * - A parent is deleted only when none of its children are retained
  *   (non-terminal or not-yet-expired).
  * - All deletions are batch-based and transaction-safe.
@@ -64,7 +66,7 @@ class NotificationOutboxService {
 
   /**
    * Get the latest completion timestamp across all four delivery stages.
-   * Returns null if no stage has a completion timestamp.
+   * Returns null if any stage has a NULL completion timestamp (safe default).
    */
   getLatestCompletionAt(event: NotificationOutbox): Date | null {
     const timestamps = [
@@ -72,16 +74,24 @@ class NotificationOutboxService {
       event.persistenceCompletedAt,
       event.realtimeCompletedAt,
       event.pushCompletedAt,
-    ].filter((t): t is Date => t !== null);
+    ];
 
-    if (timestamps.length === 0) return null;
-    return new Date(Math.max(...timestamps.map((t) => t.getTime())));
+    // If any completion timestamp is NULL, the record is ineligible for cleanup.
+    // This is the safe default: we don't delete records with unknown completion.
+    if (
+      timestamps.some((t) => t === null || t === undefined)
+    ) {
+      return null;
+    }
+
+    const dates = timestamps as Date[];
+    return new Date(Math.max(...dates.map((t) => t.getTime())));
   }
 
   /**
    * Check whether an outbox record is eligible for cleanup.
-   * All stages must be terminal and the latest completion must be older than
-   * the retention cutoff.
+   * All stages must be terminal, all completion timestamps must be NOT NULL,
+   * and the latest completion must be older than the retention cutoff.
    */
   isEligibleForCleanup(event: NotificationOutbox): boolean {
     if (!this.isAllStagesTerminal(event)) return false;
@@ -95,9 +105,11 @@ class NotificationOutboxService {
   /**
    * Run one cleanup cycle.
    *
-   * Phase 1: Delete eligible child records first (independent of parents).
+   * Phase 1: Delete eligible child records first within a transaction.
+   *   - Child selection uses FOR UPDATE + SKIP LOCKED row-level locking.
+   *   - deleteByIds re-verifies eligibility before deleting.
    * Phase 2: For each eligible parent, verify all children are deleted or
-   *          eligible, then delete children and parent within a transaction.
+   *   eligible, then delete children and parent within a transaction.
    *
    * Returns deletion statistics.
    */
@@ -109,20 +121,32 @@ class NotificationOutboxService {
     let deletedChildren = 0;
     let deletedParents = 0;
 
-    // Phase 1: Delete eligible children first.
-    const eligibleChildren =
-      await notificationOutboxRepository.findEligibleForCleanup({
-        olderThan,
-        limit: this.batchSize,
-        isChild: true,
-      });
+    // Phase 1: Delete eligible children first, all within one transaction.
+    // Selection and deletion are atomic: rows are locked with FOR UPDATE + SKIP LOCKED,
+    // and eligibility is re-verified inside deleteByIds before deletion.
+    const childDeletion = await sequelize.transaction(
+      async (transaction: Transaction) => {
+        const eligibleChildren =
+          await notificationOutboxRepository.findEligibleForCleanup({
+            olderThan,
+            limit: this.batchSize,
+            isChild: true,
+            transaction,
+          });
 
-    if (eligibleChildren.length > 0) {
-      deletedChildren =
-        await notificationOutboxRepository.deleteByIds(
+        if (eligibleChildren.length === 0) return 0;
+
+        return notificationOutboxRepository.deleteByIds(
           eligibleChildren.map((event) => Number(event.id)),
+          olderThan,
+          transaction,
         );
+      },
+    );
 
+    deletedChildren = childDeletion;
+
+    if (deletedChildren > 0) {
       logger.info(
         {
           deletedChildren,
@@ -133,6 +157,7 @@ class NotificationOutboxService {
     }
 
     // Phase 2: Delete eligible parents whose children are all gone.
+    // Each parent is handled in its own transaction with child row locking.
     const eligibleParents =
       await notificationOutboxRepository.findEligibleForCleanup({
         olderThan,
@@ -167,6 +192,14 @@ class NotificationOutboxService {
   /**
    * Delete a parent outbox record only when all its children are deleted
    * or eligible for cleanup. Runs within a transaction for atomicity.
+   *
+   * Safety:
+   *   - Parent row is locked with FOR UPDATE.
+   *   - All child rows are locked with FOR UPDATE + SKIP LOCKED.
+   *   - Each child's eligibility is verified before deletion.
+   *   - If any child is retained (non-terminal or within retention period),
+   *     the parent is NOT deleted.
+   *   - Children and parent are deleted in the same transaction.
    */
   private async deleteParentIfChildrenCleared(
     parentId: number,
@@ -183,7 +216,7 @@ class NotificationOutboxService {
       if (!currentParent) return false; // Already deleted by another cleanup run.
       if (!this.isEligibleForCleanup(currentParent)) return false;
 
-      // Fetch children of this parent.
+      // Fetch children of this parent with row locks.
       const children =
         await notificationOutboxRepository.findChildrenByParent(
           parentId,
@@ -191,21 +224,27 @@ class NotificationOutboxService {
         );
 
       // If any child is retained (not eligible for cleanup), skip this parent.
+      // A retained child means the parent cannot be safely deleted yet.
       const retainedChildren = children.filter(
         (child) => !this.isEligibleForCleanup(child),
       );
       if (retainedChildren.length > 0) return false;
 
-      // Delete all children first.
+      // Delete all eligible children first, within the same transaction.
       if (children.length > 0) {
         await notificationOutboxRepository.deleteByIds(
           children.map((child) => Number(child.id)),
+          olderThan,
           transaction,
         );
       }
 
-      // Then delete the parent.
-      await notificationOutboxRepository.deleteByIds([parentId], transaction);
+      // Then delete the parent, re-verifying eligibility inside deleteByIds.
+      await notificationOutboxRepository.deleteByIds(
+        [parentId],
+        olderThan,
+        transaction,
+      );
 
       return true;
     });
