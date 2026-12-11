@@ -1,0 +1,81 @@
+import type { Request, Response } from "express";
+import asyncHandler from "@/middlewares/asyncHandler.js";
+import { sendResponse } from "@/utils/sendResponse.utils.js";
+import { notificationMonitoringService } from "./notificationMonitoring.service.js";
+import {
+  notificationMonitoringListQuerySchema,
+  notificationMonitoringSourceEventParamSchema,
+  notificationMonitoringTenantParamSchema,
+  notificationMonitoringUserParamSchema,
+} from "./notificationMonitoring.validation.js";
+
+class NotificationMonitoringController {
+  getOverview = asyncHandler(async (req: Request, res: Response) => {
+    const query = notificationMonitoringListQuerySchema.parse(req.query);
+    const data = notificationMonitoringService.getOverview(req.user.id, query);
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Notification monitoring overview retrieved successfully.",
+      data,
+    });
+  });
+
+  getNotifications = asyncHandler(async (req: Request, res: Response) => {
+    const query = notificationMonitoringListQuerySchema.parse(req.query);
+    const data = notificationMonitoringService.getNotifications(
+      req.user.id,
+      query,
+    );
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Notification monitoring records retrieved successfully.",
+      data,
+    });
+  });
+
+  getNotification = asyncHandler(async (req: Request, res: Response) => {
+    const identifier = notificationMonitoringSourceEventParamSchema.parse(
+      req.params,
+    );
+    const data = notificationMonitoringService.getNotification(
+      req.user.id,
+      identifier,
+    );
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Notification monitoring record retrieved successfully.",
+      data,
+    });
+  });
+
+  getTenantSummary = asyncHandler(async (req: Request, res: Response) => {
+    const { tenantId } = notificationMonitoringTenantParamSchema.parse(
+      req.params,
+    );
+    const data = notificationMonitoringService.getTenantSummary(
+      req.user.id,
+      tenantId,
+    );
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Tenant notification summary retrieved successfully.",
+      data,
+    });
+  });
+
+  getMemberHistory = asyncHandler(async (req: Request, res: Response) => {
+    const { userId } = notificationMonitoringUserParamSchema.parse(req.params);
+    const data = notificationMonitoringService.getMemberHistory(
+      req.user.id,
+      userId,
+    );
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Member notification history retrieved successfully.",
+      data,
+    });
+  });
+}
+
+export const notificationMonitoringController =
+  new NotificationMonitoringController();
