@@ -1,6 +1,6 @@
 import { QueryTypes } from "sequelize";
 import sequelize from "@/configs/db.js";
-import type { JobMonitorAdapter } from "../jobs/jobMonitor.interface.js";
+import type { JobMonitorAdapter } from "../jobMonitor.interface.js";
 
 export const currentBillBulkOutboxAdapter: JobMonitorAdapter = {
   source: "current-bill-bulk-outbox",
@@ -52,7 +52,6 @@ export const currentBillBulkOutboxAdapter: JobMonitorAdapter = {
     };
   },
   async detail(jobId) {
-    const listed = await this.list({ page: 1, limit: 1, tenantId: undefined });
     const [row] = await sequelize.query<{
       jobId: string;
       tenantId: string | null;
@@ -65,7 +64,6 @@ export const currentBillBulkOutboxAdapter: JobMonitorAdapter = {
        FROM current_bill_bulk_outbox WHERE id = :jobId LIMIT 1`,
       { type: QueryTypes.SELECT, replacements: { jobId } },
     );
-    void listed;
     if (!row) return null;
     return {
       source: "current-bill-bulk-outbox",

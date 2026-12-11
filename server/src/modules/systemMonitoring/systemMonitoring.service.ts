@@ -1,4 +1,3 @@
-import { Op } from "sequelize";
 import { env } from "@/configs/env.js";
 import { SystemMonitoringWorker } from "./workers/systemMonitoringWorker.model.js";
 import { jobMonitorService } from "./jobs/jobMonitor.service.js";

@@ -5,7 +5,7 @@ import {
 } from "./systemMonitoring.interface.js";
 
 export const monitoringListQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(100).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   source: z.enum(JOB_SOURCES).optional(),
   status: z.enum(NORMALIZED_JOB_STATUSES).optional(),

@@ -1,6 +1,6 @@
 import type { JobSource } from "../systemMonitoring.interface.js";
 import { currentBillBulkAdapter } from "./adapters/currentBillBulk.adapter.js";
-import { currentBillBulkOutboxAdapter } from "../adapters/currentBillBulkOutbox.adapter.js";
+import { currentBillBulkOutboxAdapter } from "./adapters/currentBillBulkOutbox.adapter.js";
 import { mealNotificationOutboxAdapter } from "./adapters/mealNotificationOutbox.adapter.js";
 import { mealRequestApprovalAdapter } from "./adapters/mealRequestApproval.adapter.js";
 import { mealRequestGenerationAdapter } from "./adapters/mealRequestGeneration.adapter.js";
