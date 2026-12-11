@@ -216,6 +216,31 @@ const envSchema = z
       .min(1)
       .max(3650)
       .default(90),
+
+    MONITORING_HEARTBEAT_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .min(5_000)
+      .max(60_000)
+      .default(15_000),
+    MONITORING_HEARTBEAT_STALE_MS: z.coerce
+      .number()
+      .int()
+      .min(15_000)
+      .max(300_000)
+      .default(45_000),
+    MONITORING_HEARTBEAT_OFFLINE_MS: z.coerce
+      .number()
+      .int()
+      .min(30_000)
+      .max(600_000)
+      .default(90_000),
+    MONITORING_WORKER_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(14),
   })
   .superRefine((env, ctx) => {
     const jwtSecrets = [
@@ -228,7 +253,8 @@ const envSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["ACCESS_TOKEN_SECRET"],
-        message: "Access, refresh, and verification token secrets must be different",
+        message:
+          "Access, refresh, and verification token secrets must be different",
       });
     }
 
