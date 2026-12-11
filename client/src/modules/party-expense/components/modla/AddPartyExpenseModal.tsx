@@ -32,7 +32,10 @@ export const AddPartyExpenseModal = ({
 }: Props) => {
   const createMutation = useCreatePartyExpense();
   const updateMutation = useUpdatePartyExpense();
-  const membersDate = usePartyExpenseMembers(partyExpense?.id);
+  const membersQuery = usePartyExpenseMembers(
+    isOpen ? partyExpense?.id : undefined,
+    "",
+  );
 
   const isEdit = !!partyExpense;
 
@@ -60,7 +63,7 @@ export const AddPartyExpenseModal = ({
       reset({
         amount: partyExpense.amount,
         description: partyExpense.description ?? "",
-        memberIds: membersDate?.data?.map((item) => item.memberId) ?? [],
+        memberIds: membersQuery.data?.data.map((item) => item.memberId) ?? [],
       });
     } else {
       reset({
@@ -69,9 +72,11 @@ export const AddPartyExpenseModal = ({
         memberIds: [],
       });
     }
-  }, [partyExpense, reset]);
+  }, [partyExpense, membersQuery.data, reset]);
 
   const onSubmit = (data: PartyExpenseFormValues) => {
+    if (isEdit && !membersQuery.data) return;
+
     if (isEdit) {
       updateMutation.mutate(
         {
@@ -102,7 +107,11 @@ export const AddPartyExpenseModal = ({
         onClose={onClose}
         title={isEdit ? "Update Party Expense" : "Add Party Expense"}
         isEdit={isEdit}
-        isPending={isEdit ? updateMutation.isPending : createMutation.isPending}
+        isPending={
+          isEdit
+            ? updateMutation.isPending || membersQuery.isInitialLoading
+            : createMutation.isPending
+        }
         onSubmit={handleSubmit(onSubmit)}
         permission={
           isEdit ? PERMISSIONS.EXPENSE_CREATE : PERMISSIONS.EXPENSE_CREATE
