@@ -138,6 +138,19 @@ export const monitoringAlertService = {
     await resolveMissing("stuck:", activeBacklog);
     await resolveMissing("backlog:", activeBacklog);
     await resolveMissing("failed:", activeBacklog);
+
+    const alertCutoff = new Date(
+      Date.now() - env.MONITORING_ALERT_RETENTION_DAYS * 86_400_000,
+    );
+    await MonitoringAlert.destroy({
+      where: { state: "resolved", resolvedAt: { [Op.lt]: alertCutoff } },
+    });
+    const workerCutoff = new Date(
+      Date.now() - env.MONITORING_WORKER_RETENTION_DAYS * 86_400_000,
+    );
+    await SystemMonitoringWorker.destroy({
+      where: { status: "stopped", updatedAt: { [Op.lt]: workerCutoff } },
+    });
   },
 
   list(state?: "open" | "acknowledged" | "resolved") {
