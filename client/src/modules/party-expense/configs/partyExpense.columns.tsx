@@ -43,7 +43,7 @@ export const usePartyExpenseColumns = (
       title: "Members",
       render: (expense) => (
         <ActionLink state={expense} to={`${ROUTES.EXPENSE}/party/history`}>
-          {expense.members?.length ?? 0} Details
+          {expense.totalMembers ?? 0} Details
         </ActionLink>
       ),
     },

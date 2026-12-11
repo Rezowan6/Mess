@@ -8,7 +8,7 @@ export interface IPartyExpense {
   description?: string | null;
   date: string;
   createdAt: string;
-  members: IPartyExpenseMember[];
+  totalMembers: number;
 }
 
 export type IPartyExpenseParams = IPaginationParams;

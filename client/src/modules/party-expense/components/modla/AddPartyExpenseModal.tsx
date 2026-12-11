@@ -17,6 +17,7 @@ import {
   type PartyExpenseFormValues,
 } from "../../schemas/partyExpense.schema";
 import type { IPartyExpense } from "../../types/partyExpense.types";
+import { usePartyExpenseMembers } from "../../hooks/usePartyExpenseMembers";
 
 interface Props {
   isOpen: boolean;
@@ -31,6 +32,7 @@ export const AddPartyExpenseModal = ({
 }: Props) => {
   const createMutation = useCreatePartyExpense();
   const updateMutation = useUpdatePartyExpense();
+  const membersDate = usePartyExpenseMembers(partyExpense?.id);
 
   const isEdit = !!partyExpense;
 
@@ -58,7 +60,7 @@ export const AddPartyExpenseModal = ({
       reset({
         amount: partyExpense.amount,
         description: partyExpense.description ?? "",
-        memberIds: partyExpense.members?.map((item) => item.memberId) ?? [],
+        memberIds: membersDate?.data?.map((item) => item.memberId) ?? [],
       });
     } else {
       reset({
