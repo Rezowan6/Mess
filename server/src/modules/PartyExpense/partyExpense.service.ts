@@ -1,4 +1,5 @@
 import sequelize from "@/configs/db.js";
+import { createHash } from "node:crypto";
 import {
   RealtimeAction,
   RealtimeResource,
@@ -17,19 +18,35 @@ import { partyExpenseRepository } from "./partyExpense.repository.js";
 import { notificationService } from "../notification/notification.service.js";
 import { Notification } from "../notification/notification.interface.js";
 import { logger } from "@/utils/logger.js";
-import { randomUUID } from "node:crypto";
+import { allocateMoneyCents, formatMoneyCents } from "./partyExpense.money.js";
 
 class PartyExpenseService {
+  private getUpdateNotificationEventKey(
+    partyExpenseId: number,
+    amount: number,
+    description: string | null | undefined,
+    memberIds: number[],
+  ): string {
+    const payloadHash = createHash("sha256")
+      .update(
+        JSON.stringify({ amount, description: description ?? null, memberIds }),
+      )
+      .digest("hex")
+      .slice(0, 24);
+
+    return `party-expense-updated:${partyExpenseId}:${payloadHash}`;
+  }
+
   private async syncMembers({
     tenantId,
     partyExpenseId,
-    amount,
+    memberAmountsCents,
     memberIds,
     transaction,
   }: {
     tenantId: number;
     partyExpenseId: number;
-    amount: number;
+    memberAmountsCents: number[];
     memberIds: number[];
     transaction: Transaction;
   }) {
@@ -57,13 +74,11 @@ class PartyExpenseService {
       { force: true, transaction },
     );
 
-    const shareAmount = amount / uniqueMemberIds.length;
-
     await partyExpenseMemberRepository.bulkCreate(
-      uniqueMemberIds.map((memberId) => ({
+      uniqueMemberIds.map((memberId, index) => ({
         partyExpenseId,
         memberId,
-        amount: shareAmount,
+        amount: Number(formatMoneyCents(memberAmountsCents[index]!)),
       })),
       {
         transaction,
@@ -89,11 +104,15 @@ class PartyExpenseService {
       );
 
       const uniqueMemberIds = [...new Set(memberIds)];
+      const memberAmountsCents = allocateMoneyCents(
+        amount,
+        uniqueMemberIds.length,
+      );
 
       await this.syncMembers({
         tenantId,
         partyExpenseId: partyExpense.id,
-        amount,
+        memberAmountsCents,
         memberIds: uniqueMemberIds,
         transaction,
       });
@@ -108,8 +127,6 @@ class PartyExpenseService {
       });
 
       try {
-        const memberAmount = amount / uniqueMemberIds.length;
-
         await notificationService.createMany({
           eventKeyPrefix: `party-expense-created:${partyExpense.id}`,
           tenantId,
@@ -117,7 +134,11 @@ class PartyExpenseService {
           createdBy,
           mealSessionId,
           title: "Party Expense Added",
-          message: `A party expense of ৳ ${memberAmount.toFixed(2)} has been added to your account.`,
+          message: "A party expense has been added to your account.",
+          messageByUserId: (userId) => {
+            const index = uniqueMemberIds.indexOf(userId);
+            return `A party expense of ৳ ${formatMoneyCents(memberAmountsCents[index]!)} has been added to your account.`;
+          },
           type: Notification.PARTY_EXPENSE_ADDED,
         });
       } catch (error) {
@@ -184,11 +205,15 @@ class PartyExpenseService {
         { transaction },
       );
       const uniqueMemberIds = [...new Set(memberIds)];
+      const memberAmountsCents = allocateMoneyCents(
+        data.amount,
+        uniqueMemberIds.length,
+      );
 
       await this.syncMembers({
         tenantId,
         partyExpenseId: partyExpense.id,
-        amount: data.amount,
+        memberAmountsCents,
         memberIds: uniqueMemberIds,
         transaction,
       });
@@ -203,16 +228,23 @@ class PartyExpenseService {
       });
 
       try {
-        const memberAmount = data.amount / uniqueMemberIds.length;
-
         await notificationService.createMany({
-          eventKeyPrefix: `party-expense-updated:${partyExpense.id}:${randomUUID()}`,
+          eventKeyPrefix: this.getUpdateNotificationEventKey(
+            partyExpense.id,
+            data.amount,
+            data.description,
+            uniqueMemberIds,
+          ),
           tenantId,
           userIds: uniqueMemberIds,
           createdBy,
           mealSessionId,
           title: "Party Expense Updated",
-          message: `Your party expense share has been updated to ৳ ${memberAmount.toFixed(2)}.`,
+          message: "Your party expense share has been updated.",
+          messageByUserId: (userId) => {
+            const index = uniqueMemberIds.indexOf(userId);
+            return `Your party expense share has been updated to ৳ ${formatMoneyCents(memberAmountsCents[index]!)}.`;
+          },
           type: Notification.PARTY_EXPENSE_UPDATED,
         });
       } catch (error) {

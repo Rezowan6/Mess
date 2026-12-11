@@ -238,6 +238,7 @@ class NotificationOutboxRepository {
     mealSessionId,
     title,
     message,
+    messageByUserId,
     notificationType,
   }: {
     eventKeyPrefix: string;
@@ -247,6 +248,7 @@ class NotificationOutboxRepository {
     mealSessionId: number | null;
     title: string;
     message: string;
+    messageByUserId?: (userId: number) => string;
     notificationType: string;
   }) {
     if (userIds.length === 0) return;
@@ -282,7 +284,7 @@ class NotificationOutboxRepository {
           createdBy,
           notificationType,
           title,
-          message,
+          message: messageByUserId?.(userId) ?? message,
           dataUpdatedResource: null,
           dataUpdatedAction: null,
           fanoutCursorMembershipId: null,
@@ -325,6 +327,7 @@ class NotificationOutboxRepository {
         })),
         {
           validate: true,
+          ignoreDuplicates: true,
         },
       );
     }

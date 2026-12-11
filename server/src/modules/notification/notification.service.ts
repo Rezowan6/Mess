@@ -40,6 +40,7 @@ class NotificationService {
     mealSessionId,
     title,
     message,
+    messageByUserId,
     type,
   }: {
     eventKeyPrefix: string;
@@ -49,6 +50,7 @@ class NotificationService {
     mealSessionId: number | null;
     title: string;
     message: string;
+    messageByUserId?: (userId: number) => string;
     type: string;
   }): Promise<void> {
     await notificationOutboxRepository.enqueueUsers({
@@ -60,6 +62,7 @@ class NotificationService {
       title,
       message,
       notificationType: type,
+      ...(messageByUserId ? { messageByUserId } : {}),
     });
   }
 
