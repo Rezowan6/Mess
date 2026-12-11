@@ -3,6 +3,7 @@ import { SystemMonitoringWorker } from "./workers/systemMonitoringWorker.model.j
 import { jobMonitorService } from "./jobs/jobMonitor.service.js";
 import type { JobSource } from "./systemMonitoring.interface.js";
 import { LAST_ERROR_MAX_LENGTH } from "./systemMonitoring.interface.js";
+import { monitoringAlertService } from "./alerts/monitoringAlert.service.js";
 
 const presence = (lastHeartbeatAt: Date) => {
   const age = Date.now() - lastHeartbeatAt.getTime();
@@ -33,7 +34,17 @@ export const systemMonitoringService = {
         ).length,
       },
       sources: jobs.sources,
-      alerts: [],
+      alerts: (await monitoringAlertService.list("open"))
+        .slice(0, 20)
+        .map((row) => ({
+          id: row.id,
+          alertType: row.alertType,
+          source: row.source,
+          workerName: row.workerName,
+          state: row.state,
+          message: row.message,
+          openedAt: row.openedAt.toISOString(),
+        })),
     };
   },
 
@@ -76,5 +87,23 @@ export const systemMonitoringService = {
 
   job(source: JobSource, jobId: string) {
     return jobMonitorService.detail(source, jobId);
+  },
+
+  async alerts(state?: "open" | "acknowledged" | "resolved") {
+    const rows = await monitoringAlertService.list(state);
+    return rows.map((row) => ({
+      id: row.id,
+      alertType: row.alertType,
+      source: row.source,
+      workerName: row.workerName,
+      state: row.state,
+      message: row.message,
+      openedAt: row.openedAt.toISOString(),
+      lastSeenAt: row.lastSeenAt.toISOString(),
+    }));
+  },
+
+  acknowledge(id: string) {
+    return monitoringAlertService.acknowledge(id);
   },
 };

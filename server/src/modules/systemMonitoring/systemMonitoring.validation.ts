@@ -16,3 +16,11 @@ export const monitoringJobParamSchema = z.object({
   source: z.enum(JOB_SOURCES),
   jobId: z.string().regex(/^\d+$/),
 });
+
+export const alertListQuerySchema = z.object({
+  state: z.enum(["open", "acknowledged", "resolved"]).optional(),
+});
+
+export const alertIdParamSchema = z.object({
+  id: z.string().uuid(),
+});
