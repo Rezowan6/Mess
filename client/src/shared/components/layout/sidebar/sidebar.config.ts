@@ -21,6 +21,7 @@ import {
   Users,
   Utensils,
   Wallet,
+  Activity,
 } from "lucide-react";
 import type { TimelineTone } from "../../ui/Timeline";
 
@@ -229,6 +230,15 @@ export const getSidebarItems = (isSessionClosed?: boolean) => {
       mobile: "primary",
       desktop: "primary",
       tone: "success",
+    },
+    {
+      title: "Monitoring",
+      path: ROUTES.SYSTEM_MONITORING,
+      icon: Activity,
+      permission: PERMISSIONS.SYSTEM_MANAGE,
+      mobile: "primary",
+      desktop: "primary",
+      tone: "info",
     },
     {
       title: "Settings",
