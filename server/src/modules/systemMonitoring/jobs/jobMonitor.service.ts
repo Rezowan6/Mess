@@ -3,6 +3,7 @@ import { LAST_ERROR_MAX_LENGTH } from "../systemMonitoring.interface.js";
 import type { JobSource } from "../systemMonitoring.interface.js";
 import { adapterBySource, jobMonitorAdapters } from "./jobMonitor.registry.js";
 import type { JobListQuery } from "./jobMonitor.interface.js";
+import { isLeaseStuck, toPaginationMeta } from "../systemMonitoring.rules.js";
 
 const clean = (value: string | null) =>
   value ? value.replace(/\s+/g, " ").slice(0, LAST_ERROR_MAX_LENGTH) : null;
@@ -18,10 +19,7 @@ const present = <
 ) => ({
   ...row,
   lastError: clean(row.lastError),
-  isStuck:
-    row.status === "processing" &&
-    row.leaseExpiresAt !== null &&
-    row.leaseExpiresAt.getTime() < Date.now(),
+  isStuck: isLeaseStuck(row.status, row.leaseExpiresAt),
 });
 
 export const jobMonitorService = {
@@ -51,10 +49,11 @@ export const jobMonitorService = {
             (query.status === "stuck" && row.isStuck)
           : true,
       );
+    const total = rows.length;
     const start = (query.page - 1) * query.limit;
     return {
       data: rows.slice(start, start + query.limit),
-      meta: { page: query.page, limit: query.limit, total: rows.length },
+      meta: toPaginationMeta(query.page, query.limit, total),
     };
   },
 
