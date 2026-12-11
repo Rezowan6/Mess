@@ -241,6 +241,37 @@ const envSchema = z
       .min(1)
       .max(365)
       .default(14),
+
+    MONITORING_ALERT_SCAN_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .min(15_000)
+      .max(300_000)
+      .default(60_000),
+    MONITORING_BACKLOG_PENDING_THRESHOLD: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100_000)
+      .default(100),
+    MONITORING_BACKLOG_AGE_MS: z.coerce
+      .number()
+      .int()
+      .min(60_000)
+      .max(86_400_000)
+      .default(900_000),
+    MONITORING_FAILURE_COUNT_THRESHOLD: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10_000)
+      .default(5),
+    MONITORING_ALERT_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(30),
   })
   .superRefine((env, ctx) => {
     const jwtSecrets = [
