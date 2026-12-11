@@ -463,7 +463,9 @@ class NotificationOutboxRepository {
 
   /**
    * Find all child outbox records of a parent event within a transaction.
-   * Rows are locked with FOR UPDATE to prevent concurrent modification.
+   * Rows are locked with FOR UPDATE. SKIP LOCKED is NOT used because a locked
+   * child means the parent cannot be safely deleted yet — skipping it would
+   * risk retaining a child while deleting its parent.
    */
   async findChildrenByParent(
     parentEventId: number,
@@ -477,7 +479,6 @@ class NotificationOutboxRepository {
 
     if (transaction) {
       queryOptions.lock = transaction.LOCK.UPDATE;
-      queryOptions.skipLocked = true;
     }
 
     return NotificationOutbox.findAll(queryOptions);

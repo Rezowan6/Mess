@@ -195,7 +195,8 @@ class NotificationOutboxService {
    *
    * Safety:
    *   - Parent row is locked with FOR UPDATE.
-   *   - All child rows are locked with FOR UPDATE + SKIP LOCKED.
+   *   - All child rows are locked with FOR UPDATE (no SKIP LOCKED — a locked
+   *     child means the parent cannot be safely deleted yet).
    *   - Each child's eligibility is verified before deletion.
    *   - If any child is retained (non-terminal or within retention period),
    *     the parent is NOT deleted.
@@ -232,19 +233,33 @@ class NotificationOutboxService {
 
       // Delete all eligible children first, within the same transaction.
       if (children.length > 0) {
-        await notificationOutboxRepository.deleteByIds(
-          children.map((child) => Number(child.id)),
-          olderThan,
-          transaction,
+        const deletedChildrenCount =
+          await notificationOutboxRepository.deleteByIds(
+            children.map((child) => Number(child.id)),
+            olderThan,
+            transaction,
         );
+
+        if (deletedChildrenCount !== children.length) {
+          // Some children were not deleted (e.g. became ineligible due to
+          // concurrent worker processing). Abort parent deletion to retain
+          // parent–child consistency.
+          return false;
+        }
       }
 
       // Then delete the parent, re-verifying eligibility inside deleteByIds.
-      await notificationOutboxRepository.deleteByIds(
-        [parentId],
-        olderThan,
-        transaction,
-      );
+      const deletedParentCount =
+        await notificationOutboxRepository.deleteByIds(
+          [parentId],
+          olderThan,
+          transaction,
+        );
+
+      if (deletedParentCount !== 1) {
+        // Parent was not deleted (e.g. deleted by another cleanup run).
+        return false;
+      }
 
       return true;
     });
