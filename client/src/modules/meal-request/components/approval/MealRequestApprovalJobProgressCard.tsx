@@ -209,7 +209,7 @@ export const MealRequestApprovalJobProgressCard = ({
             </div>
           )}
 
-          {progress.status === "processing" && query.isFetching && (
+          {progress.status === "processing" && (
             <p className="text-xs text-theme-text-muted" aria-live="polite">
               <RefreshCw className="mr-1 inline size-3 animate-spin" />
               Refreshing progress
