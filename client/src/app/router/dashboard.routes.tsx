@@ -25,8 +25,10 @@ import { subscriptionRoutes } from "@/modules/subscription/routes/subscription.r
 import { tenantRoutes } from "@/modules/tenant/routes/tenant.routes";
 import { userManagementRoutes } from "@/modules/user-management/routes/userManagement.routes";
 import { moduleAccessRoutes } from "@/modules/module-access/routes/moduleAccess.routes";
+import { systemMonitoringRoutes } from "@/modules/system-monitoring/routes/systemMonitoring.routes";
 
 export const dashboardRoutes = [
+  systemMonitoringRoutes,
   auditLogRoutes,
   settlementRoutes,
   settlementConfirmationRoutes,
