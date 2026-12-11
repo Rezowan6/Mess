@@ -54,6 +54,7 @@ import {
   tenantRoute,
   pushSubscriptionRouter,
   moduleAccessRouter,
+  notificationMonitoringRouter,
 } from "@/routes/index.js";
 
 const app: Application = express();
@@ -71,7 +72,9 @@ app.use(
 );
 app.use("/api", createGlobalApiRateLimiter());
 app.use(express.json({ limit: "5mb" }));
-app.use(express.urlencoded({ extended: true, limit: "5mb", parameterLimit: 1000 }));
+app.use(
+  express.urlencoded({ extended: true, limit: "5mb", parameterLimit: 1000 }),
+);
 app.use(cookieParser());
 
 // Logging middleware
@@ -203,6 +206,10 @@ app.use(
   "/api/v1/audit-logs",
   ...moduleSubscriptionAccessWithSystemOwner("auditLog"),
   auditLogRouter,
+);
+app.use(
+  "/api/v1/system-owner/notification-monitoring",
+  notificationMonitoringRouter,
 );
 app.use(
   "/api/v1/settlements",
