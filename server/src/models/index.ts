@@ -36,8 +36,10 @@ import { CurrentBillJob } from "@/modules/currentBill/currentBillJob.model.js";
 import { CurrentBillBulkOutbox } from "@/modules/currentBill/currentBillBulkOutbox.model.js";
 import { ModuleAccessConfig } from "@/modules/moduleAccess/moduleAccess.model.js";
 import { SystemMonitoringWorker } from "@/modules/systemMonitoring/workers/systemMonitoringWorker.model.js";
+import { MonitoringAlert } from "@/modules/systemMonitoring/alerts/monitoringAlert.model.js";
 
 export {
+  MonitoringAlert,
   SystemMonitoringWorker,
   ModuleAccessConfig,
   CurrentBillBulkOutbox,
