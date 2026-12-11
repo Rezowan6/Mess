@@ -30,7 +30,7 @@ async function runSeeder() {
 
     await seedMemberships();
 
-    await seedDeleteAllMealPreferences();
+    // await seedDeleteAllMealPreferences();
 
     console.log("Seeder completed");
 
