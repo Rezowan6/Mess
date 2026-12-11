@@ -402,6 +402,99 @@ class NotificationOutboxRepository {
 
     return outbox;
   }
+
+  /**
+   * Find outbox records eligible for retention-based cleanup.
+   *
+   * Eligibility: all four delivery stages must be terminal (completed/failed/skipped)
+   * and the latest completion timestamp must be older than `olderThan`.
+   * Uses row-level locking with skipLocked to prevent concurrent cleanup conflicts.
+   */
+  async findEligibleForCleanup(options: {
+    olderThan: Date;
+    limit: number;
+    isChild?: boolean;
+    transaction?: Transaction;
+  }): Promise<NotificationOutbox[]> {
+    const terminalStatuses = [
+      NotificationOutboxStatus.COMPLETED,
+      NotificationOutboxStatus.FAILED,
+      NotificationOutboxStatus.SKIPPED,
+    ];
+
+    const conditions: unknown[] = [
+      { fanoutStatus: { [Op.in]: terminalStatuses } },
+      { persistenceStatus: { [Op.in]: terminalStatuses } },
+      { realtimeStatus: { [Op.in]: terminalStatuses } },
+      { pushStatus: { [Op.in]: terminalStatuses } },
+    ];
+
+    if (options.isChild === true) {
+      conditions.push({ parentEventId: { [Op.ne]: null } });
+    } else if (options.isChild === false) {
+      conditions.push({ parentEventId: null });
+    }
+
+    // Only records whose latest stage completion is older than the retention cutoff.
+    conditions.push(
+      seqWhere(
+        fn(
+          "GREATEST",
+          col("fanout_completed_at"),
+          col("persistence_completed_at"),
+          col("realtime_completed_at"),
+          col("push_completed_at"),
+        ),
+        { [Op.lte]: options.olderThan },
+      ),
+    );
+
+    const queryOptions: any = {
+      where: { [Op.and]: conditions },
+      order: [["id", "ASC"]],
+      limit: options.limit,
+      skipLocked: true,
+      transaction: options.transaction ?? null,
+    };
+
+    if (options.transaction) {
+      queryOptions.lock = options.transaction.LOCK.UPDATE;
+    } else {
+      queryOptions.lock = true;
+    }
+
+    return NotificationOutbox.findAll(queryOptions);
+  }
+
+  /**
+   * Find all child outbox records of a parent event.
+   */
+  async findChildrenByParent(
+    parentEventId: number,
+    transaction?: Transaction,
+  ): Promise<NotificationOutbox[]> {
+    return NotificationOutbox.findAll({
+      where: { parentEventId },
+      order: [["id", "ASC"]],
+      transaction: transaction ?? null,
+    });
+  }
+
+  /**
+   * Delete outbox records by their IDs within an optional transaction.
+   * Returns the number of deleted rows.
+   */
+  async deleteByIds(
+    ids: number[],
+    transaction?: Transaction,
+  ): Promise<number> {
+    if (ids.length === 0) return 0;
+    const deletedCount = await NotificationOutbox.destroy({
+      where: { id: { [Op.in]: ids } },
+      transaction: transaction ?? null,
+    });
+    return deletedCount;
+  }
 }
 
 export const notificationOutboxRepository = new NotificationOutboxRepository();
