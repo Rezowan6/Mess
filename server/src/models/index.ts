@@ -35,8 +35,10 @@ import { PushSubscription } from "@/modules/pushSubscription/pushSubscription.mo
 import { CurrentBillJob } from "@/modules/currentBill/currentBillJob.model.js";
 import { CurrentBillBulkOutbox } from "@/modules/currentBill/currentBillBulkOutbox.model.js";
 import { ModuleAccessConfig } from "@/modules/moduleAccess/moduleAccess.model.js";
+import { SystemMonitoringWorker } from "@/modules/systemMonitoring/workers/systemMonitoringWorker.model.js";
 
 export {
+  SystemMonitoringWorker,
   ModuleAccessConfig,
   CurrentBillBulkOutbox,
   CurrentBillJob,
