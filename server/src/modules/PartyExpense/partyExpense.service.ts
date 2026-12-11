@@ -270,17 +270,7 @@ class PartyExpenseService {
     mealSessionId: number;
     query: IPaginationQuery;
   }) {
-    const partyExpenses = await partyExpenseRepository.getAll(
-      tenantId,
-      mealSessionId,
-      query,
-    );
-
-    if (!partyExpenses) {
-      throw new ApiError(404, "Party expenses not found.");
-    }
-
-    return partyExpenses;
+    return await partyExpenseRepository.getAll(tenantId, mealSessionId, query);
   }
 
   async getMembers({
