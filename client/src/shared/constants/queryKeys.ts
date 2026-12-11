@@ -21,6 +21,11 @@ import { settlementConfirmation } from "@/modules/settlement-confirmation/query/
 import { settlements } from "@/modules/settlement/query/settlement.querykey";
 import { soldProducts } from "@/modules/sold-product/query/soldProduct.querykey";
 import { tenants } from "@/modules/user-management/query/user.querykey";
+import type {
+  IMonitoringAlertListParams,
+  IMonitoringJobListParams,
+  MonitoringJobSource,
+} from "@/modules/system-monitoring/types/systemMonitoring.types";
 
 export const queryKeys = {
   // ============================================================
@@ -306,4 +311,25 @@ export const queryKeys = {
   currentBill,
 
   monthlyCharges,
+
+  // ============================================================
+  // SYSTEM MONITORING
+  // Global System Owner scope. No tenant or meal session.
+  // ============================================================
+  systemMonitoring: {
+    all: ["system-monitoring"] as const,
+
+    overview: ["system-monitoring", "overview"] as const,
+
+    workers: ["system-monitoring", "workers"] as const,
+
+    jobs: (params?: IMonitoringJobListParams) =>
+      ["system-monitoring", "jobs", params ?? {}] as const,
+
+    jobDetails: (source?: MonitoringJobSource, jobId?: string) =>
+      ["system-monitoring", "job", source, jobId] as const,
+
+    alerts: (params?: IMonitoringAlertListParams) =>
+      ["system-monitoring", "alerts", params ?? {}] as const,
+  },
 };
