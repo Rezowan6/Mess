@@ -40,7 +40,10 @@ import {
   deleteExpiredRefreshTokensJob,
   stopDeleteExpiredRefreshTokensJob,
 } from "./refreshToken/deleteExpiredRefreshTokens.job.js";
-import { startCurrentBillBulkWorker } from "./currentBill/currentBillBulk.worker.js";
+import {
+  startCurrentBillBulkWorker,
+  stopCurrentBillBulkWorker,
+} from "./currentBill/currentBillBulk.worker.js";
 import {
   startCurrentBillBulkNotificationWorker,
   stopCurrentBillBulkNotificationWorker,
@@ -57,9 +60,8 @@ import {
   startNotificationOutboxPushWorker,
   stopNotificationOutboxWorkers,
 } from "./notification/notificationOutbox.worker.js";
-import {
-  closeNotificationPushRateLimiter,
-} from "../modules/notification/notificationPushRateLimiter.js";
+import { closeNotificationPushRateLimiter } from "../modules/notification/notificationPushRateLimiter.js";
+import { workerRegistry } from "@/modules/systemMonitoring/workers/systemMonitoringWorkerRegistry.service.js";
 
 export const startNotificationOutboxMemberWorkers = (): void => {
   startNotificationOutboxFanoutWorker();
@@ -68,6 +70,42 @@ export const startNotificationOutboxMemberWorkers = (): void => {
 
 export const startAllJobs = (): void => {
   startMealRequestJob();
+  workerRegistry.noteStarted("meal-request-scheduler", "scheduler");
+  startMealRequestApprovalWorker();
+  workerRegistry.noteStarted("meal-request-approval", "batch");
+  startMealRequestGenerationWorker();
+  workerRegistry.noteStarted("meal-request-generation", "batch");
+  startMealNotificationPersistenceWorker();
+  workerRegistry.noteStarted("meal-notification-persistence", "outbox");
+  startMealNotificationPushWorker();
+  workerRegistry.noteStarted("meal-notification-push", "outbox");
+  startNotificationOutboxMemberWorkers();
+  workerRegistry.noteStarted("notification-outbox-fanout", "outbox");
+  workerRegistry.noteStarted("notification-outbox-persistence", "outbox");
+  if (env.PROCESS_ROLE === "all") {
+    startNotificationOutboxRealtimeWorker();
+    workerRegistry.noteStarted("notification-outbox-realtime", "outbox");
+  }
+  startNotificationOutboxPushWorker();
+  workerRegistry.noteStarted("notification-outbox-push", "outbox");
+  deleteUnverifiedUsersJob();
+  workerRegistry.noteStarted("cleanup-unverified-users", "cleanup");
+  deleteExpiredRefreshTokensJob();
+  workerRegistry.noteStarted("cleanup-refresh-tokens", "cleanup");
+  deleteExpiredCurrentBillsJob();
+  workerRegistry.noteStarted("cleanup-current-bills", "cleanup");
+  deleteExpiredKhalaBillsJob();
+  workerRegistry.noteStarted("cleanup-khala-bills", "cleanup");
+  deleteExpiredPushSubscriptionsJob();
+  workerRegistry.noteStarted("cleanup-push-subscriptions", "cleanup");
+  deleteExpiredNotificationOutboxJob();
+  workerRegistry.noteStarted("cleanup-notification-outbox", "cleanup");
+  startCurrentBillBulkWorker();
+  workerRegistry.noteStarted("current-bill-bulk", "batch");
+  startCurrentBillBulkNotificationWorker();
+  workerRegistry.noteStarted("current-bill-bulk-notification", "outbox");
+  expireSubscriptionsJob();
+  workerRegistry.noteStarted("expire-subscriptions", "cleanup");
 
   startMealRequestApprovalWorker();
   startMealRequestGenerationWorker();
@@ -109,8 +147,10 @@ export const stopAllJobs = async (): Promise<void> => {
     stopDeleteExpiredPushSubscriptionsJob(),
     stopDeleteExpiredNotificationOutboxJob(),
     stopCurrentBillBulkNotificationWorker(),
+    stopCurrentBillBulkWorker(),
 
     stopExpireSubscriptionsJob(),
   ]);
   await closeNotificationPushRateLimiter();
+  await workerRegistry.markAllStopped();
 };
