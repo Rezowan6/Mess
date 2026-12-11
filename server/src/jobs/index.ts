@@ -19,6 +19,10 @@ import {
   stopDeleteExpiredPushSubscriptionsJob,
 } from "./pushSubscription/deleteExpiredPushSubscriptions.job.js";
 import {
+  deleteExpiredNotificationOutboxJob,
+  stopDeleteExpiredNotificationOutboxJob,
+} from "./notification/deleteExpiredNotificationOutbox.job.js";
+import {
   startMealRequestJob,
   stopMealRequestJob,
 } from "./mealRequest/mealRequest.job.js";
@@ -82,6 +86,8 @@ export const startAllJobs = (): void => {
 
   deleteExpiredPushSubscriptionsJob();
 
+  deleteExpiredNotificationOutboxJob();
+
   startCurrentBillBulkWorker();
   startCurrentBillBulkNotificationWorker();
 
@@ -101,6 +107,7 @@ export const stopAllJobs = async (): Promise<void> => {
     stopDeleteExpiredCurrentBillsJob(),
     stopDeleteExpiredKhalaBillsJob(),
     stopDeleteExpiredPushSubscriptionsJob(),
+    stopDeleteExpiredNotificationOutboxJob(),
     stopCurrentBillBulkNotificationWorker(),
 
     stopExpireSubscriptionsJob(),
