@@ -1,0 +1,18 @@
+import { z } from "zod";
+import {
+  JOB_SOURCES,
+  NORMALIZED_JOB_STATUSES,
+} from "./systemMonitoring.interface.js";
+
+export const monitoringListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  source: z.enum(JOB_SOURCES).optional(),
+  status: z.enum(NORMALIZED_JOB_STATUSES).optional(),
+  tenantId: z.string().regex(/^\d+$/).optional(),
+});
+
+export const monitoringJobParamSchema = z.object({
+  source: z.enum(JOB_SOURCES),
+  jobId: z.string().regex(/^\d+$/),
+});
