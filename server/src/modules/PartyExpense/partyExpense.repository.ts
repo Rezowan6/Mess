@@ -1,5 +1,6 @@
 import { BaseRepository } from "@/common/repo/base.repository.js";
 import { buildSearchCondition } from "@/common/utils/search.util.js";
+import { sequelize } from "@/configs/index.js";
 import { PartyExpense } from "@/models/index.js";
 import { IPaginationQuery } from "@/types/pagination.interface.js";
 
@@ -15,6 +16,20 @@ export class PartyExpenseRepository extends BaseRepository<PartyExpense> {
   ) {
     return await this.paginate(
       {
+        attributes: {
+          include: [
+            [
+              sequelize.literal(`(
+            SELECT COUNT(*)
+            FROM party_expense_members AS pem
+            WHERE pem.party_expense_id = PartyExpense.id
+              AND pem.deleted_at IS NULL
+          )`),
+              "totalMembers",
+            ],
+          ],
+        },
+
         where: {
           tenantId,
           mealSessionId,
@@ -22,16 +37,6 @@ export class PartyExpenseRepository extends BaseRepository<PartyExpense> {
         },
 
         include: [
-          {
-            association: "members",
-            attributes: ["id", "memberId", "amount"],
-            include: [
-              {
-                association: "member",
-                attributes: ["id", "name", "email", "avatar"],
-              },
-            ],
-          },
           {
             association: "mealSession",
             attributes: ["id", "month", "year", "status"],

@@ -25,19 +25,16 @@ export const PartyExpenseTable = () => {
   } = usePartyExpenseTable();
 
   const columns = usePartyExpenseColumns(handleEdit);
-  const visibleExpenses = filterBySearch(
-    partyExpenses,
-    search,
-    (expense) => [
-      expense.description,
-      expense.date,
-      ...expense.members.map((member) => member.member.name),
-    ],
-  );
+  const visibleExpenses = filterBySearch(partyExpenses, search, (expense) => [
+    expense.description,
+    expense.date,
+  ]);
 
   // future server side pagination, for now we are fetching all the data and calculating total expense
-  const totalPartyExpense =
-    visibleExpenses.reduce((sum, item) => sum + Number(item.amount), 0);
+  const totalPartyExpense = visibleExpenses.reduce(
+    (sum, item) => sum + Number(item.amount),
+    0,
+  );
 
   return (
     <DataTableSection

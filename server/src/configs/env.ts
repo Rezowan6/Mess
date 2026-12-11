@@ -180,12 +180,18 @@ const envSchema = z
       .min(1)
       .max(32)
       .default(4),
+    MEAL_NOTIFICATION_PUSH_DELIVERY_CONCURRENCY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(32)
+      .default(8),
     MEAL_NOTIFICATION_PUSH_RATE_PER_SECOND: z.coerce
       .number()
       .int()
       .min(1)
       .max(200)
-      .default(20),
+      .default(50),
     MEAL_NOTIFICATION_MAX_ATTEMPTS: z.coerce
       .number()
       .int()
@@ -204,6 +210,12 @@ const envSchema = z
       .min(1_000)
       .max(59_000)
       .default(2_000),
+    NOTIFICATION_OUTBOX_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(3650)
+      .default(90),
   })
   .superRefine((env, ctx) => {
     const jwtSecrets = [

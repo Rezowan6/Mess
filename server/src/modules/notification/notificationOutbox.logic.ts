@@ -34,6 +34,28 @@ export const shouldRetryNotificationPush = (result: {
   failed: number;
 }): boolean => result.failed > 0;
 
+export const runWithConcurrency = async <T>(
+  items: readonly T[],
+  concurrency: number,
+  task: (item: T) => Promise<void>,
+): Promise<void> => {
+  for (let offset = 0; offset < items.length; offset += concurrency) {
+    const results = await Promise.allSettled(
+      items.slice(offset, offset + concurrency).map(task),
+    );
+    const errors = results.flatMap((result) =>
+      result.status === "rejected" ? [result.reason] : [],
+    );
+
+    if (errors.length > 0) {
+      throw new AggregateError(
+        errors,
+        `${errors.length} notification tasks failed.`,
+      );
+    }
+  }
+};
+
 export const supportsNotificationOutboxDatabase = (
   version: string,
 ): boolean => {

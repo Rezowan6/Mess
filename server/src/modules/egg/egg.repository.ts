@@ -39,7 +39,7 @@ class EggRepository extends BaseRepository<Egg> {
         mealSessionId,
         memberId,
       },
-      order: [["eggDate", "ASC"]],
+      order: [["eggDate", "DESC"]],
     });
   }
 
@@ -107,7 +107,7 @@ class EggRepository extends BaseRepository<Egg> {
           attributes: ["id", "name", "email", "avatar"],
         },
       ],
-      order: [["eggDate", "ASC"]],
+      order: [["eggDate", "DESC"]],
     });
   }
 

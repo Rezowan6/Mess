@@ -1,4 +1,5 @@
 import type { Transaction } from "sequelize";
+import { Op } from "sequelize";
 import {
   NotificationOutboxAudience,
   NotificationOutboxStatus,
@@ -400,6 +401,123 @@ class NotificationOutboxRepository {
     }
 
     return outbox;
+  }
+
+  /**
+   * Find outbox records eligible for retention-based cleanup.
+   *
+   * Eligibility: all four delivery stages must be terminal (completed/failed/skipped)
+   * AND all four completion timestamps must be NOT NULL and older than `olderThan`.
+   * NULL completion timestamps make a record ineligible (safe default).
+   *
+   * Uses FOR UPDATE + SKIP LOCKED row-level locking to prevent concurrent cleanup conflicts.
+   * Must be called within a transaction for locking to be effective.
+   */
+  async findEligibleForCleanup(options: {
+    olderThan: Date;
+    limit: number;
+    isChild?: boolean;
+    transaction?: Transaction;
+  }): Promise<NotificationOutbox[]> {
+    const terminalStatuses = [
+      NotificationOutboxStatus.COMPLETED,
+      NotificationOutboxStatus.FAILED,
+      NotificationOutboxStatus.SKIPPED,
+    ];
+
+    const conditions: unknown[] = [
+      { fanoutStatus: { [Op.in]: terminalStatuses } },
+      { persistenceStatus: { [Op.in]: terminalStatuses } },
+      { realtimeStatus: { [Op.in]: terminalStatuses } },
+      { pushStatus: { [Op.in]: terminalStatuses } },
+      // All four completion timestamps must be NOT NULL and older than retention cutoff.
+      // NULL timestamps make the record ineligible (safe default - no data loss).
+      { fanoutCompletedAt: { [Op.ne]: null, [Op.lte]: options.olderThan } },
+      { persistenceCompletedAt: { [Op.ne]: null, [Op.lte]: options.olderThan } },
+      { realtimeCompletedAt: { [Op.ne]: null, [Op.lte]: options.olderThan } },
+      { pushCompletedAt: { [Op.ne]: null, [Op.lte]: options.olderThan } },
+    ];
+
+    if (options.isChild === true) {
+      conditions.push({ parentEventId: { [Op.ne]: null } });
+    } else if (options.isChild === false) {
+      conditions.push({ parentEventId: null });
+    }
+
+    const queryOptions: any = {
+      where: { [Op.and]: conditions },
+      order: [["id", "ASC"]],
+      limit: options.limit,
+      skipLocked: true,
+      transaction: options.transaction ?? null,
+    };
+
+    if (options.transaction) {
+      queryOptions.lock = options.transaction.LOCK.UPDATE;
+    } else {
+      queryOptions.lock = true;
+    }
+
+    return NotificationOutbox.findAll(queryOptions);
+  }
+
+  /**
+   * Find all child outbox records of a parent event within a transaction.
+   * Rows are locked with FOR UPDATE. SKIP LOCKED is NOT used because a locked
+   * child means the parent cannot be safely deleted yet — skipping it would
+   * risk retaining a child while deleting its parent.
+   */
+  async findChildrenByParent(
+    parentEventId: number,
+    transaction?: Transaction,
+  ): Promise<NotificationOutbox[]> {
+    const queryOptions: any = {
+      where: { parentEventId },
+      order: [["id", "ASC"]],
+      transaction: transaction ?? null,
+    };
+
+    if (transaction) {
+      queryOptions.lock = transaction.LOCK.UPDATE;
+    }
+
+    return NotificationOutbox.findAll(queryOptions);
+  }
+
+  /**
+   * Delete outbox records by their IDs within an optional transaction.
+   * Before deleting, re-verifies that each record is still eligible for cleanup
+   * (all stages terminal, all completion timestamps NOT NULL and older than cutoff).
+   * Returns the number of deleted rows.
+   */
+  async deleteByIds(
+    ids: number[],
+    olderThan: Date,
+    transaction?: Transaction,
+  ): Promise<number> {
+    if (ids.length === 0) return 0;
+
+    const terminalStatuses = [
+      NotificationOutboxStatus.COMPLETED,
+      NotificationOutboxStatus.FAILED,
+      NotificationOutboxStatus.SKIPPED,
+    ];
+
+    const deletedCount = await NotificationOutbox.destroy({
+      where: {
+        id: { [Op.in]: ids },
+        fanoutStatus: { [Op.in]: terminalStatuses },
+        persistenceStatus: { [Op.in]: terminalStatuses },
+        realtimeStatus: { [Op.in]: terminalStatuses },
+        pushStatus: { [Op.in]: terminalStatuses },
+        fanoutCompletedAt: { [Op.ne]: null, [Op.lte]: olderThan },
+        persistenceCompletedAt: { [Op.ne]: null, [Op.lte]: olderThan },
+        realtimeCompletedAt: { [Op.ne]: null, [Op.lte]: olderThan },
+        pushCompletedAt: { [Op.ne]: null, [Op.lte]: olderThan },
+      },
+      transaction: transaction ?? null,
+    });
+    return deletedCount;
   }
 }
 

@@ -8,11 +8,7 @@ import { isAccessTokenExpired, tokenMemory } from "@/shared/utils/token";
 import { pushSubscriptionApi } from "../api/pushSubscription.api";
 
 export type PushState =
-  | "checking"
-  | "unsupported"
-  | "denied"
-  | "default"
-  | "enabled";
+  "checking" | "unsupported" | "denied" | "default" | "enabled";
 
 type ResolvedPushState = Exclude<PushState, "checking">;
 
@@ -221,7 +217,7 @@ const subscribeToPush = async (): Promise<void> => {
     );
   }
 
-  const publicKey = env.vapidPublicKey?.trim() ?? "BEvEH0iuIJGVr0fua6lyWI4anI_yYzlxPTFoOTWHpFoTEZ8sR6gXFh2KpZhaB5wn1x6jQcDjBEAA3icGcvL6Rnc";
+  const publicKey = env.vapidPublicKey?.trim();
 
   if (!publicKey) {
     throw new Error(
@@ -266,9 +262,9 @@ const subscribeToPush = async (): Promise<void> => {
     }
 
     subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: applicationServerKey as BufferSource,
-      });
+      userVisibleOnly: true,
+      applicationServerKey: applicationServerKey as BufferSource,
+    });
   }
 
   const isNewSubscription = subscription !== existingSubscription;
@@ -388,8 +384,7 @@ export const usePushNotifications = () => {
     isSupported: state !== "unsupported",
     isSubscribed: state === "enabled",
     permission: (supported ? Notification.permission : "unsupported") as
-      | NotificationPermission
-      | "unsupported",
+      NotificationPermission | "unsupported",
     isLoading: isPending,
     isPending,
     enable,

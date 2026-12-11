@@ -15,6 +15,7 @@ import {
   getNotificationRetryDelayMs,
   getNotificationSourceEventKey,
   getNotificationUrl,
+  runWithConcurrency,
   shouldRetryNotificationPush,
 } from "@/modules/notification/notificationOutbox.logic.js";
 import { NotificationOutbox } from "@/modules/notification/notificationOutbox.model.js";
@@ -38,6 +39,8 @@ const workerPrefix = `${hostname().slice(0, 32)}:${process.pid}`;
 const batchSize = env.MEAL_NOTIFICATION_BATCH_SIZE;
 const workerConcurrency = env.MEAL_NOTIFICATION_WORKER_CONCURRENCY;
 const pushConcurrency = env.MEAL_NOTIFICATION_PUSH_CONCURRENCY;
+const pushDeliveryConcurrency =
+  env.MEAL_NOTIFICATION_PUSH_DELIVERY_CONCURRENCY;
 const maxAttempts = env.MEAL_NOTIFICATION_MAX_ATTEMPTS;
 const lockMs = env.MEAL_NOTIFICATION_LOCK_SECONDS * 1_000;
 const pollIntervalMs = env.MEAL_NOTIFICATION_POLL_INTERVAL_MS;
@@ -1141,58 +1144,92 @@ const processPushBatch = async (): Promise<void> => {
     let delivered = 0;
     try {
       const notifications = await findAvailableNotifications(events);
-      for (const event of events) {
-        await leaseGuard.assertOwned();
-        const notification =
-          event.notificationId == null
-            ? undefined
-            : notifications.get(event.notificationId);
-        if (!notification || notification.deletedAt) {
-          await markChannelCompleted(event, "push", workerId, leaseGuard, true);
-          continue;
-        }
-        if (
-          event.userId == null ||
-          notification.tenantId !== event.tenantId ||
-          notification.userId !== event.userId
-        ) {
-          logger.error(
-            {
-              outboxId: event.id,
-              tenantId: event.tenantId,
-              userId: event.userId,
-              notificationId: notification.id,
-            },
-            "Notification recipient mismatch; push delivery skipped",
-          );
-          await markChannelCompleted(
-            event,
-            "push",
-            workerId,
-            leaseGuard,
-            true,
-            "Notification recipient did not match the outbox event.",
-          );
-          continue;
-        }
+      await runWithConcurrency(
+        events,
+        pushDeliveryConcurrency,
+        async (event) => {
+          await leaseGuard.assertOwned();
+          const notification =
+            event.notificationId == null
+              ? undefined
+              : notifications.get(event.notificationId);
+          if (!notification || notification.deletedAt) {
+            await markChannelCompleted(
+              event,
+              "push",
+              workerId,
+              leaseGuard,
+              true,
+            );
+            return;
+          }
+          if (
+            event.userId == null ||
+            notification.tenantId !== event.tenantId ||
+            notification.userId !== event.userId
+          ) {
+            logger.error(
+              {
+                outboxId: event.id,
+                tenantId: event.tenantId,
+                userId: event.userId,
+                notificationId: notification.id,
+              },
+              "Notification recipient mismatch; push delivery skipped",
+            );
+            await markChannelCompleted(
+              event,
+              "push",
+              workerId,
+              leaseGuard,
+              true,
+              "Notification recipient did not match the outbox event.",
+            );
+            return;
+          }
 
-        await waitForNotificationPushSlot();
-        await leaseGuard.assertOwned();
-        const result = await pushService.sendToUser(event.userId!, {
-          title: event.title,
-          body: event.message,
-          type: event.notificationType,
-          url: getNotificationUrl(event.notificationType),
-          tenantId: event.tenantId,
-          mealSessionId: event.mealSessionId,
-          notificationId: notification.id,
-        });
-        if (shouldRetryNotificationPush(result)) {
-          throw new Error("One or more push subscriptions rejected delivery.");
-        }
-        await markChannelCompleted(event, "push", workerId, leaseGuard);
-        delivered += 1;
-      }
+          await waitForNotificationPushSlot();
+          await leaseGuard.assertOwned();
+          const result = await pushService.sendToUser(event.userId!, {
+            title: event.title,
+            body: event.message,
+            type: event.notificationType,
+            url: getNotificationUrl(event.notificationType),
+            tenantId: event.tenantId,
+            mealSessionId: event.mealSessionId,
+            notificationId: notification.id,
+          });
+
+          if (result.disabled) {
+            await markChannelCompleted(
+              event,
+              "push",
+              workerId,
+              leaseGuard,
+              true,
+              "Web push is disabled. Set PUSH_ENABLED=true and configure VAPID keys.",
+            );
+            return;
+          }
+
+          if (result.attempted === 0) {
+            await markChannelCompleted(
+              event,
+              "push",
+              workerId,
+              leaseGuard,
+              true,
+              "User has no active push subscription.",
+            );
+            return;
+          }
+          if (shouldRetryNotificationPush(result)) {
+            throw new Error("One or more push subscriptions rejected delivery.");
+          }
+          await markChannelCompleted(event, "push", workerId, leaseGuard);
+          delivered += 1;
+        },
+      );
       metrics.recordBatchThroughput(
         "push",
         delivered,
