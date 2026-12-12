@@ -3,6 +3,7 @@ export const WORKER_TYPES = [
   "outbox",
   "scheduler",
   "cleanup",
+  "reconciliation",
 ] as const;
 export type WorkerType = (typeof WORKER_TYPES)[number];
 

@@ -62,6 +62,10 @@ import {
 } from "./notification/notificationOutbox.worker.js";
 import { closeNotificationPushRateLimiter } from "../modules/notification/notificationPushRateLimiter.js";
 import { workerRegistry } from "@/modules/systemMonitoring/workers/systemMonitoringWorkerRegistry.service.js";
+import {
+  startBillingReconciliationWorker,
+  stopBillingReconciliationWorker,
+} from "./billing/billingReconciliation.worker.js";
 
 export const startNotificationOutboxMemberWorkers = (): void => {
   startNotificationOutboxFanoutWorker();
@@ -107,6 +111,9 @@ export const startAllJobs = (): void => {
   expireSubscriptionsJob();
   workerRegistry.noteStarted("expire-subscriptions", "cleanup");
 
+  startBillingReconciliationWorker();
+  workerRegistry.noteStarted("billing-reconciliation", "reconciliation");
+
   startMealRequestApprovalWorker();
   startMealRequestGenerationWorker();
   startMealNotificationPersistenceWorker();
@@ -150,6 +157,7 @@ export const stopAllJobs = async (): Promise<void> => {
     stopCurrentBillBulkWorker(),
 
     stopExpireSubscriptionsJob(),
+    stopBillingReconciliationWorker(),
   ]);
   await closeNotificationPushRateLimiter();
   await workerRegistry.markAllStopped();
