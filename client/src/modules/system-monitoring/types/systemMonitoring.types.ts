@@ -50,6 +50,15 @@ export const MONITORING_ALERT_TYPES = [
   "stuck_job",
   "queue_backlog_high",
   "repeated_job_failure",
+  "payment_pending_stuck",
+  "payment_processing_stuck",
+  "gateway_verification_failed",
+  "gateway_callback_processing_failed",
+  "payment_subscription_mismatch",
+  "subscription_activation_failed",
+  "subscription_expiry_not_processed",
+  "module_entitlement_mismatch",
+  "payment_transaction_mismatch",
 ] as const;
 
 export const MONITORING_ALERT_STATES = [
