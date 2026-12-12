@@ -20,7 +20,7 @@ export default {
         allowNull: false,
       },
       worker_type: {
-        type: DataTypes.ENUM("batch", "outbox", "scheduler", "cleanup"),
+        type: DataTypes.ENUM("batch", "outbox", "scheduler", "cleanup", "reconciliation"),
         allowNull: false,
       },
       process_role: {
