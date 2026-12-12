@@ -8,6 +8,8 @@ export interface IPaymentGatewayProvider {
 
   verifyPayment(gatewayPaymentId: string): Promise<IPaymentVerifyResponse>;
 
+  queryPayment?(gatewayPaymentId: string): Promise<IPaymentVerifyResponse>;
+
   refundPayment?(transactionId: string, amount: number): Promise<boolean>;
 }
 
