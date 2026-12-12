@@ -107,6 +107,15 @@ export const ALERT_TYPE_LABEL: Record<MonitoringAlertType, string> = {
   stuck_job: "Stuck Job",
   queue_backlog_high: "Queue Backlog High",
   repeated_job_failure: "Repeated Job Failure",
+  payment_pending_stuck: "Payment Pending Stuck",
+  payment_processing_stuck: "Payment Processing Stuck",
+  gateway_verification_failed: "Gateway Verification Failed",
+  gateway_callback_processing_failed: "Gateway Callback Processing Failed",
+  payment_subscription_mismatch: "Payment / Subscription Mismatch",
+  subscription_activation_failed: "Subscription Activation Failed",
+  subscription_expiry_not_processed: "Subscription Expiry Not Processed",
+  module_entitlement_mismatch: "Module Entitlement Mismatch",
+  payment_transaction_mismatch: "Payment Transaction Mismatch",
 };
 
 export const ALERT_TYPE_TIMELINE_TONE: Record<MonitoringAlertType, TimelineTone> =
@@ -116,6 +125,15 @@ export const ALERT_TYPE_TIMELINE_TONE: Record<MonitoringAlertType, TimelineTone>
     stuck_job: "danger",
     queue_backlog_high: "warning",
     repeated_job_failure: "danger",
+    payment_pending_stuck: "warning",
+    payment_processing_stuck: "warning",
+    gateway_verification_failed: "danger",
+    gateway_callback_processing_failed: "danger",
+    payment_subscription_mismatch: "danger",
+    subscription_activation_failed: "danger",
+    subscription_expiry_not_processed: "warning",
+    module_entitlement_mismatch: "danger",
+    payment_transaction_mismatch: "danger",
   };
 
 export const WORKER_COUNT_TONE: Record<
