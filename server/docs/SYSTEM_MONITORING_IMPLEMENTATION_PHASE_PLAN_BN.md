@@ -159,7 +159,7 @@ server/src/modules/systemMonitoring/
 | `id` | UUID/unique worker runtime key |
 | `instanceId` | এক process-এর worker/task-গুলো group করার UUID |
 | `workerName` | Stable logical name, যেমন `meal-request-generation` |
-| `workerType` | `batch`, `outbox`, `scheduler`, `cleanup` |
+| `workerType` | `batch`, `outbox`, `scheduler`, `cleanup`, `reconciliation` |
 | `processRole` | `all`, `api`, `worker` |
 | `hostName`, `processId` | Runtime diagnostics |
 | `status` | starting / online / stopping / stopped |
