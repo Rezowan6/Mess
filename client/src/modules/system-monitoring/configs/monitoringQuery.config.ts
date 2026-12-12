@@ -6,6 +6,9 @@ export const MONITORING_POLL_MS = {
   jobs: 12_000,
   alerts: 25_000,
   jobDetails: 8_000,
+  billingOverview: 25_000,
+  billingLists: 20_000,
+  billingDetails: 10_000,
 } as const;
 
 const QUIET_JOB_STATUSES = new Set<MonitoringJobStatus>([

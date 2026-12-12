@@ -6,6 +6,7 @@ import type { BillingActionRequest } from "../../types/billingMonitoring.types";
 
 export const useReconcilePayment = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({
       paymentId,
@@ -14,9 +15,12 @@ export const useReconcilePayment = () => {
       paymentId: string;
       payload: BillingActionRequest;
     }) => systemMonitoringApi.reconcilePayment(paymentId, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({
         queryKey: systemMonitoring.billing.all(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: systemMonitoring.billing.paymentDetails(variables.paymentId),
       });
     },
   });
