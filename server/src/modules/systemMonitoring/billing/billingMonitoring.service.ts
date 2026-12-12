@@ -40,7 +40,7 @@ export class BillingMonitoringService {
 
   async listPayments(query: BillingListQuery) {
     const { page, limit, tenantId, status, gateway, startDate, endDate, needsAttention } = query;
-    const where: WhereOptions = {};
+    const where: any = {};
     if (tenantId) where.tenantId = Number(tenantId);
     if (status) where.status = status;
     if (gateway) where.gateway = gateway;
