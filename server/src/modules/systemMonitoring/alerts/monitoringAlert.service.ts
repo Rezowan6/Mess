@@ -205,9 +205,15 @@ export const monitoringAlertService = {
     });
   },
 
-  list(state?: "open" | "acknowledged" | "resolved") {
+  list(state?: "open" | "acknowledged" | "resolved", category?: "billing") {
     return MonitoringAlert.findAll({
-      where: state ? { state } : { state: { [Op.ne]: "resolved" } },
+      where: {
+        ...(state ? { state } : { state: { [Op.ne]: "resolved" } }),
+
+        ...(category === "billing"
+          ? { alertKey: { [Op.like]: "billing:%" } }
+          : {}),
+      },
       order: [["lastSeenAt", "DESC"]],
       limit: 100,
     });

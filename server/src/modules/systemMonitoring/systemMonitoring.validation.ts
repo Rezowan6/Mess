@@ -19,6 +19,7 @@ export const monitoringJobParamSchema = z.object({
 
 export const alertListQuerySchema = z.object({
   state: z.enum(["open", "acknowledged", "resolved"]).optional(),
+  category: z.enum(["billing"]).optional(),
 });
 
 export const alertIdParamSchema = z.object({

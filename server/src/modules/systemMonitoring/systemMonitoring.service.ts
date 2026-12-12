@@ -77,8 +77,12 @@ export const systemMonitoringService = {
     return jobMonitorService.detail(source, jobId);
   },
 
-  async alerts(state?: "open" | "acknowledged" | "resolved") {
-    const rows = await monitoringAlertService.list(state);
+  async alerts(
+    state?: "open" | "acknowledged" | "resolved",
+    category?: "billing",
+  ) {
+    const rows = await monitoringAlertService.list(state, category);
+
     return rows.map((row) => ({
       id: row.id,
       alertType: row.alertType,

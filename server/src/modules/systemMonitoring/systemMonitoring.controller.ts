@@ -51,7 +51,10 @@ class SystemMonitoringController {
 
   alerts = asyncHandler(async (req: Request, res: Response) => {
     const query = alertListQuerySchema.parse(req.query);
-    const data = await systemMonitoringService.alerts(query.state);
+    const data = await systemMonitoringService.alerts(
+      query.state,
+      query.category,
+    );
     return sendResponse(res, {
       statusCode: 200,
       message: "Alerts fetched.",
