@@ -1,5 +1,6 @@
 import { API_ENDPOINTS } from "@/shared/constants/api";
 import { API } from "@/shared/lib/axios";
+import type { ApiResponse } from "@/shared/types/api.types";
 
 import type {
   IMonitoringAlertAcknowledgeResponse,
@@ -234,11 +235,15 @@ export const systemMonitoringApi = {
   getBillingIncidents: async (
     params: BillingListParams = {},
     signal?: AbortSignal,
-  ) => {
-    const { data } = await API.get<PaginatedResponse<BillingIncident>>(
+  ): Promise<ApiResponse<BillingIncident[]>> => {
+    const { data } = await API.get<ApiResponse<BillingIncident[]>>(
       API_ENDPOINTS.SYSTEM_MONITORING.ALERTS,
-      { params: definedParams({ ...params, category: "billing" }), signal },
+      {
+        params: { ...params, category: "billing" },
+        signal,
+      },
     );
+
     return data;
   },
 };

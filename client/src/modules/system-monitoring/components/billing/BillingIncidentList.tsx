@@ -1,41 +1,29 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { EmptyState } from "@/shared/components/feedback/EmptyState";
 import { ErrorState } from "@/shared/components/feedback/ErrorState";
 import { TableLoadingState } from "@/shared/components/feedback/TableLoadingState";
-import { Pagination } from "@/shared/components/ui/Pagination";
 import { Table, type TableColumn } from "@/shared/components/ui/Table";
 import { DateTimeCell } from "@/shared/components/ui/DateCell";
 
 import { useBillingIncidents } from "../../hooks/billing/useBillingIncidents";
-import type {
-  BillingIncident,
-  BillingListParams,
-} from "../../types/billingMonitoring.types";
+import type { BillingIncident } from "../../types/billingMonitoring.types";
 import { BillingStatusBadge } from "./BillingStatusBadge";
 
 const columns: TableColumn<BillingIncident>[] = [
   {
-    key: "type",
+    key: "alertType",
     title: "Incident",
     sticky: true,
     render: (row) => (
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-theme-text">
-          {row.type.replaceAll("_", " ")}
+          {row.alertType.replaceAll("_", " ")}
         </p>
         <p className="truncate text-[11px] text-theme-text-muted">
-          {row.tenantName || row.tenantId}
+          {row.source ?? row.workerName ?? "System"}
         </p>
       </div>
-    ),
-  },
-  {
-    key: "severity",
-    title: "Severity",
-    align: "center",
-    render: (row) => (
-      <BillingStatusBadge kind="incident-severity" value={row.severity} />
     ),
   },
   {
@@ -47,27 +35,12 @@ const columns: TableColumn<BillingIncident>[] = [
     ),
   },
   {
-    key: "relatedEntityId",
-    title: "Entity",
-    hideOnMobile: true,
-    render: (row) => (
-      <div className="min-w-0">
-        <p className="text-[11px] text-theme-text-muted">
-          {row.relatedEntityType}
-        </p>
-        <p className="truncate font-mono text-xs text-theme-text-secondary">
-          {row.relatedEntityId}
-        </p>
-      </div>
-    ),
-  },
-  {
-    key: "safeMessage",
+    key: "message",
     title: "Message",
     hideOnMobile: true,
     render: (row) => (
       <span className="line-clamp-2 text-xs text-theme-text-secondary">
-        {row.safeMessage}
+        {row.message}
       </span>
     ),
   },
@@ -81,20 +54,13 @@ const columns: TableColumn<BillingIncident>[] = [
 ];
 
 export const BillingIncidentList = () => {
-  const [filters, setFilters] = useState<BillingListParams>({
-    page: 1,
-    limit: 20,
-  });
-
   const { data, isPending, isError, isFetching, refetch } =
-    useBillingIncidents(filters);
+    useBillingIncidents();
 
   const rows = useMemo(() => data?.data ?? [], [data]);
-  const totalPages = data?.meta?.totalPages ?? 1;
-  const page = filters.page ?? 1;
 
   if (isPending) {
-    return <TableLoadingState rows={6} columns={5} />;
+    return <TableLoadingState rows={6} columns={4} />;
   }
 
   if (isError && !data) {
@@ -125,14 +91,6 @@ export const BillingIncidentList = () => {
       ) : (
         <Table columns={columns} data={rows} />
       )}
-
-      {totalPages > 1 ? (
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          onChange={(next) => setFilters((prev) => ({ ...prev, page: next }))}
-        />
-      ) : null}
     </div>
   );
 };

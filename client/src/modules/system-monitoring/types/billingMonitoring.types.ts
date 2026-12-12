@@ -162,17 +162,13 @@ export type BillingReconciliationJobDetails = {
 
 export type BillingIncident = {
   id: string;
-  type: string;
-  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
-  tenantId: string;
-  tenantName: string;
-  relatedEntityId: string;
-  relatedEntityType: string;
+  alertType: string;
+  source: string | null;
+  workerName: string | null;
+  state: "open" | "acknowledged" | "resolved";
+  message: string;
   openedAt: string;
   lastSeenAt: string;
-  state: "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
-  safeMessage: string;
-  allowedActions: string[];
 };
 
 export type BillingActionRequest = {
