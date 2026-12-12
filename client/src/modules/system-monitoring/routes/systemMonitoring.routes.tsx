@@ -11,7 +11,7 @@ import { BillingPaymentsPage } from "../pages/billing/BillingPaymentsPage";
 import { BillingSubscriptionsPage } from "../pages/billing/BillingSubscriptionsPage";
 import { BillingModuleAccessPage } from "../pages/billing/BillingModuleAccessPage";
 import { BillingReconciliationJobsPage } from "../pages/billing/BillingReconciliationJobsPage";
-import { NotificationMonitoringPage } from "../../notification-monitoring/pages/NotificationMonitoringPage";
+// import { NotificationMonitoringPage } from "../../notification-monitoring/pages/NotificationMonitoringPage";
 
 export const systemMonitoringRoutes = {
   path: ROUTES.SYSTEM_MONITORING,
@@ -21,10 +21,10 @@ export const systemMonitoringRoutes = {
       index: true,
       element: <SystemMonitoringPage />,
     },
-    {
-      path: "notifications",
-      element: <NotificationMonitoringPage />,
-    },
+    // {
+    //   path: "notifications",
+    //   element: <NotificationMonitoringPage />,
+    // },
     {
       path: "workers",
       element: <MonitoringWorkersPage />,
