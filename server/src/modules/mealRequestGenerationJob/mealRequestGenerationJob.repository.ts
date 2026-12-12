@@ -31,10 +31,6 @@ export class MealRequestGenerationJobRepository {
         NOW(),
         NOW()
       FROM tenants t
-      INNER JOIN meal_settings ms
-        ON ms.tenant_id = t.id
-        AND ms.auto_approve_meal_request = 1
-        AND ms.deleted_at IS NULL
 
       INNER JOIN meal_sessions s
         ON s.tenant_id = t.id
