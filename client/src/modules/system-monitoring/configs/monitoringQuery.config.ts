@@ -17,7 +17,7 @@ const QUIET_JOB_STATUSES = new Set<MonitoringJobStatus>([
 export const isQuietJobStatus = (status?: MonitoringJobStatus) =>
   Boolean(status && QUIET_JOB_STATUSES.has(status));
 
-export const monitoringRefetchInterval = (intervalMs: number | false) => {
+export const monitoringRefetchInterval = (intervalMs?: number | false) => {
   if (intervalMs === false) return false;
 
   if (
