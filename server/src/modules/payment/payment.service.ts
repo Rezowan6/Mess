@@ -12,6 +12,7 @@ import type {
 } from "./payment.interface.js";
 import { Op } from "sequelize";
 import { Payment } from "./payment.model.js";
+import { GatewayEventStatus } from "./gateway-events/paymentGatewayEvent.interface.js";
 
 import { billingReconciliationService } from "./reconciliation/billingReconciliation.service.js";
 import { billingReconciliationJobRepository } from "./reconciliation/billingReconciliationJob.repository.js";
@@ -260,6 +261,9 @@ export class PaymentService {
               : null,
           eventType: "WEBHOOK",
           eventFingerprint,
+          // Initial event state
+          status: GatewayEventStatus.RECEIVED,
+          attempts: 0,
           safeResponseSummary: {
             paymentID: gatewayPaymentId,
             trxID: gatewayPayload.trxID,
