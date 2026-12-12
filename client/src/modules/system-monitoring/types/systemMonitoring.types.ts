@@ -170,6 +170,7 @@ export interface IMonitoringJobListParams {
 
 export interface IMonitoringAlertListParams {
   state?: MonitoringAlertState;
+  category?: "billing";
 }
 
 export type IMonitoringOverviewResponse = ApiResponse<IMonitoringOverview>;
