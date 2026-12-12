@@ -63,6 +63,7 @@ export const ROUTES = {
   SYSTEM_MONITORING_WORKERS: "/system-monitoring/workers",
   SYSTEM_MONITORING_JOBS: "/system-monitoring/jobs",
   SYSTEM_MONITORING_ALERTS: "/system-monitoring/alerts",
+  SYSTEM_MONITORING_NOTIFICATIONS: "/system-monitoring/notifications",
   SYSTEM_MONITORING_BILLING: "/system-monitoring/billing",
   SYSTEM_MONITORING_BILLING_PAYMENTS: "/system-monitoring/billing/payments",
   SYSTEM_MONITORING_BILLING_SUBSCRIPTIONS:

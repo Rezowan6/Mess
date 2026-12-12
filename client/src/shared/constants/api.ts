@@ -345,4 +345,20 @@ export const API_ENDPOINTS = {
     RETRY_RECONCILIATION_JOB: (jobId: string) =>
       `/system-monitoring/billing/reconciliation-jobs/${encodeURIComponent(jobId)}/retry`,
   },
+
+  NOTIFICATION_MONITORING: {
+    // <-- NEW
+    OVERVIEW: "/system-owner/notification-monitoring/overview",
+    NOTIFICATIONS: "/system-owner/notification-monitoring/notifications",
+    NOTIFICATION: (source: string, sourceEventId: string) =>
+      `/system-owner/notification-monitoring/notifications/${encodeURIComponent(source)}/${encodeURIComponent(sourceEventId)}`,
+    TENANTS: "/system-owner/notification-monitoring/tenants",
+    TENANT: (tenantId: number) =>
+      `/system-owner/notification-monitoring/tenants/${tenantId}`,
+    MEMBER: (userId: number) =>
+      `/system-owner/notification-monitoring/members/${userId}`,
+    RETRY_STAGE: (source: string, sourceEventId: string, stage: string) =>
+      `/system-owner/notification-monitoring/notifications/${encodeURIComponent(source)}/${encodeURIComponent(sourceEventId)}/stages/${encodeURIComponent(stage)}/retry`,
+    RETRY_BATCH: "/system-owner/notification-monitoring/retry-batch",
+  },
 };
