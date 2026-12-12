@@ -1,7 +1,7 @@
 import { ApiError } from "@/utils/ApiError.js";
 import { paymentRepository } from "../payment.repository.js";
-import { subscriptionRepository } from "../subscription/subscription.repository.js";
-import { SubscriptionStatus } from "../subscription/subscription.interface.js";
+import { subscriptionRepository } from "../../subscription/subscription.repository.js";
+import { SubscriptionStatus } from "../../subscription/subscription.interface.js";
 import { PaymentStatus } from "../payment.interface.js";
 import { billingReconciliationJobRepository } from "./billingReconciliationJob.repository.js";
 import {
@@ -112,8 +112,8 @@ export class BillingReconciliationService {
           {
             status: GatewayEventStatus.PROCESSED,
             processedAt: new Date(),
-            transaction: transaction as any,
           },
+          { transaction },
         );
       });
 
@@ -150,7 +150,6 @@ export class BillingReconciliationService {
     try {
       const subscription = await subscriptionRepository.findByIdWithOptions(
         job.subscriptionId,
-        { lock: sequelize.LOCK.UPDATE },
       );
       if (!subscription) {
         await billingReconciliationJobRepository.markCompleted(

@@ -210,6 +210,8 @@ const envSchema = z
       .min(1_000)
       .max(59_000)
       .default(2_000),
+
+    // new added
     NOTIFICATION_OUTBOX_RETENTION_DAYS: z.coerce
       .number()
       .int()

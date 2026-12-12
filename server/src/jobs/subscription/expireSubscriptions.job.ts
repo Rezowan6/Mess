@@ -11,8 +11,11 @@ export const expireSubscriptionsJob = (): void => {
   workerRegistry.noteStarted(WORKER_NAME, "cleanup");
 
   const run = async () => {
+    workerRegistry.recordRunStart(WORKER_NAME);
+
     try {
       const now = new Date();
+
       const [updatedCount] = await Subscription.update(
         { status: SubscriptionStatus.EXPIRED },
         {
@@ -22,17 +25,17 @@ export const expireSubscriptionsJob = (): void => {
           },
         },
       );
+
       logger.info(
         { count: updatedCount },
         "Subscription expiry job completed.",
       );
-      workerRegistry.updateHeartbeat(WORKER_NAME);
+
+      workerRegistry.recordRunSuccess(WORKER_NAME);
     } catch (error) {
       logger.error({ error }, "Subscription expiry job failed");
-      workerRegistry.markError(
-        WORKER_NAME,
-        error instanceof Error ? error.message : "Unknown error",
-      );
+
+      workerRegistry.recordRunFailure(WORKER_NAME, error);
     }
   };
 
