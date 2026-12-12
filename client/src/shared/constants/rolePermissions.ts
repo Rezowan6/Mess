@@ -48,6 +48,9 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     // ? audit log
     PERMISSIONS.AUDIT_LOG_VIEW,
 
+    // ? audit log
+    PERMISSIONS.AUDIT_LOG_VIEW,
+
     // todo: system management but not used mone hoy.
     PERMISSIONS.SYSTEM_MANAGE,
   ],
