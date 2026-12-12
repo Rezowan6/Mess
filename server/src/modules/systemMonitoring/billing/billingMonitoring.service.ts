@@ -11,7 +11,7 @@ import {
 import { SubscriptionStatus } from "@/modules/subscription/subscription.interface.js";
 import { PaymentStatus } from "@/modules/payment/payment.interface.js";
 import { randomUUID } from "node:crypto";
-import { Op } from "sequelize";
+import { Op, type WhereOptions } from "sequelize";
 import { Payment } from "@/modules/payment/payment.model.js";
 import { Subscription } from "@/modules/subscription/subscription.model.js";
 import { Plan } from "@/modules/plan/plan.model.js";
@@ -178,7 +178,9 @@ export class BillingMonitoringService {
         requestedBy: job.requestedBy,
         requestReason: job.requestReason,
         startedAt: job.lockedAt?.toISOString(),
-        retryable: [ReconciliationJobStatus.FAILED, ReconciliationJobStatus.CANCELLED].includes(job.status) && job.attempts < job.maxAttempts,
+        retryable: (job.status === ReconciliationJobStatus.FAILED ||
+          job.status === ReconciliationJobStatus.CANCELLED) &&
+          job.attempts < job.maxAttempts,
       })),
       meta: this.pagination(page, limit, count),
     };
