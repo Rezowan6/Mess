@@ -41,7 +41,7 @@ export const JobMonitorFilters = ({ filters, onChange, onReset }: Props) => {
 
   return (
     <div className="flex flex-col gap-3 rounded-theme-sm border border-theme-border-subtle bg-theme-neu-surface p-3 sm:flex-row sm:flex-wrap sm:items-end">
-      <div className="min-w-[10rem] flex-1">
+      <div className="min-w-40 flex-1">
         <Select
           label="Source"
           options={sourceOptions}
@@ -50,14 +50,13 @@ export const JobMonitorFilters = ({ filters, onChange, onReset }: Props) => {
             onChange({
               ...filters,
               source: (event.target.value || undefined) as
-                | MonitoringJobSource
-                | undefined,
+                MonitoringJobSource | undefined,
             })
           }
         />
       </div>
 
-      <div className="min-w-[9rem] flex-1">
+      <div className="min-w-36 flex-1">
         <Select
           label="Status"
           options={statusOptions}
@@ -66,14 +65,13 @@ export const JobMonitorFilters = ({ filters, onChange, onReset }: Props) => {
             onChange({
               ...filters,
               status: (event.target.value || undefined) as
-                | MonitoringJobStatus
-                | undefined,
+                MonitoringJobStatus | undefined,
             })
           }
         />
       </div>
 
-      <div className="min-w-[10rem] flex-1">
+      <div className="min-w-40 flex-1">
         <Input
           label="Tenant ID"
           value={filters.tenantId ?? ""}

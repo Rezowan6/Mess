@@ -15,6 +15,7 @@ import {
 import { useMonitoringJobDetails } from "../hooks/useMonitoringJobDetails";
 import type {
   IMonitoringJob,
+  IMonitoringJobDetail,
   MonitoringJobSource,
 } from "../types/systemMonitoring.types";
 
@@ -23,6 +24,11 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
 }
+const hasItemFailedCount = (
+  detail: IMonitoringJob | IMonitoringJobDetail,
+): detail is IMonitoringJobDetail => {
+  return "itemFailedCount" in detail;
+};
 
 const DetailRow = ({
   label,
@@ -33,7 +39,7 @@ const DetailRow = ({
 }) => (
   <div className="grid grid-cols-[7.5rem_1fr] gap-2 text-sm">
     <span className="text-theme-text-muted">{label}</span>
-    <div className="min-w-0 break-words text-theme-text">{children}</div>
+    <div className="min-w-0 wrap-break-word text-theme-text">{children}</div>
   </div>
 );
 
@@ -96,7 +102,9 @@ export const JobMonitorDetails = ({ job, isOpen, onClose }: Props) => {
               {JOB_SOURCE_LABEL[detail.source] ?? detail.source}
             </DetailRow>
             <DetailRow label="Tenant">
-              <span className="font-mono text-xs">{detail.tenantId ?? "—"}</span>
+              <span className="font-mono text-xs">
+                {detail.tenantId ?? "—"}
+              </span>
             </DetailRow>
             <DetailRow label="Attempts">{detail.attempts}</DetailRow>
             <DetailRow label="Started">
@@ -111,7 +119,7 @@ export const JobMonitorDetails = ({ job, isOpen, onClose }: Props) => {
             <DetailRow label="Lease expires">
               <DateTimeCell date={detail.leaseExpiresAt} />
             </DetailRow>
-            {"itemFailedCount" in detail && detail.itemFailedCount != null ? (
+            {hasItemFailedCount(detail) && detail.itemFailedCount !== null ? (
               <DetailRow label="Item failures">
                 {detail.itemFailedCount}
               </DetailRow>
@@ -128,7 +136,9 @@ export const JobMonitorDetails = ({ job, isOpen, onClose }: Props) => {
             </TimelineItem>
             {detail.lastError ? (
               <TimelineItem tone="danger">
-                <p className="text-sm font-medium text-theme-text">Last error</p>
+                <p className="text-sm font-medium text-theme-text">
+                  Last error
+                </p>
                 <p className="mt-1 whitespace-pre-wrap text-xs text-theme-text-muted">
                   {detail.lastError}
                 </p>
