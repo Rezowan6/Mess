@@ -38,18 +38,24 @@ export const createBillingPaymentColumns = (
     render: (row) => {
       const config = resolvePaymentStatusBadge(row.status);
       return (
-        <div className="flex flex-col items-center gap-1">
-          <Badge variant={config.variant} size="sm">
-            {config.label}
-          </Badge>
-          {row.needsAttention && (
-            <Badge variant="error" size="xs">
-              Attention
-            </Badge>
-          )}
-        </div>
+        <Badge variant={config.variant} size="sm">
+          {config.label}
+        </Badge>
       );
     },
+  },
+  {
+    key: "needsAttention",
+    title: "Attention",
+    align: "center",
+    render: (row) =>
+      row.needsAttention ? (
+        <Badge variant="error" size="xs">
+          Attention
+        </Badge>
+      ) : (
+        <span className="text-theme-text-muted">—</span>
+      ),
   },
   {
     key: "amount",
