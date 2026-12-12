@@ -94,3 +94,36 @@ export interface NotificationMonitoringRetryEligibility {
     | "notification_already_exists"
     | "source_record_not_found";
 }
+
+export interface NotificationMonitoringStageDto {
+  status: NotificationMonitoringStageStatus;
+  rawStatus?: string;
+  attempts: number;
+  lastError: string | null;
+  availableAt: Date | null;
+  leaseExpiresAt: Date | null;
+  completedAt: Date | null;
+  stuck: boolean;
+  stuckReason: "expired_processing_lease" | null;
+}
+
+export interface NotificationMonitoringRecord {
+  source: NotificationMonitoringSource;
+  sourceEventId: string;
+  eventKey: string;
+  tenantId: number;
+  userId: number | null;
+  notificationId: number | null;
+  notificationType: string;
+  title: string;
+  message: string;
+  createdAt: Date;
+  updatedAt: Date;
+  aggregateStatus: NotificationMonitoringAggregateStatus;
+  stages: Record<string, NotificationMonitoringStageDto>;
+  mealRequestId?: number | null;
+  mealSessionId?: number | null;
+  eventType?: string;
+  audience?: string;
+  parentEventId?: number | null;
+}
