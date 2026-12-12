@@ -13,6 +13,14 @@ import type {
 import { Op } from "sequelize";
 import { Payment } from "./payment.model.js";
 
+import { billingReconciliationService } from "./reconciliation/billingReconciliation.service.js";
+import { billingReconciliationJobRepository } from "./reconciliation/billingReconciliationJob.repository.js";
+import {
+  ReconciliationOperationType,
+  ReconciliationJobStatus,
+} from "./reconciliation/billingReconciliationJob.interface.js";
+import { paymentGatewayEventRepository } from "./gateway-events/paymentGatewayEvent.repository.js";
+
 export class PaymentService {
   private getStoredRedirectUrl(payment: Payment): string | undefined {
     const response = payment.gatewayResponse;
@@ -28,6 +36,7 @@ export class PaymentService {
 
     return undefined;
   }
+
   async create(data: ICreatePaymentInput) {
     if (data.gateway !== PaymentGateway.BKASH) {
       throw new ApiError(400, "Only bKash payment is enabled currently.");
@@ -194,24 +203,16 @@ export class PaymentService {
   }
 
   async webhook(gatewayName: string, payload: unknown) {
-    if (!gatewayName?.trim()) {
+    if (!gatewayName?.trim())
       throw new ApiError(400, "Payment gateway is required.");
-    }
-
     const gatewayType = gatewayName.toUpperCase() as PaymentGatewayType;
-
     if (!Object.values(PaymentGateway).includes(gatewayType)) {
       throw new ApiError(400, `Unsupported payment gateway: ${gatewayName}`);
     }
-
-    if (!payload || typeof payload !== "object") {
+    if (!payload || typeof payload !== "object")
       throw new ApiError(400, "Invalid gateway payload.");
-    }
-
-    const gateway = PaymentGatewayFactory.getGateway(gatewayType);
 
     const gatewayPayload = payload as Record<string, unknown>;
-
     const gatewayPaymentId =
       typeof gatewayPayload.paymentID === "string"
         ? gatewayPayload.paymentID
@@ -219,35 +220,102 @@ export class PaymentService {
           ? gatewayPayload.gatewayPaymentId
           : null;
 
-    if (!gatewayPaymentId) {
+    if (!gatewayPaymentId)
       throw new ApiError(400, "Gateway payment id missing.");
-    }
 
-    const payment = await paymentRepository.findOne({
-      gatewayPaymentId,
-    });
-
-    if (!payment) {
-      throw new ApiError(404, "Payment record not found.");
-    }
-
-    if (payment.gateway !== gatewayType) {
+    const payment = await paymentRepository.findOne({ gatewayPaymentId });
+    if (!payment) throw new ApiError(404, "Payment record not found.");
+    if (payment.gateway !== gatewayType)
       throw new ApiError(400, "Payment gateway mismatch.");
-    }
-
-    if (payment.status === PaymentStatus.SUCCESS) {
+    if (payment.status === PaymentStatus.SUCCESS)
       return {
         success: true,
         paymentId: payment.id,
         message: "Payment already processed.",
       };
-    }
-
-    if (payment.status === PaymentStatus.CANCELLED) {
+    if (payment.status === PaymentStatus.CANCELLED)
       throw new ApiError(400, "Payment has already been cancelled.");
+
+    const eventFingerprint = `${gatewayType}:${gatewayPaymentId}`;
+    const existingEvent =
+      await paymentGatewayEventRepository.findByFingerprint(eventFingerprint);
+    if (existingEvent) {
+      return {
+        success: true,
+        paymentId: payment.id,
+        message: "Event already queued.",
+      };
     }
 
-    const response = await gateway.verifyPayment(gatewayPaymentId);
+    await sequelize.transaction(async (transaction) => {
+      const event = await paymentGatewayEventRepository.createWithOptions(
+        {
+          gateway: gatewayType,
+          paymentId: payment.id,
+          tenantId: payment.tenantId,
+          gatewayPaymentId,
+          transactionId:
+            typeof gatewayPayload.trxID === "string"
+              ? gatewayPayload.trxID
+              : null,
+          eventType: "WEBHOOK",
+          eventFingerprint,
+          safeResponseSummary: {
+            paymentID: gatewayPaymentId,
+            trxID: gatewayPayload.trxID,
+          },
+        },
+        { transaction },
+      );
+
+      await billingReconciliationJobRepository.createWithOptions(
+        {
+          tenantId: payment.tenantId,
+          paymentId: payment.id,
+          subscriptionId: payment.subscriptionId,
+          gatewayEventId: event.id,
+          operationType: ReconciliationOperationType.PROCESS_GATEWAY_EVENT,
+          status: ReconciliationJobStatus.PENDING,
+          attempts: 0,
+          maxAttempts: 5,
+          availableAt: new Date(),
+          requestedBy: "WEBHOOK",
+          requestReason: "Gateway callback received",
+          idempotencyKey: `process_event_${event.id}`,
+        },
+        { transaction },
+      );
+    });
+
+    return {
+      success: true,
+      paymentId: payment.id,
+      message: "Event queued for processing.",
+    };
+  }
+
+  async verifyPayment(paymentId: number, tenantId: number) {
+    const payment = await paymentRepository.findOne({
+      id: paymentId,
+      tenantId,
+    });
+    if (!payment) throw new ApiError(404, "Payment not found.");
+    if (payment.status === PaymentStatus.SUCCESS)
+      return {
+        success: true,
+        paymentId: payment.id,
+        transactionId: payment.transactionId,
+        message: "Payment already verified.",
+      };
+    if (payment.status === PaymentStatus.CANCELLED)
+      throw new ApiError(400, "Payment has been cancelled.");
+    if (!payment.gatewayPaymentId)
+      throw new ApiError(400, "Gateway payment ID is missing.");
+
+    const gateway = PaymentGatewayFactory.getGateway(payment.gateway);
+    const response = await (gateway.queryPayment
+      ? gateway.queryPayment(payment.gatewayPaymentId)
+      : gateway.verifyPayment(payment.gatewayPaymentId));
 
     if (!response.success) {
       await paymentRepository.update(
@@ -258,7 +326,6 @@ export class PaymentService {
           gatewayResponse: response,
         },
       );
-
       throw new ApiError(
         400,
         response.message ?? "Payment verification failed.",
@@ -266,13 +333,8 @@ export class PaymentService {
     }
 
     const gatewayResponse = response.gatewayResponse as
-      | {
-          amount?: string;
-          paymentID?: string;
-          trxID?: string;
-        }
+      | { amount?: string; paymentID?: string; trxID?: string }
       | undefined;
-
     assertPaymentAmountMatches(payment.amount, gatewayResponse?.amount);
 
     await sequelize.transaction(async (transaction) => {
@@ -280,29 +342,22 @@ export class PaymentService {
         payment.id,
         transaction,
       );
-
-      if (!latestPayment) {
-        throw new ApiError(404, "Payment record not found.");
-      }
-
-      if (latestPayment.status === PaymentStatus.SUCCESS) {
-        return;
-      }
-
+      if (!latestPayment) throw new ApiError(404, "Payment not found.");
+      if (latestPayment.status === PaymentStatus.SUCCESS) return;
       if (
         latestPayment.status !== PaymentStatus.PROCESSING &&
         latestPayment.status !== PaymentStatus.PENDING
       ) {
         throw new ApiError(
           409,
-          `Payment cannot be completed from ${latestPayment.status} status.`,
+          `Payment cannot be verified from ${latestPayment.status} status.`,
         );
       }
 
       await paymentRepository.update(
         {
           id: latestPayment.id,
-          tenantId: latestPayment.tenantId,
+          tenantId,
           status: {
             [Op.in]: [PaymentStatus.PENDING, PaymentStatus.PROCESSING],
           },
@@ -316,211 +371,14 @@ export class PaymentService {
         },
         { transaction },
       );
-
-      const subscription = await subscriptionRepository.findByIdWithOptions(
-        latestPayment.subscriptionId,
-        {
-          transaction,
-          lock: transaction.LOCK.UPDATE,
-        },
-      );
-
-      if (!subscription) {
-        throw new ApiError(404, "Subscription not found.");
-      }
-
-      if (subscription.tenantId !== latestPayment.tenantId) {
-        throw new ApiError(403, "Payment and subscription tenant mismatch.");
-      }
-
-      if (subscription.status !== SubscriptionStatus.PENDING) {
-        throw new ApiError(
-          409,
-          `Subscription cannot be activated from ${subscription.status} status.`,
-        );
-      }
-
-      if (subscription.replacesSubscriptionId) {
-        await subscriptionRepository.update(
-          {
-            id: subscription.replacesSubscriptionId,
-            tenantId: latestPayment.tenantId,
-            status: SubscriptionStatus.ACTIVE,
-          },
-          {
-            status: SubscriptionStatus.EXPIRED,
-            endDate: new Date(),
-          },
-          { transaction },
-        );
-      }
-
-      await subscriptionRepository.update(
-        {
-          id: subscription.id,
-          tenantId: latestPayment.tenantId,
-          status: SubscriptionStatus.PENDING,
-        },
-        {
-          status: SubscriptionStatus.ACTIVE,
-        },
-        { transaction },
-      );
     });
 
-    return {
-      success: true,
-      paymentId: payment.id,
-      gateway: gatewayType,
-      transactionId: response.transactionId ?? null,
-      paidAt: response.paidAt ?? new Date(),
-      message: response.message ?? "Payment verified successfully.",
-    };
-  }
-
-  async verifyPayment(paymentId: number, tenantId: number) {
-    const payment = await paymentRepository.findOne({
-      id: paymentId,
-      tenantId,
-    });
-
-    if (!payment) {
-      throw new ApiError(404, "Payment not found.");
-    }
-
-    if (payment.status === PaymentStatus.SUCCESS) {
-      return {
-        success: true,
-        paymentId: payment.id,
-        transactionId: payment.transactionId,
-        message: "Payment already verified.",
-      };
-    }
-
-    if (payment.status === PaymentStatus.CANCELLED) {
-      throw new ApiError(400, "Payment has been cancelled.");
-    }
-
-    if (!payment.gatewayPaymentId) {
-      throw new ApiError(400, "Gateway payment ID is missing.");
-    }
-
-    const gateway = PaymentGatewayFactory.getGateway(payment.gateway);
-
-    const response = await gateway.verifyPayment(payment.gatewayPaymentId);
-
-    if (!response.success) {
-      await paymentRepository.update(
-        { id: payment.id },
-        {
-          status: PaymentStatus.FAILED,
-          failureReason: response.message ?? "Payment verification failed.",
-          gatewayResponse: response,
-        },
-      );
-
-      throw new ApiError(
-        400,
-        response.message ?? "Payment verification failed.",
-      );
-    }
-
-    const gatewayResponse = response.gatewayResponse as
-      | {
-          amount?: string;
-          paymentID?: string;
-          trxID?: string;
-        }
-      | undefined;
-
-    assertPaymentAmountMatches(payment.amount, gatewayResponse?.amount);
-
-    await sequelize.transaction(async (transaction) => {
-      const latestPayment = await paymentRepository.findByIdForUpdate(
-        payment.id,
-        transaction,
-      );
-
-      if (!latestPayment) {
-        throw new ApiError(404, "Payment not found.");
-      }
-
-      if (latestPayment.status === PaymentStatus.SUCCESS) {
-        return;
-      }
-
-      if (
-        latestPayment.status !== PaymentStatus.PROCESSING &&
-        latestPayment.status !== PaymentStatus.PENDING
-      ) {
-        throw new ApiError(
-          409,
-          `Payment cannot be verified from ${latestPayment.status} status.`,
-        );
-      }
-
-      await paymentRepository.update(
-        { id: latestPayment.id, tenantId },
-        {
-          status: PaymentStatus.SUCCESS,
-          transactionId: response.transactionId ?? null,
-          paidAt: response.paidAt ?? new Date(),
-          gatewayResponse: response,
-          failureReason: null,
-        },
-        { transaction },
-      );
-
-      const subscription = await subscriptionRepository.findByIdWithOptions(
-        latestPayment.subscriptionId,
-        {
-          transaction,
-          lock: transaction.LOCK.UPDATE,
-        },
-      );
-
-      if (!subscription) {
-        throw new ApiError(404, "Subscription not found.");
-      }
-
-      if (subscription.tenantId !== latestPayment.tenantId) {
-        throw new ApiError(403, "Payment and subscription tenant mismatch.");
-      }
-
-      if (subscription.status !== SubscriptionStatus.PENDING) {
-        throw new ApiError(
-          409,
-          `Subscription cannot be activated from ${subscription.status} status.`,
-        );
-      }
-
-      if (subscription.replacesSubscriptionId) {
-        await subscriptionRepository.update(
-          {
-            id: subscription.replacesSubscriptionId,
-            tenantId: latestPayment.tenantId,
-            status: SubscriptionStatus.ACTIVE,
-          },
-          {
-            status: SubscriptionStatus.EXPIRED,
-            endDate: new Date(),
-          },
-          { transaction },
-        );
-      }
-
-      await subscriptionRepository.update(
-        {
-          id: subscription.id,
-          tenantId: latestPayment.tenantId,
-          status: SubscriptionStatus.PENDING,
-        },
-        {
-          status: SubscriptionStatus.ACTIVE,
-        },
-        { transaction },
-      );
-    });
+    await billingReconciliationService.enqueueActivateSubscription(
+      payment.tenantId,
+      payment.id,
+      payment.subscriptionId,
+      "MANUAL_VERIFY",
+    );
 
     return response;
   }
