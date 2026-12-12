@@ -321,9 +321,24 @@ export const API_ENDPOINTS = {
     RETRY_SUBSCRIPTION_ACTIVATION: (subscriptionId: string) =>
       `/system-monitoring/billing/subscriptions/${encodeURIComponent(subscriptionId)}/retry-activation`,
 
+    // Billing overview and operational lists
+    BILLING_OVERVIEW: "/system-monitoring/billing/overview",
+    BILLING_PAYMENTS: "/system-monitoring/billing/payments",
+    BILLING_PAYMENT_DETAILS: (paymentId: string) =>
+      `/system-monitoring/billing/payments/${encodeURIComponent(paymentId)}`,
+    BILLING_SUBSCRIPTIONS: "/system-monitoring/billing/subscriptions",
+    BILLING_SUBSCRIPTION_DIAGNOSTICS: (subscriptionId: string) =>
+      `/system-monitoring/billing/subscriptions/${encodeURIComponent(subscriptionId)}/diagnostics`,
+    BILLING_TENANT_MODULE_ACCESS: (tenantId: string) =>
+      `/system-monitoring/billing/tenants/${encodeURIComponent(tenantId)}/module-access`,
+    RECHECK_TENANT_MODULE_ACCESS: (tenantId: string) =>
+      `/system-monitoring/billing/tenants/${encodeURIComponent(tenantId)}/module-access/recheck`,
+
     DIAGNOSE_TENANT_MODULE_ACCESS:
       "/system-monitoring/billing/tenants/module-access/diagnose",
 
+    BILLING_RECONCILIATION_JOBS:
+      "/system-monitoring/billing/reconciliation-jobs",
     BILLING_RECONCILIATION_JOB_DETAILS: (jobId: string) =>
       `/system-monitoring/billing/reconciliation-jobs/${encodeURIComponent(jobId)}`,
 
