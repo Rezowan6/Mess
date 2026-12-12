@@ -7,58 +7,92 @@ const WORKER_NAME = "billing-reconciliation";
 const LEASE_MS = 30000;
 
 let isRunning = false;
+let activeCycle: Promise<void> | null = null;
+let pollTimer: NodeJS.Timeout | null = null;
 
-export const startBillingReconciliationWorker = async (): Promise<void> => {
-  if (isRunning) return;
-  isRunning = true;
-  logger.info(`Starting ${WORKER_NAME} worker...`);
+const scheduleNextCycle = (delayMs: number): void => {
+  if (!isRunning) return;
+
+  if (pollTimer) clearTimeout(pollTimer);
+
+  pollTimer = setTimeout(() => {
+    pollTimer = null;
+    startCycle();
+  }, delayMs);
+  pollTimer.unref();
+};
+
+const runCycle = async (): Promise<void> => {
+  if (!isRunning) return;
 
   const workerId = `${WORKER_NAME}-${process.pid}`;
 
-  const run = async () => {
-    if (!isRunning) return;
-    try {
-      const job = await billingReconciliationJobRepository.findNextPendingJob(
-        workerId,
-        LEASE_MS,
-      );
-      if (!job) {
-        setTimeout(run, 2000);
-        return;
-      }
+  try {
+    const job = await billingReconciliationJobRepository.findNextPendingJob(
+      workerId,
+      LEASE_MS,
+    );
 
-      logger.info(
-        `Processing reconciliation job ${job.id} (${job.operationType})`,
-      );
-
-      if (
-        job.operationType === ReconciliationOperationType.PROCESS_GATEWAY_EVENT
-      ) {
-        await billingReconciliationService.processGatewayEvent(job.id);
-      } else if (
-        job.operationType ===
-        ReconciliationOperationType.ACTIVATE_VERIFIED_SUBSCRIPTION
-      ) {
-        await billingReconciliationService.activateVerifiedSubscription(job.id);
-      } else {
-        await billingReconciliationJobRepository.markFailed(
-          job.id,
-          `Unsupported operation type: ${job.operationType}`,
-          new Date(Date.now() + 60000),
-        );
-      }
-
-      setTimeout(run, 100);
-    } catch (error) {
-      logger.error({ error }, `${WORKER_NAME} worker error`);
-      setTimeout(run, 5000);
+    if (!job) {
+      scheduleNextCycle(2000);
+      return;
     }
-  };
 
-  void run();
+    logger.info(
+      `Processing reconciliation job ${job.id} (${job.operationType})`,
+    );
+
+    if (
+      job.operationType === ReconciliationOperationType.PROCESS_GATEWAY_EVENT
+    ) {
+      await billingReconciliationService.processGatewayEvent(job.id);
+    } else if (
+      job.operationType ===
+      ReconciliationOperationType.ACTIVATE_VERIFIED_SUBSCRIPTION
+    ) {
+      await billingReconciliationService.activateVerifiedSubscription(job.id);
+    } else {
+      await billingReconciliationJobRepository.markFailed(
+        job.id,
+        `Unsupported operation type: ${job.operationType}`,
+        new Date(Date.now() + 60000),
+      );
+    }
+
+    scheduleNextCycle(100);
+  } catch (error) {
+    logger.error({ error }, `${WORKER_NAME} worker error`);
+    scheduleNextCycle(5000);
+  }
+};
+
+function startCycle(): void {
+  if (!isRunning || activeCycle) return;
+
+  activeCycle = runCycle().finally(() => {
+    activeCycle = null;
+  });
+}
+
+export const startBillingReconciliationWorker = async (): Promise<void> => {
+  if (isRunning) return;
+
+  isRunning = true;
+  logger.info(`Starting ${WORKER_NAME} worker...`);
+  startCycle();
 };
 
 export const stopBillingReconciliationWorker = async (): Promise<void> => {
   isRunning = false;
-  logger.info(`Stopping ${WORKER_NAME} worker...`);
+
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+
+  if (activeCycle) {
+    await activeCycle;
+  }
+
+  logger.info(`Stopped ${WORKER_NAME} worker.`);
 };
