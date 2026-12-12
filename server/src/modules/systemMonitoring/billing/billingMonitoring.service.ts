@@ -17,6 +17,7 @@ import { Subscription } from "@/modules/subscription/subscription.model.js";
 import { Plan } from "@/modules/plan/plan.model.js";
 import { Tenant } from "@/modules/tenant/tenant.model.js";
 import { BillingReconciliationJob } from "@/modules/payment/reconciliation/billingReconciliationJob.model.js";
+import { MonitoringAlert } from "@/modules/systemMonitoring/alerts/monitoringAlert.model.js";
 import type { BillingListQuery } from "./billingMonitoring.validation.js";
 
 export class BillingMonitoringService {
@@ -36,6 +37,84 @@ export class BillingMonitoringService {
       attributes: ["id", "name"],
     });
     return new Map(tenants.map((tenant) => [tenant.id, tenant.name]));
+  }
+
+
+  async overview() {
+    const billingAlertTypes = [
+      "gateway_verification_failed",
+      "gateway_callback_processing_failed",
+      "payment_subscription_mismatch",
+      "subscription_activation_failed",
+      "subscription_expiry_not_processed",
+      "module_entitlement_mismatch",
+      "payment_transaction_mismatch",
+    ] as const;
+
+    const [
+      totalTenantsWithBilling,
+      pendingPayments,
+      processingPayments,
+      successPayments,
+      failedPayments,
+      gatewayVerificationFailures,
+      failedWebhookEvents,
+      paymentSubscriptionMismatches,
+      pendingSubscriptions,
+      activationFailures,
+      expiredSubscriptions,
+      moduleEntitlementMismatches,
+      reconciliationJobsPendingOrFailed,
+    ] = await Promise.all([
+      Subscription.count({ distinct: true, col: "tenantId" }),
+      Payment.count({ where: { status: PaymentStatus.PENDING } }),
+      Payment.count({ where: { status: PaymentStatus.PROCESSING } }),
+      Payment.count({ where: { status: PaymentStatus.SUCCESS } }),
+      Payment.count({ where: { status: PaymentStatus.FAILED } }),
+      MonitoringAlert.count({
+        where: { alertType: "gateway_verification_failed", state: { [Op.ne]: "resolved" } },
+      }),
+      MonitoringAlert.count({
+        where: { alertType: "gateway_callback_processing_failed", state: { [Op.ne]: "resolved" } },
+      }),
+      MonitoringAlert.count({
+        where: { alertType: "payment_subscription_mismatch", state: { [Op.ne]: "resolved" } },
+      }),
+      Subscription.count({ where: { status: SubscriptionStatus.PENDING } }),
+      MonitoringAlert.count({
+        where: { alertType: "subscription_activation_failed", state: { [Op.ne]: "resolved" } },
+      }),
+      Subscription.count({ where: { status: SubscriptionStatus.EXPIRED } }),
+      MonitoringAlert.count({
+        where: { alertType: "module_entitlement_mismatch", state: { [Op.ne]: "resolved" } },
+      }),
+      BillingReconciliationJob.count({
+        where: {
+          status: {
+            [Op.in]: [
+              ReconciliationJobStatus.PENDING,
+              ReconciliationJobStatus.FAILED,
+              ReconciliationJobStatus.RETRYING,
+            ],
+          },
+        },
+      }),
+    ]);
+
+    return {
+      totalTenantsWithBilling,
+      pendingPayments,
+      processingPayments,
+      successPayments,
+      failedPayments,
+      gatewayVerificationFailures,
+      failedWebhookEvents,
+      paymentSubscriptionMismatches,
+      activationPendingOrFailed: pendingSubscriptions + activationFailures,
+      expiredSubscriptions,
+      moduleEntitlementMismatches,
+      reconciliationJobsPendingOrFailed,
+    };
   }
 
   async listPayments(query: BillingListQuery) {
