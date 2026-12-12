@@ -5,6 +5,7 @@ export const MONITORING_WORKER_TYPES = [
   "outbox",
   "scheduler",
   "cleanup",
+  "reconciliation",
 ] as const;
 
 export const MONITORING_PROCESS_ROLES = ["all", "api", "worker"] as const;
