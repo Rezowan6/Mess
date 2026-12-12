@@ -2,6 +2,9 @@ import { ROLES } from "@/shared/constants/roles";
 import { ROUTES } from "@/shared/constants/routes";
 import { RoleGuard } from "@/shared/guards/role.guard";
 
+import { MonitoringAlertsPage } from "../pages/MonitoringAlertsPage";
+import { MonitoringJobsPage } from "../pages/MonitoringJobsPage";
+import { MonitoringWorkersPage } from "../pages/MonitoringWorkersPage";
 import { SystemMonitoringPage } from "../pages/SystemMonitoringPage";
 
 export const systemMonitoringRoutes = {
@@ -11,6 +14,18 @@ export const systemMonitoringRoutes = {
     {
       index: true,
       element: <SystemMonitoringPage />,
+    },
+    {
+      path: "workers",
+      element: <MonitoringWorkersPage />,
+    },
+    {
+      path: "jobs",
+      element: <MonitoringJobsPage />,
+    },
+    {
+      path: "alerts",
+      element: <MonitoringAlertsPage />,
     },
   ],
 };
