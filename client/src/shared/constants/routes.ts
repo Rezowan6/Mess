@@ -60,4 +60,7 @@ export const ROUTES = {
   MODULE_ACCESS: "/module-access",
 
   SYSTEM_MONITORING: "/system-monitoring",
+  SYSTEM_MONITORING_WORKERS: "/system-monitoring/workers",
+  SYSTEM_MONITORING_JOBS: "/system-monitoring/jobs",
+  SYSTEM_MONITORING_ALERTS: "/system-monitoring/alerts",
 } as const;
