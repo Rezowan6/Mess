@@ -6,6 +6,7 @@ const router = Router();
 const controller = new BillingMonitoringController();
 
 // All routes are strictly protected by systemOwnerAccess
+router.get("/overview", systemOwnerAccess, controller.getOverview);
 router.get("/payments", systemOwnerAccess, controller.listPayments);
 router.get("/subscriptions", systemOwnerAccess, controller.listSubscriptions);
 router.get("/reconciliation-jobs", systemOwnerAccess, controller.listReconciliationJobs);
