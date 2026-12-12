@@ -9,7 +9,8 @@ import {
   recheckModuleAccessSchema,
   jobIdParamSchema,
   paymentIdParamSchema,
-  subscriptionIdParamSchema,\n  billingListQuerySchema,
+  subscriptionIdParamSchema,
+  billingListQuerySchema,
 } from "./billingMonitoring.validation.js";
 
 export class BillingMonitoringController {
