@@ -28,7 +28,11 @@ router.get(
   validate({ params: notificationMonitoringSourceEventParamSchema }),
   notificationMonitoringController.getNotification,
 );
-router.get("/tenants", notificationMonitoringController.getOverview);
+router.get(
+  "/tenants",
+  validate({ query: notificationMonitoringListQuerySchema }),
+  notificationMonitoringController.getTenantSummaries,
+);
 router.get(
   "/tenants/:tenantId",
   validate({ params: notificationMonitoringTenantParamSchema }),

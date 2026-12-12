@@ -12,7 +12,10 @@ import {
 class NotificationMonitoringController {
   getOverview = asyncHandler(async (req: Request, res: Response) => {
     const query = notificationMonitoringListQuerySchema.parse(req.query);
-    const data = notificationMonitoringService.getOverview(req.user.id, query);
+    const data = await notificationMonitoringService.getOverview(
+      req.user.id,
+      query,
+    );
     return sendResponse(res, {
       statusCode: 200,
       message: "Notification monitoring overview retrieved successfully.",
@@ -22,7 +25,7 @@ class NotificationMonitoringController {
 
   getNotifications = asyncHandler(async (req: Request, res: Response) => {
     const query = notificationMonitoringListQuerySchema.parse(req.query);
-    const data = notificationMonitoringService.getNotifications(
+    const data = await notificationMonitoringService.getNotifications(
       req.user.id,
       query,
     );
@@ -37,7 +40,7 @@ class NotificationMonitoringController {
     const identifier = notificationMonitoringSourceEventParamSchema.parse(
       req.params,
     );
-    const data = notificationMonitoringService.getNotification(
+    const data = await notificationMonitoringService.getNotification(
       req.user.id,
       identifier,
     );
@@ -48,11 +51,24 @@ class NotificationMonitoringController {
     });
   });
 
+  getTenantSummaries = asyncHandler(async (req: Request, res: Response) => {
+    const query = notificationMonitoringListQuerySchema.parse(req.query);
+    const data = await notificationMonitoringService.getTenantSummaries(
+      req.user.id,
+      query,
+    );
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Tenant notification summaries retrieved successfully.",
+      data,
+    });
+  });
+
   getTenantSummary = asyncHandler(async (req: Request, res: Response) => {
     const { tenantId } = notificationMonitoringTenantParamSchema.parse(
       req.params,
     );
-    const data = notificationMonitoringService.getTenantSummary(
+    const data = await notificationMonitoringService.getTenantSummary(
       req.user.id,
       tenantId,
     );
@@ -65,7 +81,7 @@ class NotificationMonitoringController {
 
   getMemberHistory = asyncHandler(async (req: Request, res: Response) => {
     const { userId } = notificationMonitoringUserParamSchema.parse(req.params);
-    const data = notificationMonitoringService.getMemberHistory(
+    const data = await notificationMonitoringService.getMemberHistory(
       req.user.id,
       userId,
     );
