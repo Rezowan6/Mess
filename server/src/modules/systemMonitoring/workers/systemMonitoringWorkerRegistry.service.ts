@@ -60,8 +60,13 @@ export const workerRegistry = {
         workerName,
       );
       const now = new Date();
-      if (!existing) {
-        await systemMonitoringWorkerRepository.create({
+
+      const [worker, created] = await SystemMonitoringWorker.findOrCreate({
+        where: {
+          instanceId,
+          workerName,
+        },
+        defaults: {
           id: randomUUID(),
           instanceId,
           workerName,
@@ -71,17 +76,19 @@ export const workerRegistry = {
           processId: process.pid,
           status: "online",
           lastHeartbeatAt: now,
-        });
-        return;
-      }
-      await existing.update({
-        workerType,
-        processRole: env.PROCESS_ROLE,
-        hostName: os.hostname(),
-        processId: process.pid,
-        status: "online",
-        lastHeartbeatAt: now,
+        },
       });
+
+      if (!created) {
+        await worker.update({
+          workerType,
+          processRole: env.PROCESS_ROLE,
+          hostName: os.hostname(),
+          processId: process.pid,
+          status: "online",
+          lastHeartbeatAt: now,
+        });
+      }
     });
   },
 
