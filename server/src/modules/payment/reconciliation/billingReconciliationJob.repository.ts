@@ -1,4 +1,4 @@
-import { Op, Transaction } from "sequelize";
+import { Op } from "sequelize";
 import { BaseRepository } from "@/common/repo/base.repository.js";
 import { BillingReconciliationJob } from "./billingReconciliationJob.model.js";
 import { ReconciliationJobStatus } from "./billingReconciliationJob.interface.js";
@@ -16,18 +16,45 @@ class BillingReconciliationJobRepository extends BaseRepository<BillingReconcili
     const now = new Date();
     const leaseExpires = new Date(now.getTime() + leaseMs);
 
-    return sequelize.transaction(async (t) => {
+    return sequelize.transaction(async (transaction) => {
       const job = await BillingReconciliationJob.findOne({
         where: {
-          status: ReconciliationJobStatus.PENDING,
-          availableAt: { [Op.lte]: now },
+          [Op.or]: [
+            {
+              status: {
+                [Op.in]: [
+                  ReconciliationJobStatus.PENDING,
+                  ReconciliationJobStatus.RETRYING,
+                ],
+              },
+              availableAt: { [Op.lte]: now },
+            },
+            {
+              status: ReconciliationJobStatus.PROCESSING,
+              leaseExpiresAt: { [Op.lte]: now },
+            },
+          ],
         },
         order: [["availableAt", "ASC"]],
-        lock: t.LOCK.UPDATE,
-        transaction: t,
+        lock: transaction.LOCK.UPDATE,
+        skipLocked: true,
+        transaction,
       });
 
       if (!job) return null;
+
+      if (job.attempts >= job.maxAttempts) {
+        await job.update(
+          {
+            status: ReconciliationJobStatus.FAILED,
+            lockedBy: null,
+            lockedAt: null,
+            leaseExpiresAt: null,
+          },
+          { transaction },
+        );
+        return null;
+      }
 
       await job.update(
         {
@@ -38,7 +65,7 @@ class BillingReconciliationJobRepository extends BaseRepository<BillingReconcili
           lastHeartbeatAt: now,
           attempts: job.attempts + 1,
         },
-        { transaction: t },
+        { transaction },
       );
 
       return job;
@@ -47,11 +74,14 @@ class BillingReconciliationJobRepository extends BaseRepository<BillingReconcili
 
   async markCompleted(id: number, resultSummary: string): Promise<void> {
     await this.update(
-      { id },
+      { id, status: ReconciliationJobStatus.PROCESSING },
       {
         status: ReconciliationJobStatus.COMPLETED,
         resultSummary,
+        lockedBy: null,
+        lockedAt: null,
         leaseExpiresAt: null,
+        lastError: null,
       },
     );
   }
@@ -61,12 +91,21 @@ class BillingReconciliationJobRepository extends BaseRepository<BillingReconcili
     error: string,
     nextAvailableAt: Date,
   ): Promise<void> {
+    const job = await this.findById(id);
+    if (!job || job.status !== ReconciliationJobStatus.PROCESSING) return;
+
+    const hasAttemptsRemaining = job.attempts < job.maxAttempts;
+
     await this.update(
-      { id },
+      { id, status: ReconciliationJobStatus.PROCESSING },
       {
-        status: ReconciliationJobStatus.FAILED,
+        status: hasAttemptsRemaining
+          ? ReconciliationJobStatus.RETRYING
+          : ReconciliationJobStatus.FAILED,
         lastError: error,
         availableAt: nextAvailableAt,
+        lockedBy: null,
+        lockedAt: null,
         leaseExpiresAt: null,
       },
     );
@@ -78,5 +117,6 @@ class BillingReconciliationJobRepository extends BaseRepository<BillingReconcili
     return this.findOne({ idempotencyKey: key });
   }
 }
+
 export const billingReconciliationJobRepository =
   new BillingReconciliationJobRepository();
