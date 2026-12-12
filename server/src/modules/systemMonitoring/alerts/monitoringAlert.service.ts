@@ -1,11 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { Op } from "sequelize";
+import { Op, literal } from "sequelize";
 import { env } from "@/configs/env.js";
 import { logger } from "@/utils/logger.js";
 import { jobMonitorService } from "../jobs/jobMonitor.service.js";
 import { SystemMonitoringWorker } from "../workers/systemMonitoringWorker.model.js";
 import { MonitoringAlert } from "./monitoringAlert.model.js";
 import type { AlertType } from "./monitoringAlert.model.js";
+
+import { Payment } from "@/modules/payment/payment.model.js";
+import { PaymentStatus } from "@/modules/payment/payment.interface.js";
+import { Subscription } from "@/modules/subscription/subscription.model.js";
+import { SubscriptionStatus } from "@/modules/subscription/subscription.interface.js";
+import { BillingReconciliationJob } from "@/modules/payment/reconciliation/billingReconciliationJob.model.js";
+import { ReconciliationJobStatus } from "@/modules/payment/reconciliation/billingReconciliationJob.interface.js";
 
 const openOrTouch = async (input: {
   alertKey: string;
@@ -75,6 +82,9 @@ const resolveMissing = async (
 export const monitoringAlertService = {
   async scan() {
     const activeOffline = new Set<string>();
+    // --- BILLING INCIDENT SCANNING ---
+    const billingAlertsActive = new Set<string>();
+
     const workers = await SystemMonitoringWorker.findAll({ limit: 500 });
     const now = Date.now();
     for (const worker of workers) {
@@ -135,6 +145,48 @@ export const monitoringAlertService = {
         });
       }
     }
+
+    // 1. Stuck Pending Payments (> 2 hours)
+    const stuckPending = await Payment.findAll({
+      where: {
+        status: PaymentStatus.PENDING,
+        createdAt: { [Op.lt]: new Date(Date.now() - 2 * 60 * 60 * 1000) },
+      },
+      limit: 50,
+    });
+    for (const p of stuckPending) {
+      const key = `billing:payment:${p.id}:pending_stuck`;
+      billingAlertsActive.add(key);
+      await openOrTouch({
+        alertKey: key,
+        alertType: "payment_pending_stuck",
+        source: "payment",
+        message: `Payment ${p.id} stuck in PENDING`,
+      });
+    }
+
+    // 2. Failed Reconciliation Jobs needing review
+    const failedJobs = await BillingReconciliationJob.findAll({
+      where: {
+        status: ReconciliationJobStatus.FAILED,
+        attempts: { [Op.gte]: 3 },
+      },
+      limit: 50,
+    });
+    for (const j of failedJobs) {
+      const key = `billing:job:${j.id}:failed`;
+      billingAlertsActive.add(key);
+      await openOrTouch({
+        alertKey: key,
+        alertType: "repeated_job_failure",
+        source: "reconciliation",
+        message: `Reconciliation job ${j.id} failed ${j.attempts} times`,
+      });
+    }
+
+    await resolveMissing("billing:", billingAlertsActive);
+    // --- END BILLING INCIDENT SCANNING ---
+
     await resolveMissing("stuck:", activeBacklog);
     await resolveMissing("backlog:", activeBacklog);
     await resolveMissing("failed:", activeBacklog);

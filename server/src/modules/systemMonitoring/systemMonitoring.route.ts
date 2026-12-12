@@ -8,8 +8,11 @@ import {
   monitoringJobParamSchema,
   monitoringListQuerySchema,
 } from "./systemMonitoring.validation.js";
+import { billingMonitoringRouter } from "./billing/billingMonitoring.route.js";
 
 const router = express.Router();
+
+router.use("/billing", billingMonitoringRouter);
 
 router.get(
   "/overview",
