@@ -26,3 +26,23 @@ export const paymentIdParamSchema = z.object({
 export const subscriptionIdParamSchema = z.object({
   subscriptionId: z.string().regex(/^\d+$/).transform(Number),
 });
+
+
+const booleanQuery = z.preprocess((value) => {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return value;
+}, z.boolean().optional());
+
+export const billingListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  tenantId: z.string().regex(/^\\d+$/).optional(),
+  status: z.string().trim().min(1).optional(),
+  gateway: z.string().trim().min(1).optional(),
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
+  needsAttention: booleanQuery,
+});
+
+export type BillingListQuery = z.infer<typeof billingListQuerySchema>;
