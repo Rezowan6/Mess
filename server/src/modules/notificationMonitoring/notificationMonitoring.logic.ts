@@ -258,3 +258,9 @@ export const mergeAndPage = <
     total: sorted.length,
   };
 };
+
+export const retryBatchItemKey = (item: {
+  source: string;
+  sourceEventId: string;
+  stage: string;
+}) => `${item.source}:${item.sourceEventId}:${item.stage}`;

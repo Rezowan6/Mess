@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { systemOwnerAccess } from "@/helpers/permission.js";
 import { validate } from "@/middlewares/validate.middleware.js";
+import { createNotificationMonitoringBatchRateLimiter } from "@/middlewares/rateLimit.middleware.js";
 import { notificationMonitoringController } from "./notificationMonitoring.controller.js";
 import {
   notificationMonitoringListQuerySchema,
@@ -8,6 +9,7 @@ import {
   notificationMonitoringTenantParamSchema,
   notificationMonitoringUserParamSchema,
   notificationMonitoringStageParamSchema,
+  notificationMonitoringRetryBatchSchema,
 } from "./notificationMonitoring.validation.js";
 
 const router = Router();
@@ -43,6 +45,12 @@ router.post(
   "/notifications/:source/:sourceEventId/stages/:stage/retry",
   validate({ params: notificationMonitoringStageParamSchema }),
   notificationMonitoringController.retryStage,
+);
+router.post(
+  "/retry-batch",
+  createNotificationMonitoringBatchRateLimiter(),
+  validate({ body: notificationMonitoringRetryBatchSchema }),
+  notificationMonitoringController.retryBatch,
 );
 router.get(
   "/members/:userId",

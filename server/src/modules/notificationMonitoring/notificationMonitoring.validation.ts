@@ -67,6 +67,13 @@ export const notificationMonitoringListQuerySchema = z
     endDate: dateQuery,
   })
   .superRefine((value, ctx) => {
+    if ((value.page - 1) * value.limit >= 1_000) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["page"],
+        message: "Page is beyond the bounded monitoring window.",
+      });
+    }
     if (value.startDate && value.endDate && value.startDate > value.endDate) {
       ctx.addIssue({
         code: "custom",
@@ -117,6 +124,52 @@ export const notificationMonitoringStageParamSchema =
         });
       }
     });
+
+const retryBatchItemSchema = z.strictObject({
+  source: z.enum([
+    NotificationMonitoringSource.GENERAL,
+    NotificationMonitoringSource.MEAL,
+  ]),
+  sourceEventId,
+  stage: z.enum([
+    GeneralNotificationMonitoringStage.FANOUT,
+    GeneralNotificationMonitoringStage.PERSISTENCE,
+    GeneralNotificationMonitoringStage.REALTIME,
+    GeneralNotificationMonitoringStage.PUSH,
+  ]),
+});
+
+export const notificationMonitoringRetryBatchSchema = z
+  .strictObject({
+    items: z.array(retryBatchItemSchema).min(1).max(20),
+  })
+  .superRefine((value, ctx) => {
+    const seen = new Set<string>();
+    value.items.forEach((item, index) => {
+      const key = `${item.source}:${item.sourceEventId}:${item.stage}`;
+      if (seen.has(key))
+        ctx.addIssue({
+          code: "custom",
+          path: ["items", index],
+          message: "Duplicate retry item.",
+        });
+      seen.add(key);
+      if (
+        item.source === NotificationMonitoringSource.MEAL &&
+        item.stage === "fanout"
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["items", index, "stage"],
+          message: "Meal notifications do not have a fanout stage.",
+        });
+      }
+    });
+  });
+
+export type NotificationMonitoringRetryBatch = z.infer<
+  typeof notificationMonitoringRetryBatchSchema
+>;
 
 export const notificationMonitoringTenantParamSchema = z.strictObject({
   tenantId: positiveId,

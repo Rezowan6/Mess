@@ -8,6 +8,7 @@ import {
   notificationMonitoringTenantParamSchema,
   notificationMonitoringUserParamSchema,
   notificationMonitoringStageParamSchema,
+  notificationMonitoringRetryBatchSchema,
 } from "./notificationMonitoring.validation.js";
 
 class NotificationMonitoringController {
@@ -72,6 +73,7 @@ class NotificationMonitoringController {
     const data = await notificationMonitoringService.getTenantSummary(
       req.user.id,
       tenantId,
+      notificationMonitoringListQuerySchema.parse(req.query),
     );
     return sendResponse(res, {
       statusCode: 200,
@@ -100,11 +102,30 @@ class NotificationMonitoringController {
     });
   });
 
+  retryBatch = asyncHandler(async (req: Request, res: Response) => {
+    const body = notificationMonitoringRetryBatchSchema.parse(req.body);
+    const data = await notificationMonitoringService.retryBatch(
+      req.user.id,
+      body.items,
+      {
+        requestId: req.get("x-request-id") ?? null,
+        ipAddress: req.ip ?? null,
+        userAgent: req.get("user-agent") ?? null,
+      },
+    );
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Notification retry batch processed.",
+      data,
+    });
+  });
+
   getMemberHistory = asyncHandler(async (req: Request, res: Response) => {
     const { userId } = notificationMonitoringUserParamSchema.parse(req.params);
     const data = await notificationMonitoringService.getMemberHistory(
       req.user.id,
       userId,
+      notificationMonitoringListQuerySchema.parse(req.query),
     );
     return sendResponse(res, {
       statusCode: 200,

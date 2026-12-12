@@ -43,9 +43,7 @@ interface RateLimitConfig {
 const standardHeaders = true;
 const legacyHeaders = false;
 
-function buildStore(
-  id: string,
-): RateLimitOptions["store"] | undefined {
+function buildStore(id: string): RateLimitOptions["store"] | undefined {
   if (!redisClient) return undefined;
 
   return new RedisStore({
@@ -99,7 +97,8 @@ export const createLoginAccountRateLimiter = () =>
     windowMs: 60 * 60 * 1000,
     max: 20,
     skipSuccessful: true,
-    message: "Too many login attempts for this account. Please try again later.",
+    message:
+      "Too many login attempts for this account. Please try again later.",
     skip: (req) =>
       typeof req.body?.email !== "string" || !req.body.email.trim(),
     keyGenerator: (req) => {
@@ -150,6 +149,14 @@ export const createGlobalApiRateLimiter = () =>
     windowMs: 60 * 1000, // 1 minute
     max: 300,
     message: "Too many requests from this IP. Please slow down.",
+  });
+
+export const createNotificationMonitoringBatchRateLimiter = () =>
+  createLimiter({
+    id: "notification-monitoring-batch",
+    windowMs: 60 * 1000,
+    max: 10,
+    message: "Too many notification recovery batches. Please try again later.",
   });
 
 /**

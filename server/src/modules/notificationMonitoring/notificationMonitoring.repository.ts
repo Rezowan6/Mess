@@ -79,6 +79,58 @@ export interface MonitoringCounts {
 }
 
 class NotificationMonitoringRepository {
+  async findTenantSummaries(query: NotificationMonitoringQuery) {
+    const [general, meal] = await Promise.all([
+      query.source === "meal"
+        ? []
+        : NotificationOutbox.findAll({
+            attributes: [
+              "tenantId",
+              [fn("COUNT", literal("id")), "sourceEvents"],
+            ],
+            where: dateWhere(query),
+            group: ["tenantId"],
+            order: [["tenantId", "ASC"]],
+            raw: true,
+          }),
+      query.source === "general"
+        ? []
+        : MealRequestNotificationOutbox.findAll({
+            attributes: [
+              "tenantId",
+              [fn("COUNT", literal("id")), "sourceEvents"],
+            ],
+            where: dateWhere(query),
+            group: ["tenantId"],
+            order: [["tenantId", "ASC"]],
+            raw: true,
+          }),
+    ]);
+    const grouped = new Map<
+      number,
+      { tenantId: number; general: number; meal: number }
+    >();
+    for (const row of general as any[]) {
+      const tenantId = Number(row.tenantId);
+      grouped.set(tenantId, {
+        tenantId,
+        general: Number(row.sourceEvents),
+        meal: 0,
+      });
+    }
+    for (const row of meal as any[]) {
+      const tenantId = Number(row.tenantId);
+      const current = grouped.get(tenantId) ?? {
+        tenantId,
+        general: 0,
+        meal: 0,
+      };
+      current.meal = Number(row.sourceEvents);
+      grouped.set(tenantId, current);
+    }
+    return [...grouped.values()].sort((a, b) => a.tenantId - b.tenantId);
+  }
+
   async findGeneralCandidates(
     query: NotificationMonitoringQuery,
     limit = query.limit * query.page,

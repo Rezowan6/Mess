@@ -21,6 +21,7 @@ import {
   type NotificationMonitoringSourceIdentifier,
   type NotificationMonitoringStage,
 } from "./notificationMonitoring.interface.js";
+import type { NotificationMonitoringRetryBatch } from "./notificationMonitoring.validation.js";
 
 const mapGeneral = (row: any): NotificationMonitoringRecord => {
   const stages = {
@@ -249,29 +250,89 @@ class NotificationMonitoringService {
     }
     return mapped;
   }
-  async getTenantSummary(actorId: number, tenantId: number) {
-    return this.getNotifications(actorId, {
-      source: "all",
-      tenantId,
-      page: 1,
-      limit: 20,
-      sortOrder: "DESC",
-    });
+  async getTenantSummary(
+    actorId: number,
+    tenantId: number,
+    query: NotificationMonitoringQuery,
+  ) {
+    return this.getNotifications(actorId, { ...query, tenantId });
   }
   async getTenantSummaries(
     _actorId: number,
     query: NotificationMonitoringQuery,
   ) {
-    return this.getOverview(_actorId, query);
+    const rows =
+      await notificationMonitoringRepository.findTenantSummaries(query);
+    const start = (query.page - 1) * query.limit;
+    const total = rows.length;
+    return {
+      rows: rows.slice(start, start + query.limit),
+      pagination: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.ceil(total / query.limit),
+      },
+    };
   }
-  async getMemberHistory(actorId: number, userId: number) {
-    return this.getNotifications(actorId, {
-      source: "all",
-      userId,
-      page: 1,
-      limit: 20,
-      sortOrder: "DESC",
-    });
+  async getMemberHistory(
+    actorId: number,
+    userId: number,
+    query: NotificationMonitoringQuery,
+  ) {
+    return this.getNotifications(actorId, { ...query, userId });
+  }
+
+  async retryBatch(
+    actorId: number,
+    items: NotificationMonitoringRetryBatch["items"],
+    metadata: {
+      requestId: string | null;
+      ipAddress: string | null;
+      userAgent: string | null;
+    },
+  ) {
+    const results = [];
+    for (const item of items) {
+      try {
+        const result = await this.retryStage(
+          actorId,
+          { source: item.source, sourceEventId: item.sourceEventId },
+          item.stage,
+          metadata,
+        );
+        results.push({
+          ...item,
+          result: "accepted",
+          reason: null,
+          auditReference: result.auditReference,
+          status: result.status,
+        });
+      } catch (error) {
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : "Retry could not be processed.";
+        const reason =
+          message.match(/Retry rejected: ([a-z_]+)\./)?.[1] ??
+          (error instanceof ApiError && error.statusCode === 404
+            ? "source_record_not_found"
+            : "retry_failed");
+        results.push({
+          ...item,
+          result: reason === "already_queued" ? "alreadyQueued" : "rejected",
+          reason,
+        });
+      }
+    }
+    return {
+      accepted: results.filter((item) => item.result === "accepted").length,
+      rejected: results.filter((item) => item.result === "rejected").length,
+      alreadyQueued: results.filter((item) => item.result === "alreadyQueued")
+        .length,
+      items: results,
+      requestMetadata: { requestId: metadata.requestId },
+    };
   }
   async retryStage(
     actorId: number,
@@ -426,7 +487,7 @@ class NotificationMonitoringService {
         },
         { transaction },
       );
-      await auditLogService.createAuditLog(
+      const audit = await auditLogService.createAuditLog(
         {
           tenantId: row.tenantId,
           actorId,
@@ -446,6 +507,7 @@ class NotificationMonitoringService {
         stage,
         status: "pending",
         attempts: state.attempts,
+        auditReference: String(audit.id),
       };
     });
   }

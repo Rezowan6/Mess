@@ -7,6 +7,7 @@ import {
 import {
   notificationMonitoringListQuerySchema,
   notificationMonitoringSourceEventParamSchema,
+  notificationMonitoringRetryBatchSchema,
 } from "../src/modules/notificationMonitoring/notificationMonitoring.validation.js";
 
 test("source stage sets remain independent", () => {
@@ -64,4 +65,56 @@ test("monitoring list validation provides bounded defaults", () => {
   assert.equal(result.page, 1);
   assert.equal(result.limit, 20);
   assert.equal(result.sortOrder, "DESC");
+});
+
+test("batch retry validation is strict, bounded, source-aware, and deterministic", () => {
+  const item = {
+    source: "general",
+    sourceEventId: "42",
+    stage: "push",
+  } as const;
+  assert.equal(
+    notificationMonitoringRetryBatchSchema.safeParse({ items: [item, item] })
+      .success,
+    false,
+  );
+  assert.equal(
+    notificationMonitoringRetryBatchSchema.safeParse({
+      items: [{ ...item, extra: true }],
+    }).success,
+    false,
+  );
+  assert.equal(
+    notificationMonitoringRetryBatchSchema.safeParse({
+      items: [{ source: "meal", sourceEventId: "42", stage: "fanout" }],
+    }).success,
+    false,
+  );
+  assert.equal(
+    notificationMonitoringRetryBatchSchema.safeParse({
+      items: Array.from({ length: 21 }, (_, index) => ({
+        source: "general",
+        sourceEventId: String(index + 1),
+        stage: "push",
+      })),
+    }).success,
+    false,
+  );
+  assert.equal(
+    notificationMonitoringRetryBatchSchema.safeParse({ items: [item] }).success,
+    true,
+  );
+});
+
+test("global monitoring pages are bounded before candidate-cap ambiguity", () => {
+  assert.equal(
+    notificationMonitoringListQuerySchema.safeParse({ page: 50, limit: 20 })
+      .success,
+    true,
+  );
+  assert.equal(
+    notificationMonitoringListQuerySchema.safeParse({ page: 51, limit: 20 })
+      .success,
+    false,
+  );
 });
