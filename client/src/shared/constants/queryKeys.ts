@@ -22,6 +22,7 @@ import { settlements } from "@/modules/settlement/query/settlement.querykey";
 import { soldProducts } from "@/modules/sold-product/query/soldProduct.querykey";
 import { tenants } from "@/modules/user-management/query/user.querykey";
 import { systemMonitoring } from "@/modules/system-monitoring/query/systemMonitoring.querykey";
+import { notificationMonitoring } from "@/modules/notification-monitoring/query/notificationMonitoring.querykey";
 
 export const queryKeys = {
   // ============================================================
@@ -313,4 +314,6 @@ export const queryKeys = {
   // Global System Owner scope. No tenant or meal session.
   // ============================================================
   systemMonitoring,
+
+  notificationMonitoring,
 };
