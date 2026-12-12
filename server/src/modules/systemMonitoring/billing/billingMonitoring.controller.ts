@@ -9,10 +9,43 @@ import {
   recheckModuleAccessSchema,
   jobIdParamSchema,
   paymentIdParamSchema,
-  subscriptionIdParamSchema,
+  subscriptionIdParamSchema,\n  billingListQuerySchema,
 } from "./billingMonitoring.validation.js";
 
 export class BillingMonitoringController {
+  listPayments = asyncHandler(async (req: Request, res: Response) => {
+    const query = billingListQuerySchema.parse(req.query);
+    const result = await billingMonitoringService.listPayments(query);
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Billing payments fetched.",
+      data: result.data,
+      meta: result.meta,
+    });
+  });
+
+  listSubscriptions = asyncHandler(async (req: Request, res: Response) => {
+    const query = billingListQuerySchema.parse(req.query);
+    const result = await billingMonitoringService.listSubscriptions(query);
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Billing subscriptions fetched.",
+      data: result.data,
+      meta: result.meta,
+    });
+  });
+
+  listReconciliationJobs = asyncHandler(async (req: Request, res: Response) => {
+    const query = billingListQuerySchema.parse(req.query);
+    const result = await billingMonitoringService.listReconciliationJobs(query);
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Billing reconciliation jobs fetched.",
+      data: result.data,
+      meta: result.meta,
+    });
+  });
+
   reconcilePayment = asyncHandler(async (req: Request, res: Response) => {
     const { paymentId } = paymentIdParamSchema.parse(req.params);
     const { reason, idempotencyKey } = reconcilePaymentSchema.parse(req.body);
