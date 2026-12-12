@@ -61,18 +61,22 @@ export class BillingReconciliationService {
       );
 
       if (!verifyResponse.success) {
+        const failureMessage = verifyResponse.message || "Verification failed";
+
         await paymentGatewayEventRepository.update(
           { id: event.id },
           {
             status: GatewayEventStatus.FAILED,
-            lastError: verifyResponse.message,
+            lastError: failureMessage,
           },
         );
+
         await billingReconciliationJobRepository.markFailed(
           job.id,
-          verifyResponse.message || "Verification failed",
+          failureMessage,
           new Date(Date.now() + 60000),
         );
+
         return;
       }
 
