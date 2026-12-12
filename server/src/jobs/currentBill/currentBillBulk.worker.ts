@@ -8,9 +8,12 @@ import { TenantMembership } from "@/models/index.js";
 import { CurrentBill } from "@/modules/currentBill/currentBill.model.js";
 import { CurrentBillJob } from "@/modules/currentBill/currentBillJob.model.js";
 import { getAppDate } from "@/utils/date.util.js";
+import { workerRegistry } from "@/modules/systemMonitoring/workers/systemMonitoringWorkerRegistry.service.js";
 
 const BATCH_SIZE = 100;
 const LOCK_TIMEOUT_MS = 2 * 60 * 1000;
+const WORKER_NAME = "current-bill-bulk";
+let bulkTask: ReturnType<typeof cron.schedule> | null = null;
 
 import type { Transaction } from "sequelize";
 import { CurrentBillBulkOutbox } from "@/modules/currentBill/currentBillBulkOutbox.model.js";
@@ -62,9 +65,11 @@ async function enqueueCurrentBillNotifications({
 }
 
 export const startCurrentBillBulkWorker = (): void => {
-  cron.schedule(
+  if (bulkTask) return;
+  bulkTask = cron.schedule(
     "*/5 * * * * *",
     async () => {
+      let claimedJobId: number | null = null;
       try {
         const job = await sequelize.transaction(async (transaction) => {
           const staleLock = new Date(Date.now() - LOCK_TIMEOUT_MS);
@@ -90,6 +95,11 @@ export const startCurrentBillBulkWorker = (): void => {
             {
               jobStatus: "processing",
               lockedAt: getAppDate(),
+              attempts: (nextJob.attempts ?? 0) + 1,
+              lockedBy: `${WORKER_NAME}:${process.pid}`,
+              leaseExpiresAt: new Date(Date.now() + LOCK_TIMEOUT_MS),
+              lastHeartbeatAt: new Date(),
+              startedAt: nextJob.startedAt ?? new Date(),
             },
             { transaction },
           );
@@ -98,6 +108,8 @@ export const startCurrentBillBulkWorker = (): void => {
         });
 
         if (!job) return;
+
+        claimedJobId = job.id;
 
         await sequelize.transaction(async (transaction) => {
           const lockedJob = await CurrentBillJob.findByPk(job.id, {
@@ -196,6 +208,14 @@ export const startCurrentBillBulkWorker = (): void => {
               skippedCount: lockedJob.skippedCount + skippedCount,
               jobStatus: isCompleted ? "completed" : "processing",
               lockedAt: isCompleted ? null : new Date(),
+
+              completedAt: isCompleted ? new Date() : null,
+              lockedBy: isCompleted ? null : `${WORKER_NAME}:${process.pid}`,
+              leaseExpiresAt: isCompleted
+                ? null
+                : new Date(Date.now() + LOCK_TIMEOUT_MS),
+              lastHeartbeatAt: new Date(),
+
               lastError: null,
             },
             { transaction },
@@ -206,6 +226,19 @@ export const startCurrentBillBulkWorker = (): void => {
           { error },
           "Current bill bulk worker failed to process a batch",
         );
+
+        if (claimedJobId !== null) {
+          const message = error instanceof Error ? error.message : "unknown";
+          await CurrentBillJob.update(
+            { lastError: message.slice(0, 500) },
+            { where: { id: claimedJobId, jobStatus: "processing" } },
+          ).catch((updateError: unknown) => {
+            logger.error(
+              { error: updateError },
+              "Failed to persist current bill job error",
+            );
+          });
+        }
 
         // The DB unique constraint remains the final duplicate guard.
         // A conflicting batch is rolled back and retried after its lock expires.
@@ -221,4 +254,10 @@ export const startCurrentBillBulkWorker = (): void => {
       noOverlap: true,
     },
   );
+};
+
+export const stopCurrentBillBulkWorker = async (): Promise<void> => {
+  bulkTask?.stop();
+  bulkTask = null;
+  await workerRegistry.markStopped(WORKER_NAME);
 };

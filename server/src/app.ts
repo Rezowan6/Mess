@@ -55,6 +55,7 @@ import {
   pushSubscriptionRouter,
   moduleAccessRouter,
   notificationMonitoringRouter,
+  systemMonitoringRouter,
 } from "@/routes/index.js";
 
 const app: Application = express();
@@ -239,7 +240,7 @@ app.use(
 );
 
 app.use("/api/v1/push-subscriptions", pushSubscriptionRouter);
-
+app.use("/api/v1/system-monitoring", systemMonitoringRouter);
 // testing purpose-----
 
 // app.get("/api/test/socket", (req, res) => {

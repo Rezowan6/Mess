@@ -303,4 +303,15 @@ export const API_ENDPOINTS = {
     ME: "/push-subscriptions/me",
     DELETE: "/push-subscriptions",
   },
+
+  SYSTEM_MONITORING: {
+    OVERVIEW: "/system-monitoring/overview",
+    WORKERS: "/system-monitoring/workers",
+    JOBS: "/system-monitoring/jobs",
+    JOB: (source: string, jobId: string) =>
+      `/system-monitoring/jobs/${encodeURIComponent(source)}/${encodeURIComponent(jobId)}`,
+    ALERTS: "/system-monitoring/alerts",
+    ACKNOWLEDGE_ALERT: (id: string) =>
+      `/system-monitoring/alerts/${encodeURIComponent(id)}/acknowledge`,
+  },
 };

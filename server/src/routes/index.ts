@@ -36,9 +36,11 @@ import tenantMembershipRouter from "@/modules/tenantMembership/tenantMembership.
 import pushSubscriptionRouter from "@/modules/pushSubscription/pushSubscription.route.js";
 import moduleAccessRouter from "@/modules/moduleAccess/moduleAccess.route.js";
 import notificationMonitoringRouter from "@/modules/notificationMonitoring/notificationMonitoring.route.js";
+import systemMonitoringRouter from "@/modules/systemMonitoring/systemMonitoring.route.js";
 
 export {
   notificationMonitoringRouter,
+  systemMonitoringRouter,
   moduleAccessRouter,
   auditLogRouter,
   pushSubscriptionRouter,
