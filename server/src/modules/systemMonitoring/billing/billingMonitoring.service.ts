@@ -11,7 +11,7 @@ import {
 import { SubscriptionStatus } from "@/modules/subscription/subscription.interface.js";
 import { PaymentStatus } from "@/modules/payment/payment.interface.js";
 import { randomUUID } from "node:crypto";
-import { Op, WhereOptions } from "sequelize";
+import { Op } from "sequelize";
 import { Payment } from "@/modules/payment/payment.model.js";
 import { Subscription } from "@/modules/subscription/subscription.model.js";
 import { Plan } from "@/modules/plan/plan.model.js";
