@@ -24,6 +24,11 @@ import {
   stopMealNotificationRealtimeWorker,
 } from "./jobs/mealRequest/mealNotificationOutbox.worker.js";
 import { startNotificationOutboxRealtimeWorker } from "./jobs/notification/notificationOutbox.worker.js";
+import { workerRegistry } from "@/modules/systemMonitoring/workers/systemMonitoringWorkerRegistry.service.js";
+import {
+  startMonitoringAlertScan,
+  stopMonitoringAlertScan,
+} from "@/modules/systemMonitoring/alerts/monitoringAlert.service.js";
 
 const PORT = env.PORT || 4000;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -42,10 +47,16 @@ const startServer = async (): Promise<void> => {
       await connectRateLimitStore();
       await initSocket(httpServer);
       await startMealRequestRealtimeRelay();
+      workerRegistry.noteStarted("meal-request-realtime-relay", "scheduler");
       startMealNotificationRealtimeWorker();
+      startMonitoringAlertScan();
       if (env.PROCESS_ROLE === "api") {
         startNotificationOutboxMemberWorkers();
         startNotificationOutboxRealtimeWorker();
+        workerRegistry.noteStarted("notification-outbox-fanout", "outbox");
+        workerRegistry.noteStarted("notification-outbox-persistence", "outbox");
+        workerRegistry.noteStarted("notification-outbox-realtime", "outbox");
+        workerRegistry.noteStarted("meal-notification-realtime", "outbox");
       }
     }
 
@@ -123,6 +134,8 @@ const shutdown = async (signal: string): Promise<void> => {
     }
 
     await closeRateLimitStore();
+    await workerRegistry.markAllStopped();
+    await stopMonitoringAlertScan();
     await sequelize.close();
 
     logger.info("HTTP server and database connections closed");

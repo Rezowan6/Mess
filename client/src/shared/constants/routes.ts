@@ -58,4 +58,6 @@ export const ROUTES = {
 
   KHALA_BILL: "/khala-bills",
   MODULE_ACCESS: "/module-access",
+
+  SYSTEM_MONITORING: "/system-monitoring",
 } as const;

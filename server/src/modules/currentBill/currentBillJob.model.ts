@@ -38,6 +38,13 @@ export class CurrentBillJob extends Model<
   declare lockedAt: CreationOptional<Date | null>;
   declare lastError: CreationOptional<string | null>;
 
+  declare attempts: CreationOptional<number>;
+  declare lockedBy: CreationOptional<string | null>;
+  declare leaseExpiresAt: CreationOptional<Date | null>;
+  declare lastHeartbeatAt: CreationOptional<Date | null>;
+  declare startedAt: CreationOptional<Date | null>;
+  declare completedAt: CreationOptional<Date | null>;
+
   declare readonly createdAt: CreationOptional<Date>;
   declare readonly updatedAt: CreationOptional<Date>;
 }
@@ -139,6 +146,37 @@ CurrentBillJob.init(
       type: DataTypes.TEXT,
       allowNull: true,
       field: "last_error",
+    },
+
+    attempts: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: false,
+      defaultValue: 0,
+    },
+    lockedBy: {
+      type: DataTypes.STRING(128),
+      allowNull: true,
+      field: "locked_by",
+    },
+    leaseExpiresAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "lease_expires_at",
+    },
+    lastHeartbeatAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "last_heartbeat_at",
+    },
+    startedAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "started_at",
+    },
+    completedAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "completed_at",
     },
 
     createdAt: {

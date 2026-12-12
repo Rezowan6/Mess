@@ -54,6 +54,7 @@ import {
   tenantRoute,
   pushSubscriptionRouter,
   moduleAccessRouter,
+  systemMonitoringRouter,
 } from "@/routes/index.js";
 
 const app: Application = express();
@@ -71,7 +72,9 @@ app.use(
 );
 app.use("/api", createGlobalApiRateLimiter());
 app.use(express.json({ limit: "5mb" }));
-app.use(express.urlencoded({ extended: true, limit: "5mb", parameterLimit: 1000 }));
+app.use(
+  express.urlencoded({ extended: true, limit: "5mb", parameterLimit: 1000 }),
+);
 app.use(cookieParser());
 
 // Logging middleware
@@ -232,7 +235,7 @@ app.use(
 );
 
 app.use("/api/v1/push-subscriptions", pushSubscriptionRouter);
-
+app.use("/api/v1/system-monitoring", systemMonitoringRouter);
 // testing purpose-----
 
 // app.get("/api/test/socket", (req, res) => {

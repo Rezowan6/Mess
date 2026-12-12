@@ -21,6 +21,7 @@ import { settlementConfirmation } from "@/modules/settlement-confirmation/query/
 import { settlements } from "@/modules/settlement/query/settlement.querykey";
 import { soldProducts } from "@/modules/sold-product/query/soldProduct.querykey";
 import { tenants } from "@/modules/user-management/query/user.querykey";
+import { systemMonitoring } from "@/modules/system-monitoring/query/systemMonitoring.querykey";
 
 export const queryKeys = {
   // ============================================================
@@ -306,4 +307,10 @@ export const queryKeys = {
   currentBill,
 
   monthlyCharges,
+
+  // ============================================================
+  // SYSTEM MONITORING
+  // Global System Owner scope. No tenant or meal session.
+  // ============================================================
+  systemMonitoring,
 };
