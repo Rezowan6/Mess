@@ -124,14 +124,8 @@ export class MealRequestGenerationJobRepository {
       `
     SELECT j.id
     FROM meal_request_generation_jobs j
-    WHERE EXISTS (
-      SELECT 1
-      FROM meal_settings ms
-      WHERE ms.tenant_id = j.tenant_id
-        AND ms.auto_approve_meal_request = 1
-        AND ms.deleted_at IS NULL
-    )
-    AND (
+    
+    WHERE (
       (
         j.status = :pendingStatus
         AND j.available_at <= :now
