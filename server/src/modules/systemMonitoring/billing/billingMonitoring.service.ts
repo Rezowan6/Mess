@@ -11,8 +11,179 @@ import {
 import { SubscriptionStatus } from "@/modules/subscription/subscription.interface.js";
 import { PaymentStatus } from "@/modules/payment/payment.interface.js";
 import { randomUUID } from "node:crypto";
+import { Op, WhereOptions } from "sequelize";
+import { Payment } from "@/modules/payment/payment.model.js";
+import { Subscription } from "@/modules/subscription/subscription.model.js";
+import { Plan } from "@/modules/plan/plan.model.js";
+import { Tenant } from "@/modules/tenant/tenant.model.js";
+import { BillingReconciliationJob } from "@/modules/payment/reconciliation/billingReconciliationJob.model.js";
+import type { BillingListQuery } from "./billingMonitoring.validation.js";
 
 export class BillingMonitoringService {
+  private pagination(page: number, limit: number, count: number) {
+    return {
+      page,
+      limit,
+      total: count,
+      totalPages: Math.ceil(count / limit),
+    };
+  }
+
+  private async tenantNames(tenantIds: number[]) {
+    if (!tenantIds.length) return new Map<number, string>();
+    const tenants = await Tenant.findAll({
+      where: { id: { [Op.in]: [...new Set(tenantIds)] } },
+      attributes: ["id", "name"],
+    });
+    return new Map(tenants.map((tenant) => [tenant.id, tenant.name]));
+  }
+
+  async listPayments(query: BillingListQuery) {
+    const { page, limit, tenantId, status, gateway, startDate, endDate, needsAttention } = query;
+    const where: WhereOptions = {};
+    if (tenantId) where.tenantId = Number(tenantId);
+    if (status) where.status = status;
+    if (gateway) where.gateway = gateway;
+    if (startDate || endDate) {
+      where.createdAt = {
+        ...(startDate ? { [Op.gte]: new Date(startDate) } : {}),
+        ...(endDate ? { [Op.lte]: new Date(endDate) } : {}),
+      };
+    }
+    if (needsAttention !== undefined) {
+      where.status = needsAttention
+        ? { [Op.in]: [PaymentStatus.PENDING, PaymentStatus.PROCESSING, PaymentStatus.FAILED] }
+        : { [Op.notIn]: [PaymentStatus.PENDING, PaymentStatus.PROCESSING, PaymentStatus.FAILED] };
+    }
+
+    const { rows, count } = await Payment.findAndCountAll({
+      where,
+      order: [["createdAt", "DESC"]],
+      limit,
+      offset: (page - 1) * limit,
+    });
+    const names = await this.tenantNames(rows.map((row) => row.tenantId));
+    return {
+      data: rows.map((payment) => ({
+        id: String(payment.id),
+        tenantId: String(payment.tenantId),
+        tenantName: names.get(payment.tenantId) ?? "Unknown tenant",
+        gateway: payment.gateway,
+        status: payment.status,
+        amount: String(payment.amount),
+        gatewayPaymentId: payment.gatewayPaymentId ?? undefined,
+        transactionId: payment.transactionId ?? undefined,
+        createdAt: payment.createdAt.toISOString(),
+        paidAt: payment.paidAt?.toISOString(),
+        needsAttention: [PaymentStatus.PENDING, PaymentStatus.PROCESSING, PaymentStatus.FAILED].includes(payment.status as any),
+      })),
+      meta: this.pagination(page, limit, count),
+    };
+  }
+
+  async listSubscriptions(query: BillingListQuery) {
+    const { page, limit, tenantId, status, startDate, endDate, needsAttention } = query;
+    const where: WhereOptions = {};
+    if (tenantId) where.tenantId = Number(tenantId);
+    if (status) where.status = status;
+    if (startDate || endDate) {
+      where.createdAt = {
+        ...(startDate ? { [Op.gte]: new Date(startDate) } : {}),
+        ...(endDate ? { [Op.lte]: new Date(endDate) } : {}),
+      };
+    }
+    if (needsAttention === true) {
+      where[Op.or as any] = [
+        { status: { [Op.in]: [SubscriptionStatus.PENDING, SubscriptionStatus.EXPIRED] } },
+        { status: SubscriptionStatus.ACTIVE, endDate: { [Op.lt]: new Date() } },
+      ];
+    } else if (needsAttention === false) {
+      where.status = { [Op.notIn]: [SubscriptionStatus.PENDING, SubscriptionStatus.EXPIRED] };
+    }
+
+    const { rows, count } = await Subscription.findAndCountAll({
+      where,
+      order: [["createdAt", "DESC"]],
+      limit,
+      offset: (page - 1) * limit,
+    });
+    const [names, plans, linkedPayments] = await Promise.all([
+      this.tenantNames(rows.map((row) => row.tenantId)),
+      Plan.findAll({
+        where: { id: { [Op.in]: [...new Set(rows.map((row) => row.planId))] } },
+        attributes: ["id", "name"],
+      }),
+      Payment.findAll({
+        where: { subscriptionId: { [Op.in]: rows.map((row) => row.id) } },
+        attributes: ["subscriptionId", "status"],
+        order: [["createdAt", "DESC"]],
+      }),
+    ]);
+    const planNames = new Map(plans.map((plan) => [plan.id, plan.name]));
+    const paymentStatuses = new Map<number, string>();
+    for (const payment of linkedPayments) {
+      if (!paymentStatuses.has(payment.subscriptionId)) paymentStatuses.set(payment.subscriptionId, payment.status);
+    }
+
+    return {
+      data: rows.map((subscription) => ({
+        id: String(subscription.id),
+        tenantId: String(subscription.tenantId),
+        tenantName: names.get(subscription.tenantId) ?? "Unknown tenant",
+        planName: planNames.get(subscription.planId) ?? "Unknown plan",
+        amount: String(subscription.amount),
+        status: subscription.status,
+        startDate: subscription.startDate.toISOString(),
+        endDate: subscription.endDate?.toISOString() ?? "",
+        changeType: subscription.changeType,
+        replacesSubscriptionId: subscription.replacesSubscriptionId ? String(subscription.replacesSubscriptionId) : undefined,
+        linkedPaymentStatus: paymentStatuses.get(subscription.id),
+        needsAttention: subscription.status === SubscriptionStatus.PENDING ||
+          subscription.status === SubscriptionStatus.EXPIRED ||
+          (subscription.status === SubscriptionStatus.ACTIVE && !!subscription.endDate && subscription.endDate < new Date()),
+      })),
+      meta: this.pagination(page, limit, count),
+    };
+  }
+
+  async listReconciliationJobs(query: BillingListQuery) {
+    const { page, limit, tenantId, status, startDate, endDate } = query;
+    const where: WhereOptions = {};
+    if (tenantId) where.tenantId = Number(tenantId);
+    if (status) where.status = status;
+    if (startDate || endDate) {
+      where.createdAt = {
+        ...(startDate ? { [Op.gte]: new Date(startDate) } : {}),
+        ...(endDate ? { [Op.lte]: new Date(endDate) } : {}),
+      };
+    }
+    const { rows, count } = await BillingReconciliationJob.findAndCountAll({
+      where,
+      order: [["createdAt", "DESC"]],
+      limit,
+      offset: (page - 1) * limit,
+    });
+    return {
+      data: rows.map((job) => ({
+        id: String(job.id),
+        operationType: job.operationType,
+        tenantId: String(job.tenantId),
+        referenceId: String(job.paymentId ?? job.subscriptionId ?? job.gatewayEventId ?? job.id),
+        status: job.status,
+        attempts: job.attempts,
+        maxAttempts: job.maxAttempts,
+        nextRetryAt: job.availableAt.toISOString(),
+        leaseExpiresAt: job.leaseExpiresAt?.toISOString(),
+        lastError: job.lastError ?? undefined,
+        requestedBy: job.requestedBy,
+        requestReason: job.requestReason,
+        startedAt: job.lockedAt?.toISOString(),
+        retryable: [ReconciliationJobStatus.FAILED, ReconciliationJobStatus.CANCELLED].includes(job.status) && job.attempts < job.maxAttempts,
+      })),
+      meta: this.pagination(page, limit, count),
+    };
+  }
+
   async reconcilePayment(
     paymentId: number,
     reason: string,
