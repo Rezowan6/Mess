@@ -12,7 +12,7 @@ import { billingMonitoringRouter } from "./billing/billingMonitoring.route.js";
 
 const router = express.Router();
 
-router.use("/billing", billingMonitoringRouter);
+router.use("/billing", ...systemOwnerAccess, billingMonitoringRouter);
 
 router.get(
   "/overview",

@@ -315,28 +315,19 @@ export const API_ENDPOINTS = {
       `/system-monitoring/alerts/${encodeURIComponent(id)}/acknowledge`,
 
     // --- Billing Monitoring Endpoints ---
-    BILLING_OVERVIEW: "/system-monitoring/billing/overview",
-    BILLING_PAYMENTS: "/system-monitoring/billing/payments",
-    BILLING_PAYMENT_DETAILS: (paymentId: string) =>
-      `/system-monitoring/billing/payments/${paymentId}`,
-    BILLING_SUBSCRIPTIONS: "/system-monitoring/billing/subscriptions",
-    BILLING_SUBSCRIPTION_DIAGNOSTICS: (subscriptionId: string) =>
-      `/system-monitoring/billing/subscriptions/${subscriptionId}/diagnostics`,
-    BILLING_TENANT_MODULE_ACCESS: (tenantId: string) =>
-      `/system-monitoring/billing/tenants/${tenantId}/module-access`,
-    BILLING_RECONCILIATION_JOBS:
-      "/system-monitoring/billing/reconciliation-jobs",
-    BILLING_RECONCILIATION_JOB_DETAILS: (jobId: string) =>
-      `/system-monitoring/billing/reconciliation-jobs/${jobId}`,
-
-    // Billing Actions
     RECONCILE_PAYMENT: (paymentId: string) =>
-      `/system-monitoring/billing/payments/${paymentId}/reconcile`,
+      `/system-monitoring/billing/payments/${encodeURIComponent(paymentId)}/reconcile`,
+
     RETRY_SUBSCRIPTION_ACTIVATION: (subscriptionId: string) =>
-      `/system-monitoring/billing/subscriptions/${subscriptionId}/retry-activation`,
-    RECHECK_TENANT_MODULE_ACCESS: (tenantId: string) =>
-      `/system-monitoring/billing/tenants/${tenantId}/module-access/recheck`,
+      `/system-monitoring/billing/subscriptions/${encodeURIComponent(subscriptionId)}/retry-activation`,
+
+    DIAGNOSE_TENANT_MODULE_ACCESS:
+      "/system-monitoring/billing/tenants/module-access/diagnose",
+
+    BILLING_RECONCILIATION_JOB_DETAILS: (jobId: string) =>
+      `/system-monitoring/billing/reconciliation-jobs/${encodeURIComponent(jobId)}`,
+
     RETRY_RECONCILIATION_JOB: (jobId: string) =>
-      `/system-monitoring/billing/reconciliation-jobs/${jobId}/retry`,
+      `/system-monitoring/billing/reconciliation-jobs/${encodeURIComponent(jobId)}/retry`,
   },
 };
