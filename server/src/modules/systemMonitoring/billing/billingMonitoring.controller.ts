@@ -14,6 +14,15 @@ import {
 } from "./billingMonitoring.validation.js";
 
 export class BillingMonitoringController {
+  getOverview = asyncHandler(async (_req: Request, res: Response) => {
+    const result = await billingMonitoringService.overview();
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Billing overview fetched.",
+      data: result,
+    });
+  });
+
   listPayments = asyncHandler(async (req: Request, res: Response) => {
     const query = billingListQuerySchema.parse(req.query);
     const result = await billingMonitoringService.listPayments(query);
