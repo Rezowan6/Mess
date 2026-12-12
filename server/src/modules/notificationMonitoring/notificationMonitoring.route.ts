@@ -7,6 +7,7 @@ import {
   notificationMonitoringSourceEventParamSchema,
   notificationMonitoringTenantParamSchema,
   notificationMonitoringUserParamSchema,
+  notificationMonitoringStageParamSchema,
 } from "./notificationMonitoring.validation.js";
 
 const router = Router();
@@ -37,6 +38,11 @@ router.get(
   "/tenants/:tenantId",
   validate({ params: notificationMonitoringTenantParamSchema }),
   notificationMonitoringController.getTenantSummary,
+);
+router.post(
+  "/notifications/:source/:sourceEventId/stages/:stage/retry",
+  validate({ params: notificationMonitoringStageParamSchema }),
+  notificationMonitoringController.retryStage,
 );
 router.get(
   "/members/:userId",

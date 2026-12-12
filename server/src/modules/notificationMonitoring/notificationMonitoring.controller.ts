@@ -7,6 +7,7 @@ import {
   notificationMonitoringSourceEventParamSchema,
   notificationMonitoringTenantParamSchema,
   notificationMonitoringUserParamSchema,
+  notificationMonitoringStageParamSchema,
 } from "./notificationMonitoring.validation.js";
 
 class NotificationMonitoringController {
@@ -75,6 +76,26 @@ class NotificationMonitoringController {
     return sendResponse(res, {
       statusCode: 200,
       message: "Tenant notification summary retrieved successfully.",
+      data,
+    });
+  });
+
+  retryStage = asyncHandler(async (req: Request, res: Response) => {
+    const { source, sourceEventId, stage } =
+      notificationMonitoringStageParamSchema.parse(req.params);
+    const data = await notificationMonitoringService.retryStage(
+      req.user.id,
+      { source, sourceEventId },
+      stage,
+      {
+        requestId: req.get("x-request-id") ?? null,
+        ipAddress: req.ip ?? null,
+        userAgent: req.get("user-agent") ?? null,
+      },
+    );
+    return sendResponse(res, {
+      statusCode: 200,
+      message: "Notification retry queued successfully.",
       data,
     });
   });

@@ -89,10 +89,32 @@ export interface NotificationMonitoringRetryEligibility {
     | "already_completed"
     | "not_applicable"
     | "active_lease"
+    | "already_queued"
     | "max_attempts_reached"
     | "dependency_not_completed"
     | "notification_already_exists"
     | "source_record_not_found";
+  category?: string;
+  suggestedAction?: string;
+  requiresConfigurationChange?: boolean;
+  requiresDataRepair?: boolean;
+}
+
+export interface NotificationMonitoringDiagnostic {
+  category:
+    | "no_active_push_subscription"
+    | "invalid_configuration"
+    | "temporary_provider"
+    | "database_persistence"
+    | "missing_reference"
+    | "invalid_payload"
+    | "exhausted_attempts"
+    | "expired_lease"
+    | "unknown";
+  retryable: boolean;
+  suggestedAction: string;
+  requiresConfigurationChange: boolean;
+  requiresDataRepair: boolean;
 }
 
 export interface NotificationMonitoringStageDto {

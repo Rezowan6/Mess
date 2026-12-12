@@ -1,7 +1,16 @@
 import { ApiError } from "@/utils/ApiError.js";
+import sequelize from "@/configs/db.js";
+import { env } from "@/configs/env.js";
+import { auditLogService } from "@/modules/auditLog/auditLog.service.js";
+import { NotificationOutbox } from "@/modules/notification/notificationOutbox.model.js";
+import { NotificationOutboxAudience } from "@/modules/notification/notificationOutbox.constants.js";
+import { MealRequestNotificationOutbox } from "@/modules/mealRequestNotification/mealRequestNotificationOutbox.model.js";
+import { Notification } from "@/modules/notification/notification.model.js";
 import { notificationMonitoringRepository } from "./notificationMonitoring.repository.js";
 import {
   aggregateStatus,
+  diagnoseError,
+  evaluateRetryEligibility,
   mergeAndPage,
   normalizeStage,
 } from "./notificationMonitoring.logic.js";
@@ -10,6 +19,7 @@ import {
   type NotificationMonitoringQuery,
   type NotificationMonitoringRecord,
   type NotificationMonitoringSourceIdentifier,
+  type NotificationMonitoringStage,
 } from "./notificationMonitoring.interface.js";
 
 const mapGeneral = (row: any): NotificationMonitoringRecord => {
@@ -218,9 +228,26 @@ class NotificationMonitoringService {
         : await notificationMonitoringRepository.findMeal(identifier);
     if (!row)
       throw new ApiError(404, "Notification monitoring record not found.");
-    return identifier.source === Source.GENERAL
-      ? mapGeneral(row)
-      : mapMeal(row);
+    const mapped =
+      identifier.source === Source.GENERAL ? mapGeneral(row) : mapMeal(row);
+    for (const [stage, value] of Object.entries(mapped.stages)) {
+      const state = value as any;
+      state.retryEligibility = {
+        ...evaluateRetryEligibility({
+          source: mapped.source,
+          stage: stage as NotificationMonitoringStage,
+          status: state.rawStatus ?? state.status,
+          attempts: state.attempts,
+          maxAttempts: env.MEAL_NOTIFICATION_MAX_ATTEMPTS,
+          leaseExpiresAt: state.leaseExpiresAt,
+          notificationId: mapped.notificationId,
+          persistenceCompleted:
+            mapped.stages.persistence?.status === "completed",
+        }),
+        ...diagnoseError(state.lastError),
+      };
+    }
+    return mapped;
   }
   async getTenantSummary(actorId: number, tenantId: number) {
     return this.getNotifications(actorId, {
@@ -244,6 +271,182 @@ class NotificationMonitoringService {
       page: 1,
       limit: 20,
       sortOrder: "DESC",
+    });
+  }
+  async retryStage(
+    actorId: number,
+    identifier: NotificationMonitoringSourceIdentifier,
+    stage: NotificationMonitoringStage,
+    metadata: {
+      requestId: string | null;
+      ipAddress: string | null;
+      userAgent: string | null;
+    },
+  ) {
+    return sequelize.transaction(async (transaction) => {
+      const Model: any =
+        identifier.source === Source.GENERAL
+          ? NotificationOutbox
+          : MealRequestNotificationOutbox;
+      const row: any = await Model.findOne({
+        where: { id: Number(identifier.sourceEventId) },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      if (!row)
+        throw new ApiError(404, "Notification monitoring record not found.");
+      const state: any =
+        stage === "fanout"
+          ? {
+              status: row.fanoutStatus,
+              attempts: row.fanoutAttempts,
+              lease: row.fanoutLeaseExpiresAt,
+            }
+          : stage === "persistence"
+            ? identifier.source === Source.GENERAL
+              ? {
+                  status: row.persistenceStatus,
+                  attempts: row.persistenceAttempts,
+                  lease: row.persistenceLeaseExpiresAt,
+                }
+              : {
+                  status: row.status,
+                  attempts: row.attempts,
+                  lease: row.leaseExpiresAt,
+                }
+            : stage === "realtime"
+              ? {
+                  status: row.realtimeStatus,
+                  attempts: row.realtimeAttempts,
+                  lease: row.realtimeLeaseExpiresAt,
+                }
+              : {
+                  status: row.pushStatus,
+                  attempts: row.pushAttempts,
+                  lease: row.pushLeaseExpiresAt,
+                };
+      const persistedNotification =
+        stage === "persistence"
+          ? await Notification.findOne({
+              where: { sourceEventKey: row.eventKey },
+              attributes: ["id"],
+              paranoid: false,
+              transaction,
+              lock: transaction.LOCK.UPDATE,
+            })
+          : null;
+      const eligible = evaluateRetryEligibility({
+        source: identifier.source,
+        stage,
+        status: state.status,
+        attempts: state.attempts,
+        maxAttempts: env.MEAL_NOTIFICATION_MAX_ATTEMPTS,
+        leaseExpiresAt: state.lease,
+        notificationId: row.notificationId,
+        persistenceCompleted:
+          identifier.source === Source.GENERAL
+            ? row.persistenceStatus === "completed"
+            : row.status === "completed",
+      });
+      const before = {
+        source: identifier.source,
+        sourceEventId: identifier.sourceEventId,
+        stage,
+        status: state.status,
+        attempts: state.attempts,
+      };
+      const rejected =
+        !eligible.eligible ||
+        (stage === "persistence" &&
+          (row.notificationId != null || persistedNotification != null)) ||
+        (identifier.source === Source.GENERAL &&
+          stage === "fanout" &&
+          row.audience !== NotificationOutboxAudience.ACTIVE_TENANT_MEMBERS);
+      if (rejected) {
+        const reason =
+          persistedNotification != null || row.notificationId != null
+            ? "notification_already_exists"
+            : eligible.eligible
+              ? "not_applicable"
+              : eligible.reason;
+        await auditLogService.createAuditLog(
+          {
+            tenantId: row.tenantId,
+            actorId,
+            action: "NOTIFICATION_RETRY_REQUESTED",
+            entityType: "NOTIFICATION_OUTBOX",
+            entityId: identifier.sourceEventId,
+            oldValues: before,
+            newValues: { ...before, result: "rejected", reason },
+            ...metadata,
+          },
+          transaction,
+        );
+        throw new ApiError(409, `Retry rejected: ${reason}.`);
+      }
+      const fields =
+        identifier.source === Source.GENERAL
+          ? {
+              status: `${stage}Status`,
+              availableAt: `${stage}AvailableAt`,
+              lockedBy: `${stage}LockedBy`,
+              lockedAt: `${stage}LockedAt`,
+              leaseExpiresAt: `${stage}LeaseExpiresAt`,
+              lastError: `${stage}LastError`,
+              completedAt: `${stage}CompletedAt`,
+            }
+          : stage === "persistence"
+            ? {
+                status: "status",
+                availableAt: "availableAt",
+                lockedBy: "lockedBy",
+                lockedAt: "lockedAt",
+                leaseExpiresAt: "leaseExpiresAt",
+                lastError: "lastError",
+                completedAt: "completedAt",
+              }
+            : {
+                status: `${stage}Status`,
+                availableAt: `${stage}AvailableAt`,
+                lockedBy: `${stage}LockedBy`,
+                lockedAt: `${stage}LockedAt`,
+                leaseExpiresAt: `${stage}LeaseExpiresAt`,
+                lastError: `${stage}LastError`,
+                completedAt: `${stage}CompletedAt`,
+              };
+      await row.update(
+        {
+          [fields.status]: "pending",
+          [fields.availableAt]: new Date(),
+          [fields.lockedBy]: null,
+          [fields.lockedAt]: null,
+          [fields.leaseExpiresAt]: null,
+          [fields.lastError]: null,
+          [fields.completedAt]: null,
+        },
+        { transaction },
+      );
+      await auditLogService.createAuditLog(
+        {
+          tenantId: row.tenantId,
+          actorId,
+          action: "NOTIFICATION_RETRY_REQUESTED",
+          entityType: "NOTIFICATION_OUTBOX",
+          entityId: identifier.sourceEventId,
+          oldValues: before,
+          newValues: { ...before, status: "pending", result: "accepted" },
+          ...metadata,
+        },
+        transaction,
+      );
+      return {
+        accepted: true,
+        source: identifier.source,
+        sourceEventId: identifier.sourceEventId,
+        stage,
+        status: "pending",
+        attempts: state.attempts,
+      };
     });
   }
 }
