@@ -113,30 +113,6 @@ export const startAllJobs = (): void => {
 
   startBillingReconciliationWorker();
   workerRegistry.noteStarted("billing-reconciliation", "reconciliation");
-
-  startMealRequestApprovalWorker();
-  startMealRequestGenerationWorker();
-  startMealNotificationPersistenceWorker();
-  startMealNotificationPushWorker();
-  startNotificationOutboxMemberWorkers();
-  if (env.PROCESS_ROLE === "all") {
-    startNotificationOutboxRealtimeWorker();
-  }
-  startNotificationOutboxPushWorker();
-
-  deleteUnverifiedUsersJob();
-  deleteExpiredRefreshTokensJob();
-  deleteExpiredCurrentBillsJob();
-  deleteExpiredKhalaBillsJob();
-
-  deleteExpiredPushSubscriptionsJob();
-
-  deleteExpiredNotificationOutboxJob();
-
-  startCurrentBillBulkWorker();
-  startCurrentBillBulkNotificationWorker();
-
-  expireSubscriptionsJob();
 };
 
 export const stopAllJobs = async (): Promise<void> => {
